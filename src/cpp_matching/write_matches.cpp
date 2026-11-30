@@ -26,6 +26,7 @@ void write_output_to_json(const std::vector<MatchInfo>& matches,
         return json{
                 {"score", match.score},
                 {"hmm_score", match.hmm_score},
+                {"scoring_scheme", match.scoring_scheme},
                 {"bgc_variant_id", {
                                   {"bgc_id", {
                                                      {"antiSMASH_file", genome_id(bgc_id(match.bgc_variant_id))},

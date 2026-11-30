@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Tuple, Dict, Optional
 
+from src.hmm.hmm_scoring_types import ScoringSchemeName
 from src.antismash_parsing.bgc_variant_types import BGC_Variant, GeneId, BGC_Module
 from src.general_type_aliases import LogProb
 from src.hmm.hmm_constructor.hmm_constructor_iteration import add_iteration_subgraph
@@ -75,14 +76,16 @@ class HMM_Constructor:
                       module: BGC_Module) -> Dict[NRP_Monomer, LogProb]:
         return self.hmm_helper.get_match_emissions(
             module,
-            pks_domains_in_bgc=self.bgc_variant.has_pks_domains()
+            pks_domains_in_bgc=self.bgc_variant.has_pks_domains(),
+            scoring_scheme_name=ScoringSchemeName.LOG_PROBS
         )
 
     def get_insert_emissions(self,
                              module: BGC_Module) -> Dict[NRP_Monomer, LogProb]:
         return self.hmm_helper.get_insert_emissions(
             module,
-            pks_domains_in_bgc=self.bgc_variant.has_pks_domains()
+            pks_domains_in_bgc=self.bgc_variant.has_pks_domains(),
+            scoring_scheme_name=ScoringSchemeName.LOG_PROBS
         )
 
     def add_iteration_subgraph(self,

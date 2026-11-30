@@ -47,6 +47,7 @@ struct HMM {
     std::vector<std::vector<LogProb>> emissions;
     std::vector<StateIdx> module_start_states;
     std::vector<StateIdx> module_match_states;
+    std::string scoring_scheme;
 
 };
 
@@ -72,6 +73,7 @@ struct MatchInfo {
 struct MatchInfoLight {
     LogProb hmm_score;
     LogProb score;  // used for ranking matches
+    std::string scoring_scheme;
     BGC_Variant_ID bgc_variant_id;
     NRP_ID nrp_id;
     std::vector<const NRP_Linearization*> linearizations;

@@ -65,6 +65,8 @@ HMM parse_hmm(const nlohmann::json& entry)
         hmm.module_match_states.push_back(val.get<StateIdx>());
     }
 
+    hmm.scoring_scheme = entry.value("scoring_scheme", std::string("LOG_PROBS"));
+
     return hmm;
 }
 

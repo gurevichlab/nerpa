@@ -18,6 +18,7 @@ from src.general_type_aliases import (
 )
 from src.hmm.detailed_hmm import DetailedHMM
 from src.hmm.hmm import HMM_LPUC
+from src.hmm.hmm_scoring_types import ScoringSchemeName
 from src.matching.hmm_match import HMM_Match
 from src.hmm.viterbi_algorithm import get_opt_path_with_score
 from src.monomer_names_helper.monomer_names_helper import MonomerNamesHelper
@@ -41,6 +42,7 @@ def join_hmm_matches(hmm_matches: List[HMM_Match]) -> HMM_Match:
                      for opt_path in hmm_match.optimal_paths]
     return HMM_Match(score=score,
                      hmm_score=score,
+                     scoring_scheme=ScoringSchemeName.NERPA,
                      score_vs_avg_nrp=score_vs_avg_nrp,
                      score_vs_avg_bgc=score_vs_avg_bgc,
                      bgc_variant_id=bgc_variant_id,
@@ -62,6 +64,7 @@ def get_best_match_for_nrp(hmm: HMM_LPUC,
         score_vs_avg_nrp = detailed_hmm.score_vs_avg_nrp()
         return HMM_Match(score=score,
                          hmm_score=score,
+                         scoring_scheme=ScoringSchemeName.NERPA,
                          score_vs_avg_nrp=score_vs_avg_nrp,
                          score_vs_avg_bgc=score_vs_avg_bgc,
                          bgc_variant_id=detailed_hmm.bgc_variant.bgc_variant_id,

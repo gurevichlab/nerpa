@@ -11,6 +11,7 @@ from typing import (
 )
 from dataclasses import dataclass
 
+from src.hmm.hmm_constructor.hmm_constructor_state_edge_context_relations import INSERT_STATE_TYPES, MATCHING_STATE_TYPES
 from src.antismash_parsing.bgc_variant_types import (
     BGC_Variant,
 )
@@ -99,25 +100,46 @@ class DetailedHMM:
             bgc_variant: BGC_Variant,
             hmm_helper: HMMScoringHelper
     ) -> DetailedHMM:
-        #print('Constructing HMM from bgc variant', bgc_variant.bgc_variant_id.bgc_id.to_str_short())
-        # detailed_hmm = bgc_variant_to_detailed_hmm(DetailedHMM,
-        #                                            bgc_variant,
-        #                                            hmm_helper)
-        detailed_hmm = HMM_Constructor(bgc_variant=bgc_variant,
-                                       hmm_helper=hmm_helper).build_hmm(DetailedHMM)
-        #detailed_hmm.draw(Path(f'detailed_hmm.png'))
+        detailed_hmm = (
+            HMM_Constructor(
+                bgc_variant=bgc_variant,
+                hmm_helper=hmm_helper
+            )
+            .build_hmm(DetailedHMM)
+        )
 
         return detailed_hmm
+
+    def get_emissions(
+            self, 
+            state_idx: StateIdx,
+            scoring_scheme: ScoringSchemeName
+    ) -> Dict[NRP_Monomer, LogProb]:
+        state = self.states[state_idx]
+        if state.state_type in MATCHING_STATE_TYPES:
+            bgc_module_idx = self.state_idx_to_module_idx[state_idx]
+            bgc_module = self.bgc_variant.modules[bgc_module_idx]
+            return self.hmm_helper.get_match_emissions(
+                bgc_module=bgc_module,
+                scoring_scheme_name=scoring_scheme,
+                pks_domains_in_bgc=self.bgc_variant.has_pks_domains()
+            )
+        elif state.state_type in INSERT_STATE_TYPES:
+                return self.hmm_helper.get_insert_emissions(
+                    bgc_module=None,
+                    scoring_scheme_name=scoring_scheme,
+                    pks_domains_in_bgc=self.bgc_variant.has_pks_domains()
+                )
+        else:
+            return dict()
 
     # TODO: maybe rename unknown_chirality_allowed
     #  to improper_monomers_allowed or smth like that
     #  because it also affects PKS hybrids
     def to_hmm(
             self,
-            scoring_scheme: ScoringSchemeName = ScoringSchemeName.LOG_PROBS
+            scoring_scheme: ScoringSchemeName
     ) -> HMM:
-        ST = DetailedHMMStateType  # for convenience
-
         if self._hmms is None:
             self._hmms = {}
         if scoring_scheme in self._hmms:
@@ -128,56 +150,36 @@ class DetailedHMM:
                      for edge_to, edge_data in self.transitions[edge_from].items()]
                     for edge_from in range(num_states)]
 
-        def get_emissions(state_idx: StateIdx) -> Dict[NRP_Monomer, LogProb]:
-            state = self.states[state_idx]
-            match state.state_type:
-                case (ST.MATCH
-                      | ST.MATCH_POSSIBLE_ASSEMBLY_FINISH
-                      | ST.MATCH_LAST_MODULE):
-                    bgc_module_idx = self.state_idx_to_module_idx[state_idx]
-                    bgc_module = self.bgc_variant.modules[bgc_module_idx]
-                    return self.hmm_helper.get_match_emissions(
-                        bgc_module=bgc_module,
-                        scoring_scheme_name=scoring_scheme,
-                        pks_domains_in_bgc=self.bgc_variant.has_pks_domains()
-                    )
-                case (ST.INSERT
-                      | ST.INSERT_AT_START
-                      | ST.INSERT_AT_END):
-                    return self.hmm_helper.get_insert_emissions(
-                        bgc_module=None,
-                        scoring_scheme_name=scoring_scheme,
-                        pks_domains_in_bgc=self.bgc_variant.has_pks_domains()
-                    )
-                case _:
-                    return dict()
-                                                               
-        emission_scores = [
-            [
-                score
-                for _mon, score in sorted(  # sort by monomer code to ensure consistent order of emissions across states
-                        get_emissions(state_idx).items(),
-                        key=lambda m_s: self.hmm_helper.monomer_names_helper.mon_to_int[m_s[0]]
-                )
+        def emission_scores_by_mon_code(state_idx: StateIdx) -> list[LogProb]:
+            emissions = self.get_emissions(state_idx, scoring_scheme)
+            if not emissions:
+                return []  # non-emitting state
+            return [
+                emissions[mon]
+                for mon in self.hmm_helper.monomer_names_helper.mon_to_int
             ]
-            for state_idx in range(len(self.states))
-        ]
 
+        emission_scores = [
+            emission_scores_by_mon_code(state_idx)
+            for state_idx in range(num_states)
+        ]
+                                                               
         module_names = [
             f'F{module.fragment_idx}:{module.gene_id}:{module.a_domain_idx}'
             for module in self.bgc_variant.modules
         ]
 
         self._hmms[scoring_scheme] = HMM(
-                bgc_variant_id=self.bgc_variant.bgc_variant_id,
-                transitions=adj_list,
-                emissions=emission_scores,
-                module_start_states=self._module_idx_to_state_idx,
-                module_match_states=self._module_idx_to_match_state_idx,
-                state_types=[
-                    state.state_type for state in self.states
-                ],
-                module_names=module_names
+            bgc_variant_id=self.bgc_variant.bgc_variant_id,
+            transitions=adj_list,
+            emissions=emission_scores,
+            module_start_states=self._module_idx_to_state_idx,
+            module_match_states=self._module_idx_to_match_state_idx,
+            state_types=[
+                state.state_type for state in self.states
+            ],
+            module_names=module_names,
+            scoring_scheme=scoring_scheme
         )
         
         return self._hmms[scoring_scheme]
@@ -186,11 +188,12 @@ class DetailedHMM:
             self,
             start_state: StateIdx,
             finish_state: StateIdx,
-            emitted_monomers: List[rBAN_Monomer]
+            emitted_monomers: List[rBAN_Monomer],
+            scoring_scheme: ScoringSchemeName
     ) -> List[Tuple[int, Optional[rBAN_Monomer]]]:
         monomer_codes = [self.hmm_helper.monomer_names_helper.mon_to_int[mon.to_base_mon()]
                          for mon in emitted_monomers]
-        score, path = get_opt_path_with_score(hmm=self.to_hmm(),
+        score, path = get_opt_path_with_score(hmm=self.to_hmm(scoring_scheme),
                                               observed_sequence=monomer_codes,
                                               start_state=start_state,
                                               finish_state=finish_state)
@@ -206,9 +209,10 @@ class DetailedHMM:
 
     def path_to_alignment(self,
                           path: List[int],
-                          nrp_monomers: List[rBAN_Monomer]) -> Alignment:
+                          nrp_monomers: List[rBAN_Monomer],
+                          scoring_scheme: ScoringSchemeName) -> Alignment:
         #self.draw(Path(f'{self.bgc_variant.bgc_variant_id.bgc_id.genome_id}.png'), path)
-        return hmm_path_to_alignment(self, path, nrp_monomers)
+        return hmm_path_to_alignment(self, path, nrp_monomers, scoring_scheme)
 
     @overload
     def alignment_to_path_with_emissions(

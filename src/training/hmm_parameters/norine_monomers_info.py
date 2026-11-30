@@ -115,13 +115,14 @@ class NorineMonomersInfo:
 
     def residue_frequencies(
             self,
-            supported_residues: set[NerpaResidue] | None = None,
+            # these include special residues like PKS or NOT_NRPS
+            allowed_residues: set[NerpaResidue] | None = None,
             min_allowed_freq: float = 0.0
     ) -> Dict[NerpaResidue, Prob]:
         NS = NorineMonomersInfoSchema
 
-        if supported_residues is None:
-            supported_residues = set(
+        if allowed_residues is None:
+            allowed_residues = set(
                 self.df.get_column(NS.NERPA_RESIDUE)
             )
 
@@ -142,12 +143,12 @@ class NorineMonomersInfo:
         for row in residue_freqs_df.iter_rows(named=True):
             residue = NerpaResidue(row[NS.NERPA_RESIDUE])
             residue_prob = float(row["residue_prob"])
-            if residue in supported_residues:
+            if residue in allowed_residues:
                 result[residue] = residue_prob
             else:
                 result[UNKNOWN_RESIDUE] += residue_prob
 
-        for res in supported_residues:
+        for res in allowed_residues:
             if res not in result:
                 result[res] = 0.0
 

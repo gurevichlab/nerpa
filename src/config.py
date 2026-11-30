@@ -113,7 +113,7 @@ class SpecificityPredictionConfig:
         norine_monomers_info = NorineMonomersInfo.from_tsv(self.norine_monomers_info_tsv)
         self.APRIORI_RESIDUE_PROB = (
             norine_monomers_info.residue_frequencies(
-                supported_residues=monomer_names_helper.supported_residues,
+                allowed_residues=monomer_names_helper.supported_residues,
                 min_allowed_freq=0.01
             )
         )

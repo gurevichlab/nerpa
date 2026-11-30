@@ -1157,6 +1157,8 @@ This is important because most-probable paths are generally not high-scoring one
 
 When computing the total probability of the paths, =p-values= use actual =probabilities=, so emission contributions are \(\log P_{pred}\). When choosing the high-scoring paths to sum up the probabilities over, =p-values= use =scores=, so that emission contributions are \(\log \bigl(\frac{P_{pred}}{P_{default}}\bigr)\). 
 
+Note that by default the "probability distributions" do NOT sum to 1.0 because of NRP monomers with unknown chirality. Without those, however, the distributions do sum to 1.0. So for computing p-values, monomers with unknown chirality are REMOVED from the emissions (they get probability 0). It's no problem if the match for which Nerpa is computing the p-value involved monomers with unknown chirality: p-values are computed per BGC, NRP oblivious, as a function =score -> p-value=.
+
 P-value calculation is approximate and is carried out by dynamic programming. Probabilies and score are discretized and then a table is computed:
 
 =dp[state, discrete_score]= is the total probabality of paths that
@@ -1185,3 +1187,27 @@ To fix this, Nerpa uses log-odds instead of log-probabilities for emission score
 - =score_vs_avg_nrp= -- score of a monomer =m= is defined as \(\log\frac{P_{pred}(m)}{P_{norine}(m)}\), where \(P_{norine}(m)\) is the frequency of =m= in the Norine database. This score assesses how well this NRP fits the BGC compared to an average NRP.
 - =nerpa_ms= -- one of the above but with the chirality component of the score removed. =Nerpa-MS= should follow whatever scheme was chosen for Nerpa but since Nerpa-MS can't handle chiralities, the scores should ignore them.
 
+
+*** Hybrid monomers
+When rBAN is not able to recognize some monomer =m=, Nerpa runs a custom script to try to parse it as =normal_amino_acid + pks_modification=. If it succeeds, the monomer is stored as
+#+begin_src python
+  NRP_Monomer(residue=normal_amino_acid_residue,
+              is_pks_hybrid=True,
+              ...)
+#+end_src
+
+This identification of PKS modifications is prone to false positives. To mitigate that, Nerpa "trusts" it only if there're PKS modules in the BGC. 
+
+That means that =m= is treated the same as 
+#+begin_src python
+  NRP_Monomer(residue=normal_amino_acid_residue,
+              is_pks_hybrid=False,
+              ...)
+#+end_src
+when there're PKS modules in the BGC, and the same as
+#+begin_src python
+  NRP_Monomer(residue=UNKNOWN,
+              is_pks_hybrid=False,
+              ...)
+#+end_src
+if there's no PKS modules in the BGC.

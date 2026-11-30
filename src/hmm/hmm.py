@@ -11,6 +11,7 @@ from typing import (
 from dataclasses import dataclass
 from enum import Enum, auto
 
+from src.hmm.hmm_scoring_types import ScoringSchemeName
 from src.antismash_parsing.genomic_context import ModuleGenomicContext, ModuleGenomicContextFeature
 from src.antismash_parsing.bgc_variant_types import (
     BGC_ID,
@@ -44,6 +45,8 @@ class HMM(NamedTuple):
     module_start_states: List[StateIdx]
     module_names: List[str]
 
+    scoring_scheme: ScoringSchemeName
+
     def to_json_dict(self):
         _emissions = [[emission if emission != LogProb(float('-inf')) else None
                       for emission in state_emissions]
@@ -66,6 +69,7 @@ class HMM(NamedTuple):
             'module_match_states': self.module_match_states,
             'module_start_states': self.module_start_states,
             'module_names': self.module_names,
+            'scoring_scheme': self.scoring_scheme.value,
         }
 
     def from_json_dict(json_data: dict) -> HMM:
@@ -89,7 +93,8 @@ class HMM(NamedTuple):
             ],
             module_start_states=json_data['module_start_states'],
             module_match_states=json_data['module_match_states'],
-            module_names=json_data['module_names']
+            module_names=json_data['module_names'],
+            scoring_scheme=ScoringSchemeName(json_data.get('scoring_scheme', ScoringSchemeName.LOG_PROBS.value))
         )
 
     def is_emitting_state(self, state_idx: StateIdx) -> bool:

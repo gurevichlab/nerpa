@@ -65,8 +65,7 @@ class NRP_Monomer_Modification(Enum):  # post-translational modification
 yaml.add_representer(Chirality, enum_representer)
 yaml.add_representer(NRP_Monomer_Modification, enum_representer)
 
-@dataclass
-class NRP_Monomer:
+class NRP_Monomer(NamedTuple):
     residue: NerpaResidue
     methylated: bool = False
     chirality: Chirality = Chirality.UNKNOWN
@@ -146,7 +145,7 @@ class MonomerNamesHelper:
     _parsed_name_cache: Dict[Tuple[str, str], NRP_Monomer]
 
     mon_to_int: Dict[NRP_Monomer, MonCode]
-    int_to_mon: Dict[MonCode, NRP_Monomer]
+    int_to_mon: List[NRP_Monomer]
 
 
     def __init__(
@@ -176,7 +175,7 @@ class MonomerNamesHelper:
             f"{set(self.supported_residues) - table_residues}"
 
         # Compute monomer integer codes and mappings
-        self.int_to_mon = {}
+        self.int_to_mon = []
         self.mon_to_int = {}
         for mon_res_int, mon_res in enumerate(self.supported_residues + SPECIAL_RESIDUES):
             for meth_int, methylated in enumerate([False, True]):
@@ -190,7 +189,12 @@ class MonomerNamesHelper:
                         )
                         mon_int = mon_res_int * 12 + meth_int * 6 + chir_int * 2 + is_pks_hybrid_int
                         self.mon_to_int[mon] = MonCode(mon_int)
-                        self.int_to_mon[MonCode(mon_int)] = mon
+                        assert len(self.int_to_mon) == mon_int, (
+                            f"Expected int_to_mon length {mon_int}, "
+                            f"got {len(self.int_to_mon)}"
+                        )
+                        self.int_to_mon.append(mon)
+        
 
     def is_proper_monomer(self, mon: NRP_Monomer) -> bool:
         return all([

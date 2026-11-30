@@ -92,6 +92,7 @@ get_best_matches_for_bgc_variant(const HMM& hmm,
         best_matches.push_back({
             hmm_score,
             hmm_score,
+            hmm.scoring_scheme,
             bgc_info,
             nrp_id,
             linearizations
@@ -124,6 +125,7 @@ get_best_matches_for_nrp(const NRP_ID& nrp_id,
         best_matches.push_back({
             hmm_score,
             hmm_score,
+            hmm.scoring_scheme,
             bgc_info,
             nrp_id,
             linearizations
@@ -212,6 +214,7 @@ MatchInfo get_full_match_info(const MatchInfoLight& match_light,
     fullMatch.hmm_score = 0;
     fullMatch.bgc_variant_id = match_light.bgc_variant_id;
     fullMatch.nrp_id = match_light.nrp_id;
+    fullMatch.scoring_scheme = match_light.scoring_scheme;
 
     // For each linearization in the light match, compute its optimal path.
     for (const auto* linPtr : match_light.linearizations) {

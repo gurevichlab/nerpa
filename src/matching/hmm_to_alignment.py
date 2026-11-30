@@ -24,7 +24,8 @@ ST = DetailedHMMStateType
 def hmm_path_to_alignment(
         hmm: DetailedHMM,
         path: List[int],
-        nrp_monomers: List[rBAN_Monomer]
+        nrp_monomers: List[rBAN_Monomer],
+        scoring_scheme_name: ScoringSchemeName
 ) -> Alignment:
     # for debugging
     # hmm.draw(Path('debug_hmm.svg'),
@@ -34,7 +35,7 @@ def hmm_path_to_alignment(
     #              for mon in nrp_monomers
     #          ])
 
-    scored_hmm = hmm.to_hmm(ScoringSchemeName.NERPA)
+    scored_hmm = hmm.to_hmm(scoring_scheme_name)
     monomers_iter = iter(nrp_monomers)
     alignment = []
     for edge_from, edge_to in pairwise(path):
@@ -107,9 +108,10 @@ def hmm_path_to_alignment(
             )
             match_detailed_score = (
                 hmm.hmm_helper.match_log_odds_components(
-                    bgc_module,
-                    emitted_monomer.to_base_mon(),
-                    hmm.bgc_variant.has_pks_domains(),
+                    bgc_module=bgc_module,
+                    nrp_monomer=emitted_monomer.to_base_mon(),
+                    pks_domains_in_bgc=hmm.bgc_variant.has_pks_domains(),
+                    scoring_scheme_name=scoring_scheme_name
                 )
             )
 

@@ -5,6 +5,7 @@ from src.general_type_aliases import LogProb
 from src.antismash_parsing.bgc_variant_types import BGC_Variant_ID
 from src.matching.alignment_to_path_in_hmm import alignment_to_hmm_path
 from src.hmm.hmm_auxiliary_types import StateIdx
+from src.hmm.hmm_scoring_types import ScoringSchemeName
 from src.matching.match_type import NRP_Variant_ID, Match
 from src.hmm.detailed_hmm import DetailedHMM
 from src.rban_parsing.rban_monomer import rBAN_idx
@@ -15,6 +16,7 @@ from collections import defaultdict
 class HMM_Match:
     score: LogProb
     hmm_score: LogProb
+    scoring_scheme: ScoringSchemeName
     bgc_variant_id: BGC_Variant_ID
     score_vs_avg_bgc: Optional[LogProb]
     score_vs_avg_nrp: Optional[LogProb]
@@ -31,6 +33,7 @@ class HMM_Match:
         )
         return cls(score=json_data["score"],
                    hmm_score=float(hmm_score),
+                   scoring_scheme=ScoringSchemeName(json_data.get("scoring_scheme", ScoringSchemeName.NERPA.value)),
                    score_vs_avg_nrp=json_data.get('score_vs_avg_nrp', None),
                    score_vs_avg_bgc=json_data.get('score_vs_avg_bgc', None),
                    bgc_variant_id=BGC_Variant_ID.from_dict(json_data['bgc_variant_id']),
@@ -39,9 +42,11 @@ class HMM_Match:
                    optimal_paths=json_data['optimal_paths'])
 
 
-def convert_to_detailed_matches(hmms: List[DetailedHMM],
-                                nrp_variants: List[NRP_Variant],
-                                hmm_matches: List[HMM_Match]) -> List[Match]:
+def convert_to_detailed_matches(
+        hmms: List[DetailedHMM],
+        nrp_variants: List[NRP_Variant],
+        hmm_matches: List[HMM_Match]
+) -> List[Match]:
     debug = False
     hmm_by_bgc_info = {
         hmm.bgc_variant.bgc_variant_id: hmm
@@ -65,7 +70,7 @@ def convert_to_detailed_matches(hmms: List[DetailedHMM],
                              for rban_idx in nrp_linearization]
             all_rban_monomers.extend(rban_monomers)
 
-            alignments.append(hmm.path_to_alignment(optimal_path, rban_monomers))
+            alignments.append(hmm.path_to_alignment(optimal_path, rban_monomers, hmm_match.scoring_scheme))
             if debug:
                 path_with_emissions = alignment_to_hmm_path(hmm, alignments[-1])
                 path = [state for state, _ in path_with_emissions]

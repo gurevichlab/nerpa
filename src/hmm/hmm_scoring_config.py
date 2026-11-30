@@ -21,7 +21,6 @@ from src.generic.numeric import safe_log
 from src.hmm.hmm_auxiliary_types import DetailedHMMEdgeType, DetailedHMMStateType
 from src.hmm.hmm_scoring_types import (
     LogProbScoreComponents,
-    ScoreComponentProbabilities,
     ScoringScheme,
     ScoringSchemeName,
 )
@@ -29,6 +28,7 @@ from src.hmm.hmm_scoring_types import (
 from dataclasses import dataclass
 from pathlib import Path
 import yaml
+from copy import deepcopy
 
 from src.monomer_names_helper.monomer_names_helper import (
     Chirality,
@@ -183,16 +183,16 @@ def load_edge_weight_params(
     return parsed_data
 
 
-def compute_average_bgc_probabilities(
+def compute_average_paras_log_probs(
         average_bgc_residue_probs: Dict[NerpaResidue, Prob],
         methylation_score: Dict[MethylationMatch, LogProb],
         chirality_score: Dict[ChiralityMatch, LogProb],
         methylation_freq: Prob,
         epimerization_freq: Prob
-) -> Dict[NRP_Monomer, ScoreComponentProbabilities]:
-    average_bgc_probabilities: Dict[
+) -> Dict[NRP_Monomer, LogProbScoreComponents]:
+    average_paras_logprobs: Dict[
         NRP_Monomer,
-        ScoreComponentProbabilities,
+        LogProbScoreComponents
     ] = {}
     for residue, residue_freq in average_bgc_residue_probs.items():
         for nrp_meth in (False, True):
@@ -243,15 +243,15 @@ def compute_average_bgc_probabilities(
                     methylated=nrp_meth,
                     chirality=nrp_chr
                 )
-                average_bgc_probabilities[monomer] = (
-                    ScoreComponentProbabilities(
-                        residue=residue_freq,
-                        methylation=methylation_prob,
-                        chirality=chirality_prob,
+                average_paras_logprobs[monomer] = (
+                    LogProbScoreComponents(
+                        residue_score=log(residue_freq),
+                        methylation_score=log(methylation_prob),
+                        chirality_score=log(chirality_prob),
                     )
                 )
 
-    return average_bgc_probabilities
+    return average_paras_logprobs
 
 
 def load_paras_avg_residue_scores(
@@ -304,6 +304,56 @@ def load_paras_avg_residue_scores(
     return averaged_predictions
 
 
+def compute_insert_log_prob_components(
+        insert_residue_probabilities: Dict[NerpaResidue, Prob],
+        norine_mods_freqs: Dict[MODIFICATION_TYPE, Prob],
+) -> dict[NRP_Monomer, LogProbScoreComponents]:
+    insert_log_prob_components: dict[NRP_Monomer, LogProbScoreComponents] = {}
+    for residue in insert_residue_probabilities:
+        for methylated in (False, True):
+            for chirality in Chirality:
+                residue_score = log(
+                    insert_residue_probabilities[residue]
+                )
+
+                methylation_freq = norine_mods_freqs[
+                    MODIFICATION_TYPE.METHYLATION
+                ]
+                methylation_score = log(
+                    methylation_freq
+                    if methylated
+                    else 1 - methylation_freq
+                )
+
+                d_chirality_freq = norine_mods_freqs[
+                    MODIFICATION_TYPE.EPIMERIZATION
+                ]
+                match chirality:
+                    case Chirality.D:
+                        chirality_score = log(d_chirality_freq)
+                    case Chirality.L:
+                        chirality_score = log(1 - d_chirality_freq)
+                    case Chirality.UNKNOWN:
+                        chirality_score = (
+                            d_chirality_freq * log(d_chirality_freq)
+                            + (1 - d_chirality_freq) * log(1 - d_chirality_freq)
+                        )
+
+                monomer = NRP_Monomer(
+                    residue=residue,
+                    methylated=methylated,
+                    chirality=chirality,
+                )
+
+                insert_log_prob_components[monomer] = LogProbScoreComponents(
+                    residue_score=residue_score,
+                    methylation_score=methylation_score,
+                    chirality_score=chirality_score,
+                )
+
+    return insert_log_prob_components
+
+
 class HMMScoringConfig:
     methylation_score: Dict[MethylationMatch, LogProb]
     chirality_score: Dict[ChiralityMatch, LogProb]
@@ -320,6 +370,7 @@ class HMMScoringConfig:
     # probability that an inserted monomer has unknown residue
     insert_unknown_freq: Prob
     insert_residue_probabilities: Dict[NerpaResidue, Prob]
+    _insert_log_prob_components: Dict[NRP_Monomer, LogProbScoreComponents]
 
     # residue frequencies estimated from the Norine database
     norine_residue_freqs: Dict[NerpaResidue, Prob]
@@ -349,40 +400,28 @@ class HMMScoringConfig:
         )
 
         paras_prediction_tsv: Path = nerpa_dir / cfg['paras_predictions_table']
-        average_bgc_residue_probs: Dict[NerpaResidue, Prob] = (
+        average_paras_residue_probs: Dict[NerpaResidue, Prob] = (
             load_paras_avg_residue_scores(
                 paras_prediction_tsv,
                 specificity_prediction_helper,
             )
         )
-        average_bgc_probabilities = compute_average_bgc_probabilities(
-            average_bgc_residue_probs=average_bgc_residue_probs,
-            methylation_freq=cfg["emission_parameters"]["mibig_methylation_freq"],
-            epimerization_freq=cfg["emission_parameters"]["mibig_epimerization_freq"],
-            methylation_score=self.methylation_score,
-            chirality_score=self.chirality_score,
+        average_paras_log_probs: dict[NRP_Monomer, LogProbScoreComponents] = (
+            compute_average_paras_log_probs(
+                average_bgc_residue_probs=average_paras_residue_probs,
+                methylation_freq=cfg["emission_parameters"]["mibig_methylation_freq"],
+                epimerization_freq=cfg["emission_parameters"]["mibig_epimerization_freq"],
+                methylation_score=self.methylation_score,
+                chirality_score=self.chirality_score,
+            )
         )
-        self.scoring_schemes = {
-            ScoringSchemeName.LOG_PROBS: ScoringScheme(
-                include_chirality=True,
-                background_probabilities=None,
-            ),
-            ScoringSchemeName.NERPA: ScoringScheme(
-                include_chirality=True,
-                background_probabilities=average_bgc_probabilities,
-            ),
-            ScoringSchemeName.NERPA_MS: ScoringScheme(
-                include_chirality=False,
-                background_probabilities=average_bgc_probabilities,
-            ),
-        }
 
         monomer_names_helper: MonomerNamesHelper = (
             specificity_prediction_helper.monomer_names_helper
         )
         self.norine_residue_freqs: Dict[NerpaResidue, Prob] = (
             norine_monomers_info.residue_frequencies(
-                supported_residues=set(monomer_names_helper.all_residues()),
+                allowed_residues=set(monomer_names_helper.all_residues()),
                 min_allowed_freq=0.01, # TODO: put in config
             )
         )
@@ -409,6 +448,11 @@ class HMMScoringConfig:
             1.0,
         )
 
+        self._insert_log_prob_components = compute_insert_log_prob_components(
+            insert_residue_probabilities=self.insert_residue_probabilities,
+            norine_mods_freqs=self.norine_mods_freqs,
+        )
+
         monomer_residues = {
             monomer.residue
             for monomer in monomer_names_helper.mon_to_int
@@ -427,3 +471,83 @@ class HMMScoringConfig:
 
         self.edge_weight_parameters = load_edge_weight_params(cfg)
 
+        # Fill in background probabilities for special monomers like PKS and NOT_NRPS from the insert log prob components, since they are not present in the average PARAS log probabilities.
+        paras_derived_background_logprobs = deepcopy(average_paras_log_probs)
+        for monomer, lp_components in self._insert_log_prob_components.items():
+            if monomer not in paras_derived_background_logprobs:
+                paras_derived_background_logprobs[monomer] = lp_components
+            
+        self.scoring_schemes = {
+            ScoringSchemeName.LOG_PROBS: ScoringScheme(
+                include_chirality=True,
+                allow_unknown_chirality=True,
+                background_log_probs=None,
+            ),
+            ScoringSchemeName.NERPA: ScoringScheme(
+                include_chirality=True,
+                allow_unknown_chirality=True,
+                background_log_probs=paras_derived_background_logprobs
+            ),
+            ScoringSchemeName.NERPA_MS: ScoringScheme(
+                include_chirality=False,
+                allow_unknown_chirality=True,
+                background_log_probs=paras_derived_background_logprobs
+            ),
+
+            ScoringSchemeName.P_VALUES_LOG_PROBS: ScoringScheme(
+                include_chirality=True,
+                allow_unknown_chirality=False,
+                background_log_probs=None,
+            ),
+            ScoringSchemeName.P_VALUES_LOG_ODDS: ScoringScheme(
+                include_chirality=True,
+                allow_unknown_chirality=False,
+                background_log_probs=paras_derived_background_logprobs
+            ),
+        }
+
+    def insert_log_prob_components_for_monomer(
+            self,
+            monomer: NRP_Monomer
+    ) -> LogProbScoreComponents:
+        if monomer.is_pks_hybrid:
+            raise ValueError(
+                f"Cannot compute insert log prob components for PKS hybrid monomer: {monomer}"
+            )
+        return self._insert_log_prob_components[monomer]
+
+    def average_nrp_monomer_probability(
+            self,
+            nrp_monomer: NRP_Monomer,
+    ) -> Prob:
+        residue_probability = self.norine_residue_freqs[
+            nrp_monomer.residue
+        ]
+
+        methylation_frequency = self.norine_mods_freqs[
+            MODIFICATION_TYPE.METHYLATION
+        ]
+        methylation_probability = (
+            methylation_frequency
+            if nrp_monomer.methylated
+            else 1 - methylation_frequency
+        )
+
+        d_chirality_frequency = self.norine_mods_freqs[
+            MODIFICATION_TYPE.EPIMERIZATION
+        ]
+        match nrp_monomer.chirality:
+            case Chirality.D:
+                chirality_probability = d_chirality_frequency
+            case Chirality.L:
+                chirality_probability = 1 - d_chirality_frequency
+            case Chirality.UNKNOWN:
+                raise ValueError(
+                    "Average-NRP probability requires known chirality"
+                )
+
+        return (
+            residue_probability
+            * methylation_probability
+            * chirality_probability
+        )
