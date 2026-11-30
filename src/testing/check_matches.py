@@ -95,13 +95,7 @@ def alignments_coincide(alignment1: Alignment,
 
 def matches_coincide(match1: Match,
                      match2: Match) -> bool:
-    joined_alignments1 = [alignment_step
-                          for alignment in match1.alignments
-                          for alignment_step in alignment]
-    joined_alignments2 = [alignment_step
-                          for alignment in match2.alignments
-                          for alignment_step in alignment]
-    return alignments_coincide(joined_alignments1, joined_alignments2)
+    return alignments_coincide(match1.alignment, match2.alignment)
 
 
 class MatchPair(NamedTuple):

@@ -18,6 +18,7 @@ from src.antismash_parsing.bgc_variant_types import (
 from src.hmm.hmm_constructor.hmm_constructor import HMM_Constructor
 from src.monomer_names_helper.monomer_names_helper import NRP_Monomer
 from src.general_type_aliases import (
+    LogOdds,
     LogProb,
 )
 from src.hmm.hmm_auxiliary_types import (
@@ -133,6 +134,19 @@ class DetailedHMM:
         else:
             return dict()
 
+    def emission_scores_by_mon_code(
+            self,
+            state_idx: StateIdx,
+            scoring_scheme: ScoringSchemeName
+    ) -> list[LogProb]:
+        emissions = self.get_emissions(state_idx, scoring_scheme)
+        if not emissions:
+            return []  # non-emitting state
+        return [
+            emissions[mon]
+            for mon in self.hmm_helper.monomer_names_helper.mon_to_int
+        ]
+
     # TODO: maybe rename unknown_chirality_allowed
     #  to improper_monomers_allowed or smth like that
     #  because it also affects PKS hybrids
@@ -150,20 +164,16 @@ class DetailedHMM:
                      for edge_to, edge_data in self.transitions[edge_from].items()]
                     for edge_from in range(num_states)]
 
-        def emission_scores_by_mon_code(state_idx: StateIdx) -> list[LogProb]:
-            emissions = self.get_emissions(state_idx, scoring_scheme)
-            if not emissions:
-                return []  # non-emitting state
-            return [
-                emissions[mon]
-                for mon in self.hmm_helper.monomer_names_helper.mon_to_int
-            ]
 
-        emission_scores = [
-            emission_scores_by_mon_code(state_idx)
+        emission_scores: list[list[LogOdds]] = [
+            self.emission_scores_by_mon_code(state_idx, scoring_scheme)
             for state_idx in range(num_states)
         ]
-                                                               
+        emission_scores_for_p_values: list[list[LogProb]] = [
+            self.emission_scores_by_mon_code(state_idx, ScoringSchemeName.P_VALUES_LOG_PROBS)
+            for state_idx in range(num_states)
+        ]
+            
         module_names = [
             f'F{module.fragment_idx}:{module.gene_id}:{module.a_domain_idx}'
             for module in self.bgc_variant.modules
@@ -179,7 +189,8 @@ class DetailedHMM:
                 state.state_type for state in self.states
             ],
             module_names=module_names,
-            scoring_scheme=scoring_scheme
+            scoring_scheme=scoring_scheme,
+            emission_log_probs_for_p_values=emission_scores_for_p_values
         )
         
         return self._hmms[scoring_scheme]

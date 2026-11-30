@@ -1,6 +1,5 @@
 from collections import defaultdict, Counter
 from itertools import chain, islice
-from pathlib import Path
 from typing import (
     Dict,
     List,
@@ -11,91 +10,39 @@ from typing import (
 from joblib import delayed, Parallel
 
 from src.antismash_parsing.antismash_parser_types import BGC_ID
-from src.build_output import write_results
 from src.config import MatchingConfig
-from src.general_type_aliases import (
-    LogProb
-)
 from src.hmm.detailed_hmm import DetailedHMM
-from src.hmm.hmm import HMM_LPUC
+from src.hmm.hmm import HMM
 from src.hmm.hmm_scoring_types import ScoringSchemeName
 from src.matching.hmm_match import HMM_Match
 from src.hmm.viterbi_algorithm import get_opt_path_with_score
 from src.monomer_names_helper.monomer_names_helper import MonomerNamesHelper
 from src.pipeline.logging.logger import NerpaLogger
-from src.rban_parsing.get_linearizations import NRP_Linearizations, num_linearizations
-from src.rban_parsing.rban_monomer import rBAN_Monomer
+from src.rban_parsing.get_linearizations import (
+    Linearization,
+    NRP_Linearizations,
+    num_linearizations,
+    to_mon_codes,
+)
 
 
-def join_hmm_matches(hmm_matches: List[HMM_Match]) -> HMM_Match:
-    score = sum(hmm_match.score for hmm_match in hmm_matches)
-    score_vs_avg_nrp = sum(hmm_match.score_vs_avg_nrp for hmm_match in hmm_matches)
-    score_vs_avg_bgc = sum(hmm_match.score_vs_avg_bgc for hmm_match in hmm_matches)
-    bgc_variant_id = hmm_matches[0].bgc_variant_id
-    nrp_id = hmm_matches[0].nrp_id
-
-    nrp_linearizations = [linearization
-                          for hmm_match in hmm_matches
-                          for linearization in hmm_match.nrp_linearizations]
-    optimal_paths = [opt_path
-                     for hmm_match in hmm_matches
-                     for opt_path in hmm_match.optimal_paths]
-    return HMM_Match(score=score,
-                     hmm_score=score,
-                     scoring_scheme=ScoringSchemeName.NERPA,
-                     score_vs_avg_nrp=score_vs_avg_nrp,
-                     score_vs_avg_bgc=score_vs_avg_bgc,
-                     bgc_variant_id=bgc_variant_id,
-                     nrp_id=nrp_id,
-                     nrp_linearizations=nrp_linearizations,
-                     optimal_paths=optimal_paths)
-
-
-def get_best_match_for_nrp(hmm: HMM_LPUC,
+def get_best_match_for_nrp(hmm: HMM,
                            nrp_linearizations: NRP_Linearizations,
-                           monomer_names_helper: MonomerNamesHelper,
-                           detailed_hmm: DetailedHMM) -> HMM_Match:
+                           monomer_names_helper: MonomerNamesHelper) -> HMM_Match:
 
-    def match_for_linearization(linearization: List[rBAN_Monomer]) -> HMM_Match:
-        mon_codes = [monomer_names_helper.mon_to_int[mon.to_base_mon()]
-                     for mon in linearization]
+    def match_for_linearization(linearization: Linearization) -> HMM_Match:
+        mon_codes, rban_idxs = to_mon_codes(linearization, monomer_names_helper)
         score, opt_path = get_opt_path_with_score(hmm, mon_codes)
-        score_vs_avg_bgc = detailed_hmm.score_vs_avg_bgc(linearization)
-        score_vs_avg_nrp = detailed_hmm.score_vs_avg_nrp()
         return HMM_Match(score=score,
-                         hmm_score=score,
-                         scoring_scheme=ScoringSchemeName.NERPA,
-                         score_vs_avg_nrp=score_vs_avg_nrp,
-                         score_vs_avg_bgc=score_vs_avg_bgc,
-                         bgc_variant_id=detailed_hmm.bgc_variant.bgc_variant_id,
+                         scoring_scheme=hmm.scoring_scheme,
+                         bgc_variant_id=hmm.bgc_variant_id,
                          nrp_id=nrp_linearizations.nrp_id,
-                         nrp_linearizations=[[mon.rban_idx for mon in linearization]],
-                         optimal_paths=[opt_path])
+                         nrp_linearization=rban_idxs,
+                         optimal_path=opt_path)
 
-    best_noniterative_match = max((match_for_linearization(non_iterative_linearization)
-                                   for non_iterative_linearization in nrp_linearizations.non_iterative),
-                                  key=lambda match: match.score)
-
-    best_iterative_score = float('-inf')
-    best_iterative_match = []
-    for groups_linearizations in nrp_linearizations.iterative:
-        split_score = 0.0
-        split_matches = []
-        for group_linearizations in groups_linearizations:
-            group_match = max((match_for_linearization(linearization)
-                               for linearization in group_linearizations),
-                              key=lambda match: match.score)
-
-            split_matches.append(group_match)
-            split_score += group_match.score
-        if split_score > best_iterative_score:
-            best_iterative_score = split_score
-            best_iterative_match = join_hmm_matches(split_matches)
-
-    if best_iterative_score > best_noniterative_match.score:
-        return best_iterative_match
-    else:
-        return best_noniterative_match
+    return max((match_for_linearization(linearization)
+                for linearization in nrp_linearizations.non_iterative),
+               key=lambda match: match.score)
 
 
 def get_matches_for_hmm(detailed_hmm: DetailedHMM,
@@ -109,16 +56,12 @@ def get_matches_for_hmm(detailed_hmm: DetailedHMM,
     max_num_matches_per_bgc_variant = matching_cfg.max_num_matches_per_bgc \
         if matching_cfg.max_num_matches_per_bgc != 0 else None
 
-    hmm = detailed_hmm.to_hmm_lpuc()
-    matches: List[HMM_Match] = [get_best_match_for_nrp(hmm, nrp_linearizations,
-                                                       detailed_hmm.hmm_helper.monomer_names_helper,
-                                                       detailed_hmm)
-                                for nrp_linearizations in nrp_linearizations_all]
+    hmm = detailed_hmm.to_hmm(ScoringSchemeName.NERPA)
+    matches = [get_best_match_for_nrp(hmm, nrp_linearizations,
+                                      detailed_hmm.hmm_helper.monomer_names_helper)
+               for nrp_linearizations in nrp_linearizations_all]
 
-
-    return list(islice(sorted(matches,
-                              key=lambda match: match.score - match.score_vs_avg_bgc,
-                              reverse=True),
+    return list(islice(sorted(matches, key=lambda match: match.score, reverse=True),
                        max_num_matches_per_bgc_variant))
 
 
@@ -133,16 +76,12 @@ def get_matches_for_nrp(nrp_linearization: NRP_Linearizations,
     max_num_matches_per_nrp = matching_cfg.max_num_matches_per_nrp \
         if matching_cfg.max_num_matches_per_nrp != 0 else None
 
-    matches: List[HMM_Match] = [get_best_match_for_nrp(detailed_hmm.to_hmm_lpuc(),
-                                                       nrp_linearization,
-                                                       detailed_hmm.hmm_helper.monomer_names_helper,
-                                                       detailed_hmm)
-                                for detailed_hmm in detailed_hmms]
+    matches = [get_best_match_for_nrp(detailed_hmm.to_hmm(ScoringSchemeName.NERPA),
+                                      nrp_linearization,
+                                      detailed_hmm.hmm_helper.monomer_names_helper)
+               for detailed_hmm in detailed_hmms]
 
-
-    return list(islice(sorted(matches,
-                              key=lambda match: match.score - match.score_vs_avg_bgc,
-                              reverse=True),
+    return list(islice(sorted(matches, key=lambda match: match.score, reverse=True),
                        max_num_matches_per_nrp))
 
 
@@ -180,17 +119,6 @@ def filter_and_sort_matches(
         matches: List[HMM_Match],
         config: MatchingConfig
 ) -> List[HMM_Match]:
-    """
-    nrps_null_hypothesis_scores = {
-        linearizations.nrp_id: null_hypothesis_score(linearizations, hmms[0].hmm_helper)
-        for linearizations in nrp_linearizations
-    }
-    """
-
-    def normalized_match_score(match: HMM_Match) -> LogProb:
-        """Calculate the normalized score of a match."""
-        return match.score - match.score_vs_avg_bgc
-
     # Step 0: Keep only the top match per (BGC, NRP) pair
     matches_map: Dict[Tuple[BGC_ID, NRP_ID], List[HMM_Match]] = defaultdict(list)
 
@@ -200,14 +128,14 @@ def filter_and_sort_matches(
         matches_map[(bgc_id, nrp_id)].append(m)
 
     unique_matches: list[HMM_Match] = [
-        max(matches_for_bgc_nrp, key=lambda m: normalized_match_score(m))
+        max(matches_for_bgc_nrp, key=lambda m: m.score)
         for matches_for_bgc_nrp in matches_map.values()
     ]
 
     # Step 1: Sort all matches by descending score
     sorted_matches: list[HMM_Match] = sorted(
         unique_matches,
-        key=lambda m: normalized_match_score(m),
+        key=lambda m: m.score,
         reverse=True
     )
 
@@ -242,18 +170,12 @@ def get_hmm_matches(hmms: List[DetailedHMM],
                     matching_cfg: MatchingConfig,
                     num_threads: int = 1,
                     log: Optional[NerpaLogger] = None) -> List[HMM_Match]:
-    debug = False
     matches = get_all_hmm_matches(hmms, nrp_linearizations, matching_cfg, num_threads, log)
 
     if log is not None:
         log.info('Matches obtained.')
 
     matches = filter_and_sort_matches(matches, matching_cfg)
-
-    # if debug:
-    #     write_results.draw_hmms_with_optimal_paths(hmms, matches,
-    #                                                Path('/home/ilianolhin/git/nerpa2/hmms'))
-
 
     """
     if log is not None:

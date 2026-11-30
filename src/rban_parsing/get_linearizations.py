@@ -2,7 +2,6 @@ from typing import (
     List,
     NamedTuple,
     Tuple,
-    Optional,
     Iterable,
 )
 
@@ -25,11 +24,6 @@ def to_mon_codes(linearization: Linearization,
 class NRP_Linearizations(NamedTuple):
     nrp_id: str
     non_iterative: List[Linearization]
-    iterative: List[List[List[Linearization]]]
-    # fragments are split into groups which are then linearized (and aligned) separately
-    # linearizations of one group -> List[Linearization]
-    # linearizations of all group members -> List[List[Linearization]]
-    # linearizations of all groups -> List[List[List[Linearization]]]
 
     def to_mon_codes_json(
             self,
@@ -40,16 +34,6 @@ class NRP_Linearizations(NamedTuple):
             "non_iterative": [
                 to_mon_codes(linearization, monomer_names_helper)
                 for linearization in self.non_iterative
-            ],
-            "iterative": [
-                [
-                    [
-                        to_mon_codes(linearization, monomer_names_helper)
-                        for linearization in group
-                    ]
-                    for group in split
-                ]
-                for split in self.iterative
             ],
         }
 
@@ -74,38 +58,18 @@ def joined_linearizations(fragments: List[NRP_Fragment],
             yield list(chain(*fragments_linearization))
 
 
-# fragments are split into groups which are then linearized (and aligned) separately
-def iterative_fragments_linearizations(nrp_fragments: List[NRP_Fragment]) -> List[List[List[Linearization]]]:
-    if len(nrp_fragments) <= 1:
-        return []
-    splits_into_groups = split_sequence_subseqs(nrp_fragments) if len(nrp_fragments) == 3 \
-        else [[[nrp_fragment] for nrp_fragment in nrp_fragments]]  # TODO: do smth more meaningful for more than 3 fragments
-    all_splits_linearizations = []
-    for nrp_fragments_split in splits_into_groups:
-        one_split_linearizations: List[List[Linearization]] = []
-        for nrp_fragments_group in nrp_fragments_split:
-            group_linearizations = joined_linearizations(nrp_fragments_group)
-            one_split_linearizations.append(list(group_linearizations))
-        all_splits_linearizations.append(one_split_linearizations)
-
-    return all_splits_linearizations
-
-
 def get_nrp_linearizations(nrp_variant: NRP_Variant) -> NRP_Linearizations:
-    non_iterative = list(joined_linearizations(nrp_variant.fragments))
-    # iterative = iterative_fragments_linearizations(nrp_variant.fragments)
-    iterative = []  # iterative linearizations are deprecated. TODO: refactor to remove them completely
-    return NRP_Linearizations(nrp_variant.nrp_variant_id.nrp_id, non_iterative, iterative)
+    return NRP_Linearizations(nrp_variant.nrp_variant_id.nrp_id,
+                              list(joined_linearizations(nrp_variant.fragments)))
 
 
 def get_all_nrp_linearizations(nrp_variants: List[NRP_Variant]) -> List[NRP_Linearizations]:
-    return list(filter(lambda lis: lis.iterative or lis.non_iterative,
+    return list(filter(lambda lis: lis.non_iterative,
                        (get_nrp_linearizations(nrp_variant) for nrp_variant in nrp_variants)))
 
 
 def num_linearizations(nrp_linearizations: NRP_Linearizations) -> int:
-    return len(nrp_linearizations.non_iterative) + sum(len(group_linearizations)
-                                                       for group_linearizations in nrp_linearizations.iterative)
+    return len(nrp_linearizations.non_iterative)
 
 
 def _generate_linearizations_new(nrp_variant: NRP_Variant,

@@ -1,13 +1,8 @@
-//
-// Created by ilianolhin on 6/21/25.
-//
+#pragma once
 
-#ifndef HMM_NRP_MATCHER_P_VALUES_H
-#define HMM_NRP_MATCHER_P_VALUES_H
-
-#endif //HMM_NRP_MATCHER_P_VALUES_H
-#include <vector>
+#include <unordered_map>
 #include "data_types.h"
 
-std::vector<double> compute_hmm_p_values(const HMM& hmm_lo, const HMM& hmm_lp);
-
+void estimate_p_values(std::vector<MatchInfo>& matches,
+                       const std::unordered_map<BGC_Variant_ID, HMM>& hmms,
+                       int num_threads);

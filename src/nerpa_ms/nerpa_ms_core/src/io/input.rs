@@ -6,7 +6,6 @@ use std::path::Path;
 
 use anyhow::{anyhow, bail, Context, Result};
 use serde::Deserialize;
-use serde_json::Value;
 
 use crate::cli::Cli;
 use crate::data_types::bgc_variant::BGC_Variant;
@@ -87,9 +86,32 @@ pub fn get_input(cli: &Cli) -> Result<Vec<InputItem>> {
 struct NerpaMatchInfo {
     bgc_variant_id: BGC_Variant_ID,
     nrp_id: String,
-    nrp_linearizations: Vec<Vec<MonomerIdx>>,
-    // _optimal_paths: Vec<Vec<MonomerIdx>>,
+    #[serde(flatten)]
+    linearization: NrpLinearization,
     score: f64,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(try_from = "NrpLinearizationFields")]
+struct NrpLinearization(Vec<MonomerIdx>);
+
+#[derive(Deserialize)]
+struct NrpLinearizationFields {
+    nrp_linearization: Option<Vec<MonomerIdx>>,
+    // Legacy output wrapped the single linearization in an outer array.
+    nrp_linearizations: Option<[Vec<MonomerIdx>; 1]>,
+}
+
+impl TryFrom<NrpLinearizationFields> for NrpLinearization {
+    type Error = &'static str;
+
+    fn try_from(fields: NrpLinearizationFields) -> std::result::Result<Self, Self::Error> {
+        match (fields.nrp_linearization, fields.nrp_linearizations) {
+            (Some(linearization), None) | (None, Some([linearization])) => Ok(Self(linearization)),
+            (None, None) => Err("expected nrp_linearization or legacy nrp_linearizations"),
+            (Some(_), Some(_)) => Err("cannot specify both nrp_linearization and nrp_linearizations"),
+        }
+    }
 }
 
 fn input_item_from_nerpa_match(
@@ -125,26 +147,11 @@ fn input_item_from_nerpa_match(
             )
         })?;
 
-    // For simplicity, take the first linearization among the optimal paths.
-    let linearization = {
-        match_info
-            .nrp_linearizations
-            .into_iter()
-            .next()
-            .ok_or_else(|| {
-                anyhow!(
-                    "no linearizations found for match with bgc_variant_id {} and nrp_id {} in nerpa results",
-                    match_info.bgc_variant_id,
-                    match_info.nrp_id
-                )
-            })?
-    };
-
     Ok(InputItem {
         bgc_variant: bgc_variant.clone(),
         hmm: hmm.clone(),
         rban_record: rban_record.clone(),
-        linearization,
+        linearization: match_info.linearization.0,
         score: match_info.score,
     })
 }
@@ -271,4 +278,69 @@ pub fn get_input_from_nerpa_results(
             )
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::{json, Value};
+
+    fn parse_match(linearization_fields: Value) -> serde_json::Result<NerpaMatchInfo> {
+        let mut record = json!({
+            "bgc_variant_id": {
+                "bgc_id": {"antiSMASH_file": "test.json", "contig_idx": 0, "bgc_idx": 1},
+                "variant_idx": 2
+            },
+            "nrp_id": "test-nrp",
+            "score": 5.5
+        });
+        record
+            .as_object_mut()
+            .unwrap()
+            .extend(linearization_fields.as_object().unwrap().clone());
+        serde_json::from_value(record)
+    }
+
+    #[test]
+    fn reads_legacy_fixture() {
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/nerpa_results_example");
+        let matches = get_input_from_nerpa_results(&fixture, None, None, None).unwrap();
+        assert!(!matches.is_empty());
+    }
+
+    #[test]
+    fn reads_flat_and_legacy_linearizations() {
+        for fields in [
+            json!({"nrp_linearization": [3, 1], "optimal_path": [0, 2]}),
+            json!({"nrp_linearizations": [[3, 1]], "optimal_paths": [[0, 2]]}),
+        ] {
+            let record = parse_match(fields).unwrap();
+            assert_eq!(record.linearization.0, vec![MonomerIdx(3), MonomerIdx(1)]);
+            assert_eq!(record.bgc_variant_id.variant_idx, 2);
+            assert_eq!(record.nrp_id, "test-nrp");
+            assert_eq!(record.score, 5.5);
+        }
+    }
+
+    #[test]
+    fn ignores_optimal_path_and_allows_an_empty_flat_linearization() {
+        for fields in [
+            json!({"nrp_linearization": []}),
+            json!({"nrp_linearization": [], "optimal_path": "ignored"}),
+        ] {
+            assert!(parse_match(fields).unwrap().linearization.0.is_empty());
+        }
+    }
+
+    #[test]
+    fn rejects_missing_or_ambiguous_linearizations() {
+        for fields in [
+            json!({}),
+            json!({"nrp_linearizations": []}),
+            json!({"nrp_linearizations": [[3], [1]]}),
+            json!({"nrp_linearization": [3], "nrp_linearizations": [[1]]}),
+        ] {
+            assert!(parse_match(fields.clone()).is_err(), "accepted {fields}");
+        }
+    }
 }

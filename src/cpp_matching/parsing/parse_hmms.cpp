@@ -65,12 +65,24 @@ HMM parse_hmm(const nlohmann::json& entry)
         hmm.module_match_states.push_back(val.get<StateIdx>());
     }
 
+    if (entry.contains("emission_log_probs_for_p_values")) {
+        for (const auto& row : entry.at("emission_log_probs_for_p_values")) {
+            auto& emissions = hmm.emission_log_probs_for_p_values.emplace_back();
+            for (const auto& value : row) {
+                emissions.push_back(value.is_null() ? -std::numeric_limits<LogProb>::infinity()
+                                                    : value.get<LogProb>());
+            }
+        }
+        if (hmm.emission_log_probs_for_p_values.size() != hmm.emissions.size()) {
+            throw std::runtime_error("P-value emissions must have one row per HMM state");
+        }
+    }
+
     hmm.scoring_scheme = entry.value("scoring_scheme", std::string("LOG_PROBS"));
 
     return hmm;
 }
 
-// 1. hmms for matching; 2. hmms for p-value estimation
 std::unordered_map<BGC_Variant_ID , HMM>
 parse_hmms_from_json(const std::string& hmm_json_path)
 {
@@ -89,17 +101,9 @@ parse_hmms_from_json(const std::string& hmm_json_path)
     }
 
     for (auto& hmm_info : j) {
-        // std::cout << "Parsing HMM for matching" << std::endl;
-        auto hmm_for_matching = parse_hmm(hmm_info);
-        // std::cout << "Parsing HMM for p-value estimation" << std::endl;
-        // auto hmm_for_p_value_estimation = parse_hmm(hmm_info["hmm_for_p_values_estimation"]);
-        auto bgc_variant_id = hmm_for_matching.bgc_variant_id;
-        // assert (bgc_variant_id == hmm_for_p_value_estimation.bgc_variant_id &&
-        //        "BGC_Variant_IDs for matching and p-value estimation must match.");
-
-        // Insert into maps
-        hmms_for_matching[bgc_variant_id] = std::move(hmm_for_matching);
-        // hmms_for_p_value_estimation[bgc_variant_id] = std::move(hmm_for_p_value_estimation);
+        auto hmm = parse_hmm(hmm_info);
+        auto bgc_variant_id = hmm.bgc_variant_id;
+        hmms_for_matching[bgc_variant_id] = std::move(hmm);
     }
 
     return hmms_for_matching;

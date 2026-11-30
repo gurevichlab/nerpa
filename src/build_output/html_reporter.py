@@ -24,27 +24,20 @@ from src.generic.combinatorics import sort_groupby
 from itertools import islice
 
 
-def _create_match_dicts(matches: List[Match],
-                        debug_output: bool,
-                        default_score_field: str = 'log_odds_vs_avg_bgc') -> List[Dict]:
+def _create_match_dicts(matches: List[Match], debug_output: bool) -> List[Dict]:
     # TODO: make this function less hard-coded, maybe do all stuff in AlignmentStep.to_dict()? See alignment_step_type.py
-    def _postprocess_alignments_for_html(match_dict: Dict) -> Dict:
-        for i, alignment in enumerate(match_dict['alignments']):
-            cleaned_alignment = []
-            for alignment_step in alignment:
-                # omitting auxiliary HMM transitions unless explicilty asked to show everything (--debug)
-                if alignment_step['A-domain_idx'] == alignment_step['rBAN_idx'] == '---' and not debug_output:
-                    continue
-                alignment_step['Modifying_domains'] = alignment_step['Modifying_domains'].replace('EPIMERIZATION', 'E')
-                alignment_step['Modifying_domains'] = alignment_step['Modifying_domains'].replace('METHYLATION', 'MT')
-                alignment_step['NRP_chirality'] = alignment_step['NRP_chirality'].replace('UNKNOWN', 'unk')
-                alignment_step['NRP_modifications'] = 'MT' if alignment_step['NRP_methylated'] == 'True' else '---'  # possible values are 'True', 'False', '---'
-                cleaned_alignment.append(alignment_step)
-            # Update the original alignment in the match_dict
-            match_dict['alignments'][i] = cleaned_alignment
-
-        # Adding log-odds score and the default score column
-        match_dict['score'] = match_dict[default_score_field]
+    def _postprocess_alignment_for_html(match_dict: Dict) -> Dict:
+        cleaned_alignment = []
+        for alignment_step in match_dict['alignment']:
+            # Omit auxiliary HMM transitions unless --debug was requested.
+            if alignment_step['A-domain_idx'] == alignment_step['rBAN_idx'] == '---' and not debug_output:
+                continue
+            alignment_step['Modifying_domains'] = alignment_step['Modifying_domains'].replace('EPIMERIZATION', 'E')
+            alignment_step['Modifying_domains'] = alignment_step['Modifying_domains'].replace('METHYLATION', 'MT')
+            alignment_step['NRP_chirality'] = alignment_step['NRP_chirality'].replace('UNKNOWN', 'unk')
+            alignment_step['NRP_modifications'] = 'MT' if alignment_step['NRP_methylated'] == 'True' else '---'  # possible values are 'True', 'False', '---'
+            cleaned_alignment.append(alignment_step)
+        match_dict['alignment'] = cleaned_alignment
         return match_dict
 
     # TODO: think if we need some minimal leading_zeros always, e.g., at least 3
@@ -54,7 +47,7 @@ def _create_match_dicts(matches: List[Match],
                         math.ceil(math.log10(len(matches))) if matches else 1)
 
     return [
-        _postprocess_alignments_for_html({
+        _postprocess_alignment_for_html({
             **match.to_dict(),
             'Match_ID': f'{i:0{leading_zeros}d}'
         })
@@ -259,7 +252,6 @@ class HTMLReportConfig:
     monomer_graph_data_path: Path
     molecule_data_path: Path
 
-    default_score_field: str
     specificity_predictions_view_config: SpecifityPredictionsViewConfig
 
     # nerpa-ms specific fields. Should be not None if mode == 'nerpa-ms', otherwise None
@@ -327,7 +319,6 @@ class HTMLReportConfig:
         self.monomer_graph_data_path = main_out_dir / 'intermediate_files/graph.json'
         self.molecule_data_path = main_out_dir / 'intermediate_files/molecule.json'
 
-        self.default_score_field = 'log_odds_vs_avg_bgc'
         self.specificity_predictions_view_config = (
             specificity_predictions_view_config
             or SpecifityPredictionsViewConfig()
@@ -373,11 +364,7 @@ def create_html_report(
 
     # TODO: Maybe add these paths directly to config_paths?
     cfg.html_aux_dir.mkdir()
-    match_dicts = _create_match_dicts(
-        matches,
-        debug_output,
-        default_score_field=cfg.default_score_field
-    )
+    match_dicts = _create_match_dicts(matches, debug_output)
     bgc_metadata = _create_serializable_bgc_metadata(bgc_variants_info)
     nrp_metadata = _create_serializable_nrp_metadata(nrp_variants_info)
     bgc_representatives = _create_serializable_bgc_representatives(bgc_variants_info)

@@ -4,7 +4,6 @@ from dataclasses import dataclass, asdict
 
 import yaml
 from enum import Enum, StrEnum
-from itertools import chain
 from pathlib import Path
 from typing import (
     Optional,
@@ -76,8 +75,7 @@ class CuratedAlignment:
     def from_match(cls, m: Match) -> CuratedAlignment:
         if min(
                 step.bgc_module.a_domain_idx
-                for alignment in m.alignments
-                for step in alignment
+                for step in m.alignment
                 if step.bgc_module is not None
         ) == 1:
             index_offset = 1

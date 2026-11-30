@@ -155,13 +155,7 @@ function drawModulesAlign(bgcID, nrpID){
                             makeBgcKey(item["bgc_variant_id"]["bgc_id"]) === bgcKey &&
                             item["nrp_variant_id"]["nrp_id"] === nrpID);
     
-    // this is necessary because match.alignments is currently saved as a list within a list of length 1
-    const array_in_array =  Array.isArray(match.alignments) && 
-                            match.alignments.length === 1 &&
-                            Array.isArray(match.alignments[0])
-    const alignments = array_in_array ? match.alignments[0] : match.alignments; 
-         
-    const genes = prepareGenesAlign(bgcKey, alignments);
+    const genes = prepareGenesAlign(bgcKey, match.alignment);
 
     const drawData = buildDrawData(genes);
 
@@ -185,12 +179,7 @@ function drawModulesBGC(bgcID, nrpID){
                             makeBgcKey(item["bgc_variant_id"]["bgc_id"]) === bgcKey &&
                             item["nrp_variant_id"]["nrp_id"] === nrpID);
      
-    // this is necessary because match.alignments is currently saved as a list within a list of lenth 1
-    const array_in_array =  Array.isArray(match.alignments) && 
-                            match.alignments.length === 1 &&
-                            Array.isArray(match.alignments[0])
-    const alignments = array_in_array ? match.alignments[0] : match.alignments;
-    const genes = prepareGenesBGC(bgcKey, alignments);
+    const genes = prepareGenesBGC(bgcKey, match.alignment);
 
     const drawData = buildDrawData(
         genes,
@@ -845,17 +834,8 @@ function increaseTranparency(nodeIDs, networkNodes = network.nodes, networkEdges
 }
 
 function chiralityCheck(nrpID){
-    let alignments = data.find(item => item.nrp_variant_id.nrp_id === nrpID).alignments[0];
-
-    // this is necessary because match.alignments is currently saved as a list within a list of lenth 1
-    const array_in_array =  Array.isArray(alignments) && 
-                            alignments.length === 1 &&
-                            Array.isArray(alignments[0])
-    alignments = array_in_array ? alignments[0] : alignments; 
-
-    const idsToUpdate = alignments.filter(al =>  al.NRP_chirality === 'D').map(item => item.rBAN_idx.toString());
-    
-    return idsToUpdate
+    const { alignment } = data.find(item => item.nrp_variant_id.nrp_id === nrpID);
+    return alignment.filter(al => al.NRP_chirality === 'D').map(item => item.rBAN_idx.toString());
 }
 
 // --- Molecule ---

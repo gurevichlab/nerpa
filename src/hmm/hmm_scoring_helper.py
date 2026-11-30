@@ -136,7 +136,8 @@ class HMMScoringHelper:
         score_components = self.normalize_score_components(
             log_prob_components,
             nrp_monomer,
-            scoring_scheme_name
+            scoring_scheme_name,
+            pks_domains_in_bgc=pks_domains_in_bgc
         )
         return score_components
 

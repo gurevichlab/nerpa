@@ -158,15 +158,16 @@ def draw_hmms_with_optimal_paths(hmms: List[DetailedHMM],
     for hmm_match in hmm_matches:
         detailed_hmm = bgc_variant_to_hmm[hmm_match.bgc_variant_id]
         rban_record = compound_id_to_rban_record[hmm_match.nrp_id]
-        for i, (opt_path, linearization) in enumerate(zip(hmm_match.optimal_paths, hmm_match.nrp_linearizations)):
-            fname = f'{hmm_match.bgc_variant_id.bgc_id.to_str_short()}_{hmm_match.nrp_id}_al{i}.svg'
-            monomer_labels = [
-                f'{rban_record.monomers[mon_idx].name}.{mon_idx}'
-                for mon_idx in linearization
-            ]
-            detailed_hmm.draw(main_out_dir / 'HMMs_with_paths' / fname,
-                              highlight_path=opt_path,
-                              emission_names=monomer_labels)
+        fname = f'{hmm_match.bgc_variant_id.bgc_id.to_str_short()}_{hmm_match.nrp_id}_al0.svg'
+        monomer_labels = [
+            f'{rban_record.monomers[mon_idx].name}.{mon_idx}'
+            for mon_idx in hmm_match.nrp_linearization
+        ]
+        detailed_hmm.to_hmm(hmm_match.scoring_scheme).draw(
+            main_out_dir / 'HMMs_with_paths' / fname,
+            highlight_path=hmm_match.optimal_path,
+            emission_names=monomer_labels,
+        )
 
 
 def build_report(matches: List[Match]) -> str:
@@ -174,16 +175,17 @@ def build_report(matches: List[Match]) -> str:
     csv_writer = csv.DictWriter(result,
                                 fieldnames=('Score',
                                             'antiSMASH_input', 'Contig_idx', 'BGC_idx', 'BGC_Variant_Idx',
-                                            'NRP_ID', 'NRP_Variant_Idx'),
+                                            'NRP_ID', 'NRP_Variant_Idx', 'P-value'),
                                 delimiter='\t')
     csv_writer.writeheader()
-    csv_writer.writerows({'Score': match.log_odds_vs_avg_bgc,
+    csv_writer.writerows({'Score': match.score,
                           'NRP_ID': match.nrp_variant_id.nrp_id,
                           'NRP_Variant_Idx': match.nrp_variant_id.variant_idx,
                           'antiSMASH_input': match.bgc_variant_id.bgc_id.antiSMASH_file,
                           'BGC_idx': match.bgc_variant_id.bgc_id.bgc_idx,
                           'Contig_idx': match.bgc_variant_id.bgc_id.contig_idx,
-                          'BGC_Variant_Idx': match.bgc_variant_id.variant_idx}
+                          'BGC_Variant_Idx': match.bgc_variant_id.variant_idx,
+                          'P-value': match.p_value}
                          for match in matches)
     return result.getvalue()
 

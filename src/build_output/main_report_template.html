@@ -569,23 +569,8 @@
         },
         {
             header: "Score",
-            title: "Default score of the match. Coincides with one of the other score columns (hidden by default)",
+            title: "Nerpa match score",
             hidden: false
-        },
-        {
-            header: "Raw score",
-            title: "Log-probability from the HMM that the BGC generates the NRP",
-            hidden: true
-        },
-        {
-            header: "NRP score",
-            title: "Log-odds vs an average NRP when scoring this BGC",
-            hidden: true
-        },
-        {
-            header: "BGC score",
-            title: "Log-odds vs an average BGC when scoring this NRP",
-            hidden: true
         },
         {
             header: "NRP ID",
@@ -804,9 +789,6 @@
         row.innerHTML = `
             <td class="match-id">${matchCell}</td>
             <td class="score">${fmtNum(item.score)}</td>
-            <td class="score">${fmtNum(item.raw_score)}</td>
-            <td class="score">${fmtNum(item.log_odds_vs_avg_nrp)}</td>
-            <td class="score">${fmtNum(item.log_odds_vs_avg_bgc)}</td>
             <td type="selectableNRP"><a href="#" class="nrp-link" data-nrp="${nrp_id}">${nrp_id}</a></td>
         `;
 
@@ -1027,21 +1009,18 @@
             // Match alignment info
             const alignmentTableBody = document.querySelector('#alignmentTable tbody');
             alignmentTableBody.innerHTML = '';
-            const alignments = item.alignments;
-            alignments.forEach(rows => {
-                rows.forEach(row => {
-                    const tr = document.createElement('tr');
-                    Object.keys(alignment_column_names_mapping).forEach(header => {
-                        const td = document.createElement('td');
-                        td.textContent = row[alignment_column_names_mapping[header]] ?? 'n/a';
-                        tr.appendChild(td);
-                    });
-                    tr.addEventListener('click', e =>{
-                        const nid = tr.cells[6].textContent;
-                        select([nid]);
-                    });
-                    alignmentTableBody.appendChild(tr);
+            item.alignment.forEach(row => {
+                const tr = document.createElement('tr');
+                Object.keys(alignment_column_names_mapping).forEach(header => {
+                    const td = document.createElement('td');
+                    td.textContent = row[alignment_column_names_mapping[header]] ?? 'n/a';
+                    tr.appendChild(td);
                 });
+                tr.addEventListener('click', () => {
+                    const nid = tr.cells[6].textContent;
+                    select([nid]);
+                });
+                alignmentTableBody.appendChild(tr);
             });
 
             // highlight match row 
@@ -1138,25 +1117,14 @@
 
     function getGeneralTabel(item){
         // --- General info (everything before NRP ID)
-        const generalHeaders = ["Match ID", "Score", "Raw score", "NRP score", "BGC score"];
-        const generalCells   = [
-            item.Match_ID,
-            fmtNum(item.score),
-            fmtNum(item.raw_score),
-            fmtNum(item.log_odds_vs_avg_nrp),
-            fmtNum(item.log_odds_vs_avg_bgc),
-        ];
+        const generalHeaders = ["Match ID", "Score", "P-value"];
+        const generalCells = [item.Match_ID, fmtNum(item.score),
+            Number.isFinite(item.p_value) ? item.p_value.toPrecision(3) : 'n/a'];
         const generalTable = buildSingleRowTable({
             id: 'matchTableGeneral',
             headers: generalHeaders,
-            // optional: tooltips if you want them
-            headerTitles: [
-                "Unique identifier of the match",
-                "Default score of the match. Coincides with one of the other score columns",
-                "Log‑probability from the HMM that the BGC generates the NRP",
-                "Log‑odds vs an average NRP when scoring this BGC. Use to rank NRPs for a fixed BGC",
-                "Log‑odds vs an average BGC when scoring this NRP. Use to rank BGCs for a fixed NRP"
-            ],
+            headerTitles: ["Unique identifier of the match", "Nerpa match score",
+                "Approximate tail probability under the non-iterating HMM"],
             cells: generalCells
         });
         return generalTable
@@ -1514,7 +1482,7 @@
         }
     });
 
-    // Filter the table (NRP, Genome, BGC ID, Raw score ≥ threshold)
+    // Filter the table (NRP, Genome, Score ≥ threshold)
     function filterTable() {
         const nrpIndex = columnIndices.nrpID;
         const genomeIndex = columnIndices.genome;

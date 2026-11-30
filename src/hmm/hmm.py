@@ -25,6 +25,7 @@ from src.hmm.hmm_auxiliary_types import (
 )
 from src.monomer_names_helper.monomer_names_helper import NRP_Monomer
 from src.general_type_aliases import (
+    LogOdds,
     LogProb,
     Prob,
 )
@@ -38,7 +39,7 @@ from more_itertools import split_when
 class HMM(NamedTuple):
     bgc_variant_id: BGC_Variant_ID
     transitions: List[List[Tuple[StateIdx, LogProb]]]  # u -> [(v, log_prob(u -> v))]
-    emissions: List[List[LogProb]]  # u -> [log_prob(u -> emission)]
+    emissions: List[List[LogOdds]]  # u -> [log_prob(u -> emission)]
 
     state_types: List[DetailedHMMStateType]
     module_match_states: List[StateIdx]
@@ -46,6 +47,7 @@ class HMM(NamedTuple):
     module_names: List[str]
 
     scoring_scheme: ScoringSchemeName
+    emission_log_probs_for_p_values: list[list[LogProb]]
 
     def to_json_dict(self):
         _emissions = [[emission if emission != LogProb(float('-inf')) else None
@@ -70,10 +72,12 @@ class HMM(NamedTuple):
             'module_start_states': self.module_start_states,
             'module_names': self.module_names,
             'scoring_scheme': self.scoring_scheme.value,
+            'emission_log_probs_for_p_values': self.emission_log_probs_for_p_values,
         }
 
-    def from_json_dict(json_data: dict) -> HMM:
-        return HMM(
+    @classmethod
+    def from_json_dict(cls, json_data: dict) -> HMM:
+        return cls(
             bgc_variant_id=BGC_Variant_ID.from_dict(json_data['bgc_variant_id']),
             transitions=[
                 [
@@ -94,7 +98,8 @@ class HMM(NamedTuple):
             module_start_states=json_data['module_start_states'],
             module_match_states=json_data['module_match_states'],
             module_names=json_data['module_names'],
-            scoring_scheme=ScoringSchemeName(json_data.get('scoring_scheme', ScoringSchemeName.LOG_PROBS.value))
+            scoring_scheme=ScoringSchemeName(json_data['scoring_scheme']),
+            emission_log_probs_for_p_values=json_data['emission_log_probs_for_p_values']
         )
 
     def is_emitting_state(self, state_idx: StateIdx) -> bool:

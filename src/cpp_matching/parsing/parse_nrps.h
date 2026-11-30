@@ -12,23 +12,7 @@
  *   {
  *     "nrp_id": "nrp_ABC",
  *     "non_iterative": [
- *       {
- *         "first": [1, 3, 2, 4],
- *         "second": [10, 11]
- *       },
- *       ...
- *     ],
- *     "iterative": [
- *       [  // first "split"
- *         [ // first "group" within this split
- *           { "first": [...], "second": [...] },
- *           ...
- *         ],
- *         [ // second "group" in this split
- *           ...
- *         ]
- *       ],
- *       ...
+ *       [[1, 3, 2, 4], [10, 11, 12, 13]]
  *     ]
  *   },
  *   ...

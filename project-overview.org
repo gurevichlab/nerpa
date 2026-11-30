@@ -305,9 +305,9 @@ intermediate_files/nrp_linearizations.json
 intermediate_files/cpp_matching_output.json
 #+end_example
 
-The native matcher contains the performance-sensitive matching and Viterbi
-logic.  Python prepares its input and reads the resulting lightweight match
-records.
+The native matcher runs Viterbi scoring, filters matches by score, and then
+estimates p-values for the retained matches. Python prepares its input and
+reads the resulting lightweight match records.
 
 I plan to rewrite it in Rust at some point but this part of the pipeline is rather well-tested and trustworthy, so I hesitate. 
 
@@ -1146,8 +1146,10 @@ For training Nerpa needs to convert the =curated alignments= in the form of =Sim
 ***** 2. =AlignmentLight= -> HMM path
 This step reconstructs the HMM path corresponding to the alignment. Only the matching steps in the alignment are used. Each matching step is mapped to a state and a transition in the HMM, then the shortest (most probable) path is found between each such two consecutive states, and then the small paths are joined together.
 *** P-values 
-Nerpa has (currently inactive) logic for estimating p-values for matches.
-I may revive this feature in the future.
+The C++ matcher estimates p-values after score-based filtering, once per
+BGC variant with retained matches. The values are reported in =report.tsv=,
+=matches_details/matches.yaml= and the match detail view of =report.html=.
+They do not affect ranking and are not corrected for multiple testing.
 
 =P-value= of a match with a score =s= is the total probability of all HMM paths that yield score =s= or higher. Here, an HMM is viewed as a generator. Each path defines emissions alongside transitions, so each path effectively spells out some NRP linearization.
 

@@ -4,7 +4,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import yaml
-from itertools import chain, zip_longest
+from itertools import zip_longest
 from typing import Optional, Tuple, List, NamedTuple, Iterable
 
 from more_itertools import peekable
@@ -79,10 +79,7 @@ def simplify_alignment(al: Alignment, index_offset: int = 0) -> SimplifiedAlignm
 
 
 def simplified_alignment_from_match(match: Match, index_offset: int = 0) -> SimplifiedAlignment:
-    return list(chain.from_iterable(
-        simplify_alignment(alignment, index_offset=index_offset)
-        for alignment in match.alignments)
-    )
+    return simplify_alignment(match.alignment, index_offset=index_offset)
 
 
 def simplified_alignment_from_str(s: str) -> SimplifiedAlignment:

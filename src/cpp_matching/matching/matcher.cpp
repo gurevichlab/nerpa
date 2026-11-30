@@ -19,64 +19,22 @@ bool floats_are_close(double a, double b, double rel_eps = 1e-3, double abs_eps 
   return result;
 }
 
-LogProb linearization_score(const HMM& hmm,
-                            const NRP_Linearization& linearization){
-    return get_hmm_score(hmm, linearization.first);
-}
-
-
-std::pair<LogProb , std::vector<const NRP_Linearization*>>
-get_best_linearizations_for_nrp(
-        const HMM& hmm,
-        const NRP_Linearizations& nrp_linearizations)
+std::pair<LogProb, const NRP_Linearization*>
+get_best_linearization_for_nrp(const HMM& hmm,
+                               const NRP_Linearizations& nrp_linearizations)
 {
-    // Determine the best non-iterative linearization.
-    LogProb best_non_iterative_score = -std::numeric_limits<double>::infinity();
-    const NRP_Linearization* best_non_iterative_linearization;  // Default constructed; assumes non-empty nrp_linearizations.non_iterative
+    LogProb best_score = -std::numeric_limits<LogProb>::infinity();
+    const NRP_Linearization* best_linearization = nullptr;
 
-    for (const auto& non_iterative_linearization : nrp_linearizations.non_iterative) {
-        LogProb score = linearization_score(hmm, non_iterative_linearization);
-        if (score > best_non_iterative_score) {
-            best_non_iterative_score = score;
-            best_non_iterative_linearization = &non_iterative_linearization;
+    for (const auto& linearization : nrp_linearizations.non_iterative) {
+        LogProb score = get_hmm_score(hmm, linearization.first);
+        if (score > best_score) {
+            best_score = score;
+            best_linearization = &linearization;
         }
     }
 
-    // Determine the best iterative linearizations.
-    double best_iterative_score = -std::numeric_limits<double>::infinity();
-    std::vector<const NRP_Linearization*> best_iterative_linearizations;
-
-    // Assuming nrp_linearizations.iterative is a vector of "groups",
-    // where each group is a vector (of groups) of linearizations.
-    for (const auto& linearizations_of_one_split : nrp_linearizations.iterative) {
-        double split_score = 0;
-        std::vector<const NRP_Linearization*> split_linearizations;
-        for (const auto& group_linearizations : linearizations_of_one_split) {
-            double group_score = -std::numeric_limits<double>::infinity();
-            const NRP_Linearization* best_group_linearization;
-            for (const auto& linearization : group_linearizations) {
-                double score = linearization_score(hmm, linearization);
-                if (score > group_score) {
-                    group_score = score;
-                    best_group_linearization = &linearization;
-                }
-            }
-            split_linearizations.push_back(best_group_linearization);
-            split_score += group_score;
-        }
-        if (split_score > best_iterative_score) {
-            best_iterative_score = split_score;
-            best_iterative_linearizations = split_linearizations;
-        }
-    }
-
-
-    // Return the best overall result.
-    if (best_non_iterative_score > best_iterative_score) {
-        return { best_non_iterative_score, { best_non_iterative_linearization } };
-    } else {
-        return { best_iterative_score, best_iterative_linearizations };
-    }
+    return {best_score, best_linearization};
 }
 
 vector<MatchInfoLight>
@@ -87,16 +45,10 @@ get_best_matches_for_bgc_variant(const HMM& hmm,
 {
     vector<MatchInfoLight> best_matches;
     for (const auto& [nrp_linearizations, nrp_id] : all_nrp_linearizations) {
-        auto [hmm_score, linearizations] = get_best_linearizations_for_nrp(hmm, nrp_linearizations);
+        auto [score, linearization] = get_best_linearization_for_nrp(hmm, nrp_linearizations);
+        if (!linearization) continue;
 
-        best_matches.push_back({
-            hmm_score,
-            hmm_score,
-            hmm.scoring_scheme,
-            bgc_info,
-            nrp_id,
-            linearizations
-        });
+        best_matches.push_back({score, hmm.scoring_scheme, bgc_info, nrp_id, linearization});
     }
 
     sort(best_matches.begin(), best_matches.end(),
@@ -120,16 +72,10 @@ get_best_matches_for_nrp(const NRP_ID& nrp_id,
 
     vector<MatchInfoLight> best_matches;
     for (const auto& [bgc_info, hmm] : hmms) {
-        auto [hmm_score, linearizations] = get_best_linearizations_for_nrp(hmm, nrp_linearization);
+        auto [score, linearization] = get_best_linearization_for_nrp(hmm, nrp_linearization);
+        if (!linearization) continue;
 
-        best_matches.push_back({
-            hmm_score,
-            hmm_score,
-            hmm.scoring_scheme,
-            bgc_info,
-            nrp_id,
-            linearizations
-        });
+        best_matches.push_back({score, hmm.scoring_scheme, bgc_info, nrp_id, linearization});
     }
 
     sort(best_matches.begin(), best_matches.end(),
@@ -210,29 +156,13 @@ vector<MatchInfoLight> filter_and_sort_matches(const vector<MatchInfoLight>& mat
 MatchInfo get_full_match_info(const MatchInfoLight& match_light,
                               const HMM& hmm)
 {
-    MatchInfo fullMatch;
-    fullMatch.hmm_score = 0;
-    fullMatch.bgc_variant_id = match_light.bgc_variant_id;
-    fullMatch.nrp_id = match_light.nrp_id;
-    fullMatch.scoring_scheme = match_light.scoring_scheme;
+    const auto& linearization = *match_light.linearization;
+    auto [path_score, optimal_path] = get_opt_hmm_path(
+        hmm, 0, static_cast<StateIdx>(hmm.transitions.size() - 1), linearization.first);
+    assert(floats_are_close(match_light.score, path_score));
 
-    // For each linearization in the light match, compute its optimal path.
-    for (const auto* linPtr : match_light.linearizations) {
-        // Store a copy of the linearization.
-        fullMatch.linearizations.push_back(*linPtr);
-        // Compute the optimal HMM path using the monomer sequence from the linearization.
-        // Here we assume that the initial state is 0 and the final state is the last state.
-        auto [pathScore, optimalPath] = get_opt_hmm_path(hmm, 0, static_cast<StateIdx>(hmm.transitions.size() - 1),
-                                                         linPtr->first);
-        fullMatch.optimal_paths.push_back(optimalPath);
-        fullMatch.hmm_score += pathScore;
-    }
-
-    assert(floats_are_close(match_light.hmm_score, fullMatch.hmm_score));
-
-    fullMatch.score = match_light.score;
-
-    return fullMatch;
+    return {match_light.score, match_light.scoring_scheme, match_light.bgc_variant_id,
+            match_light.nrp_id, linearization, std::move(optimal_path)};
 }
 
 vector<MatchInfo> get_matches(const unordered_map<BGC_Variant_ID , HMM>& hmms,

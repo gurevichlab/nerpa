@@ -4,6 +4,7 @@ from typing import (
     NamedTuple
 )
 
+from hmm.hmm import HMM
 from src.pipeline.command_line_args_helper import (
     CommandLineArgs
 )
@@ -52,18 +53,15 @@ class PipelineHelperCpp:
             out_file: Path,
             scoring_scheme: ScoringSchemeName = ScoringSchemeName.LOG_PROBS,
     ):
-        data = [
-            (detailed_hmm
-             .to_hmm(scoring_scheme)
-             .to_json_dict())
+        hmms: List[HMM] = [
+            detailed_hmm.to_hmm(scoring_scheme)
             for detailed_hmm in detailed_hmms
         ]
-
-        refined_data = json_round_floats(data, ndigits=3)
-        # refined_data = json_remove_infinities(refined_data, infinity=1e30)
-        pretty_json = reformat_json(json.dumps(refined_data))
-        # pretty_json = json.dumps(refined_data)
-        #pretty_json = json.dumps(data)
+        json_data: List[dict] = [
+            json_round_floats(hmm.to_json_dict(), ndigits=3)
+            for hmm in hmms
+        ]
+        pretty_json = reformat_json(json.dumps(json_data))
 
         out_file.parent.mkdir(parents=True, exist_ok=True)
         with open(out_file, 'w') as f:

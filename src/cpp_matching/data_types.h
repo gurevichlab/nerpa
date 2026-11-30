@@ -4,6 +4,7 @@
 #include <string>
 #include <tuple>
 #include <functional>
+#include <optional>
 #include <utility>
 
 // ========== Basic Type Aliases ==========
@@ -35,7 +36,6 @@ constexpr auto& rban_idxs(NRP_Linearization & t) { return std::get<1>(t); }
 
 struct NRP_Linearizations {
     std::vector<NRP_Linearization> non_iterative;
-    std::vector<std::vector<std::vector<NRP_Linearization>>> iterative;
 };
 
 // HMM data structure
@@ -48,7 +48,8 @@ struct HMM {
     std::vector<StateIdx> module_start_states;
     std::vector<StateIdx> module_match_states;
     std::string scoring_scheme;
-
+    // Empty for legacy input that does not request p-value estimation.
+    std::vector<std::vector<LogProb>> emission_log_probs_for_p_values;
 };
 
 struct MatchingConfig {
@@ -62,21 +63,21 @@ struct MatchingConfig {
 // ========== MatchInfo Structures ==========
 
 struct MatchInfo {
-  LogProb hmm_score;
-  LogProb score;
-  BGC_Variant_ID bgc_variant_id;
-  NRP_ID nrp_id;
-  std::vector<NRP_Linearization> linearizations;
-  std::vector<std::vector<StateIdx>> optimal_paths;  // one path per linearization
+    LogProb score;
+    std::string scoring_scheme;
+    BGC_Variant_ID bgc_variant_id;
+    NRP_ID nrp_id;
+    NRP_Linearization linearization;
+    std::vector<StateIdx> optimal_path;
+    std::optional<double> p_value = std::nullopt;
 };
 
 struct MatchInfoLight {
-    LogProb hmm_score;
     LogProb score;  // used for ranking matches
     std::string scoring_scheme;
     BGC_Variant_ID bgc_variant_id;
     NRP_ID nrp_id;
-    std::vector<const NRP_Linearization*> linearizations;
+    const NRP_Linearization* linearization;
 };
 
 

@@ -67,9 +67,7 @@ int main(int argc, char** argv)
     try {
         // 1. Parse input data (HMMs, BGC_Info)
         std::cout << "Parsing HMMs from " << hmms_json_path << std::endl;
-        auto parsing_results = parse_hmms_from_json(hmms_json_path);
-        auto &hmms_for_matching = parsing_results;
-        //auto [hmms_for_matching, hmms_for_p_value_estimation] = parse_hmms_from_json(hmms_json_path);
+        const auto hmms_for_matching = parse_hmms_from_json(hmms_json_path);
 
         // 2. Parse NRP linearizations + NRP IDs
         std::cout << "Parsing NRP linearizations from " << nrps_json_path << std::endl;
@@ -96,33 +94,12 @@ int main(int argc, char** argv)
         auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
         std::cout << "Matching took " << duration.count() / 1000.0 << " s" << std::endl;
 
-        // 5. Estimate p-values for the HMMs
-        // std::cout << "Estimating p-values in " << num_threads << " threads..." << std::endl;
-        start = std::chrono::high_resolution_clock::now(); // Start time
-
-        std::unordered_map<BGC_Variant_ID, std::vector<double>> p_values_by_hmm;
-        p_values_by_hmm.reserve(hmms_for_matching.size());  // Reserve space for efficiency
-        std::vector<BGC_Variant_ID> bgc_variant_ids;
-        bgc_variant_ids.reserve(hmms_for_matching.size());
-        for (const auto& key_value : hmms_for_matching) {
-            bgc_variant_ids.push_back(key_value.first);
-        }
-
-#pragma omp parallel
-        {
-            std::vector<std::pair<BGC_Variant_ID, std::vector<double>>> p_values_for_thread;
-#pragma omp for nowait
-            for (int i = 0; i < static_cast<int>(bgc_variant_ids.size()); ++i) {
-                const auto &bgc_variant_id = bgc_variant_ids[i];
-                const auto &hmm_lo = hmms_for_matching[bgc_variant_id];
-                // auto p_values = compute_hmm_p_values(hmm_lo, hmm_lp);
-            }
-        }
-
-        end = std::chrono::high_resolution_clock::now();   // End time
+        // 5. Estimate p-values after score-based filtering.
+        start = std::chrono::high_resolution_clock::now();
+        estimate_p_values(matches, hmms_for_matching, num_threads);
+        end = std::chrono::high_resolution_clock::now();
         duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
-       // std::cout << "Estimated p-values for " << p_values_by_hmm.size() << " HMMs." << std::endl;
-        //std::cout << "P-value estimation took " << duration.count() / 1000.0 << " s" << std::endl;
+        std::cout << "P-value estimation took " << duration.count() / 1000.0 << " s" << std::endl;
 
 
         // 6. Dump the resulting matches to an output JSON file
