@@ -496,7 +496,7 @@ The generated reports are:
 
 **** Nerpa report
 
-The Nerpa report starts with a table of BGC-NRP matches.  Selecting a row
+The Nerpa report starts with a table of BGC-NRP matches.  Clicking a Match ID
 constructs a detailed view of that match.  The view contains several linked
 representations:
 

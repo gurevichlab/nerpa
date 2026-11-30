@@ -46,23 +46,30 @@ def json_round_floats(obj, ndigits=3):
     else:
         return obj
 
-def json_remove_infinities(obj, infinity=1e30):
+def json_remove_infinities(obj, substitute_with=None):
     '''
     Recursively substitute all infinities in a JSON-like structure (dicts, lists, floats)
     with a large finite value.
     '''
     if isinstance(obj, float):
-        if obj == float('inf') or obj > infinity:
-            return infinity
-        elif obj == float('-inf') or obj < -infinity:
-            return -infinity
+        if obj == float('inf') or obj == float('-inf'):
+            return substitute_with
         else:
             return obj
     elif isinstance(obj, dict):
-        return {k: json_remove_infinities(v, infinity) for k, v in obj.items()}
+        return {
+            k: json_remove_infinities(v, substitute_with)
+            for k, v in obj.items()
+        }
     elif isinstance(obj, list):
-        return [json_remove_infinities(v, infinity) for v in obj]
+        return [
+            json_remove_infinities(v, substitute_with)
+            for v in obj
+        ]
     elif isinstance(obj, tuple):
-        return tuple(json_remove_infinities(v, infinity) for v in obj)
+        return tuple(
+            json_remove_infinities(v, substitute_with)
+            for v in obj
+        )
     else:
         return obj

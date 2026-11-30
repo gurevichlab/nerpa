@@ -71,14 +71,16 @@
             flex: 0 0 150px;
         }
 
-        .filter-section input[type="text"] {
+        .filter-section input[type="text"],
+        .filter-section select {
             flex: 1 1 auto;         /* field takes the rest of the row */
             max-width: 700px;       /* optional: limit so it doesn’t get absurdly wide */
             padding: 8px;
             box-sizing: border-box;
         }
 
-        .filter-section input {
+        .filter-section input,
+        .filter-section select {
             margin-left: 10px;
         }
 
@@ -299,6 +301,13 @@
             <div class="filter-section" deselect-trigger>
                 <label for="scoreFilterInput">Filter by Score</label>
                 <input type="text" id="scoreFilterInput" placeholder="Enter minimal Score value to filter...">
+            </div>
+
+            <div class="filter-section" deselect-trigger>
+                <label for="classificationFilterInput">Match classification</label>
+                <select id="classificationFilterInput">
+                    <option value="">All classifications</option>
+                </select>
             </div>
 
             <div class="filter-section" deselect-trigger>
@@ -560,6 +569,20 @@
         'aa34 code': 'aa34_code'
     };
 
+    const matchClassificationConfig = {{MATCH_CLASSIFICATION_CONFIG}};
+    const matchClassifications = {
+        product: "Product",
+        variant: "Product variant",
+        unrelated: "Unrelated",
+        lowConfidence: "Low-confidence BGC prediction",
+        unavailable: "n/a"
+    };
+    const matchClassificationColumn = {
+        header: "Match classification",
+        title: "Heuristic classification based on the p-value and BGC variant prediction uncertainty",
+        hidden: false
+    };
+
     // List of column names and visibility for the main report table and the corresponding checkboxes
     const mainColumns = [
         {
@@ -572,6 +595,7 @@
             title: "Nerpa match score",
             hidden: false
         },
+        matchClassificationColumn,
         {
             header: "NRP ID",
             title: "NRP identifier",
@@ -634,7 +658,7 @@
     //   title  – tooltip shown on hover (for <th> and checkbox label)
     //   hidden – whether the column is hidden by default
     const bgcMetadataColumns = [
-        { header: "Prediction uncertainty", key: "prediction_uncertainty", title: "Mean normalized entropy of the A-domain residue predictions (0 = confident, 1 = uncertain)", hidden: false },
+        { header: "Prediction uncertainty", key: "prediction_uncertainty", title: "Mean normalized entropy of the A-domain residue predictions (0 = confident, 1 = uncertain)", hidden: true },
         { header: "Organism",               key: "organism",               title: "Organism name (antiSMASH metadata)",                                         hidden: true },
         { header: "Sequence file",          key: "sequence_file",          title: "Primary sequence/GenBank file name",                                         hidden: true },
         { header: "Accessions",             key: "accessions",             title: "Genome accession ID (antiSMASH metadata)",                                   hidden: true }, // array
@@ -670,6 +694,19 @@
         modules_data.forEach(m => {
             bgcModuleIndex.set(makeBgcKey(m.bgc_id), m.genes || {});
         });
+    }
+
+    function getMatchClassification(pValue, bgc_id, variant_idx) {
+        // Use the row's BGC variant and its raw uncertainty, not the rounded display value.
+        const uncertainty = bgcPredictionUncertaintyIndex.get(`${makeBgcKey(bgc_id)}::${variant_idx}`);
+        const config = matchClassificationConfig;
+        if (Number.isFinite(uncertainty) && uncertainty > config.max_prediction_uncertainty) {
+            return matchClassifications.lowConfidence;
+        }
+        if (!Number.isFinite(uncertainty) || !Number.isFinite(pValue)) return matchClassifications.unavailable;
+        if (pValue < config.likely_product_p_value) return matchClassifications.product;
+        if (pValue > config.likely_unrelated_p_value) return matchClassifications.unrelated;
+        return matchClassifications.variant;
     }
 
     function getBgcMetadata(bgc_id, variant_idx = null) {
@@ -777,6 +814,7 @@
     // Builds a single <tr> for the main table (repr or duplicate)
     function buildMainTableRow({ item, nrp_id, bgc_id, bgc_variant_idx, isRepresentative }) {
         const row = document.createElement('tr');
+        row.dataset.matchClassification = getMatchClassification(item.p_value, bgc_id, bgc_variant_idx);
 
         const [genome_id, genome_folder] = getStemAndFolder(bgc_id.antiSMASH_file);
         if (!isRepresentative) row.classList.add('not-repr-row'); // so we can show/hide all duplicates as a group
@@ -789,6 +827,7 @@
         row.innerHTML = `
             <td class="match-id">${matchCell}</td>
             <td class="score">${fmtNum(item.score)}</td>
+            <td>${row.dataset.matchClassification}</td>
             <td type="selectableNRP"><a href="#" class="nrp-link" data-nrp="${nrp_id}">${nrp_id}</a></td>
         `;
 
@@ -1482,7 +1521,13 @@
         }
     });
 
-    // Filter the table (NRP, Genome, Score ≥ threshold)
+    const classificationFilterInput = document.getElementById('classificationFilterInput');
+    Object.values(matchClassifications).forEach(label => {
+        classificationFilterInput.add(new Option(label, label));
+    });
+    classificationFilterInput.addEventListener('change', filterTable);
+
+    // Apply the classification filter alongside the existing filters.
     function filterTable() {
         const nrpIndex = columnIndices.nrpID;
         const genomeIndex = columnIndices.genome;
@@ -1497,6 +1542,7 @@
         const nrpFilter = nrpInput.value.toLowerCase();
         const genomeFilter = genomeInput.value.toLowerCase();
         const scoreFilter = parseFloat(scoreInput.value);
+        const classificationFilter = classificationFilterInput.value;
 
         const table = document.getElementById('reportTable');
         const tr = table.getElementsByTagName('tr');
@@ -1511,7 +1557,7 @@
                 continue;
             }
 
-            let showRow = true;
+            let showRow = !classificationFilter || tr[i].dataset.matchClassification === classificationFilter;
 
             // --- GLOBAL filter: check full row text (includes numeric cells as strings) ---
             if (globalFilter) {

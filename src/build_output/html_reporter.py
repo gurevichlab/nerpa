@@ -234,7 +234,15 @@ class SpecifityPredictionsViewConfig:
     min_probability: float = 0.05
 
 
+@dataclass(frozen=True)
+class MatchClassificationConfig:
+    likely_product_p_value: float = 0.05
+    likely_unrelated_p_value: float = 0.5
+    max_prediction_uncertainty: float = 0.5
+
+
 class HTMLReportConfig:
+    match_classification_config: MatchClassificationConfig
     mode: Literal['nerpa', 'nerpa-ms']
     
     main_out_dir: Path
@@ -277,8 +285,10 @@ class HTMLReportConfig:
             specificity_predictions_view_config: Optional[
                 SpecifityPredictionsViewConfig
             ] = None,
+            match_classification_config: MatchClassificationConfig = MatchClassificationConfig(),
     ):
         self.mode = mode
+        self.match_classification_config = match_classification_config
         self.version = (nerpa_root / 'VERSION.txt').read_text().strip()
 
         self.main_out_dir = main_out_dir.resolve()
@@ -423,11 +433,12 @@ def create_html_report(
         with open(cfg.report_template_path, 'r') as f:
             main_report_html_template = f.read()
 
-        path_substitutions = {
-            '{{HTML_AUX_DIR}}': str(cfg.html_aux_dir.relative_to(cfg.main_out_dir)),
-            '{{ANTISMASH_OUT_DIR}}': str(cfg.antismash_results_dir.relative_to(cfg.main_out_dir))
+        substitutions = {
+            "{{HTML_AUX_DIR}}": str(cfg.html_aux_dir.relative_to(cfg.main_out_dir)),
+            "{{ANTISMASH_OUT_DIR}}": str(cfg.antismash_results_dir.relative_to(cfg.main_out_dir)),
+            "{{MATCH_CLASSIFICATION_CONFIG}}": json.dumps(asdict(cfg.match_classification_config)),
         }
-        main_html_report = _apply_substitutions(main_report_html_template, path_substitutions)
+        main_html_report = _apply_substitutions(main_report_html_template, substitutions)
         with open(cfg.report_path, 'w') as f:
             f.write(main_html_report)   
     

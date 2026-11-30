@@ -4,7 +4,7 @@ from typing import (
     NamedTuple
 )
 
-from hmm.hmm import HMM
+from src.hmm.hmm import HMM
 from src.pipeline.command_line_args_helper import (
     CommandLineArgs
 )
@@ -58,10 +58,15 @@ class PipelineHelperCpp:
             for detailed_hmm in detailed_hmms
         ]
         json_data: List[dict] = [
-            json_round_floats(hmm.to_json_dict(), ndigits=3)
+            hmm.to_json_dict()
             for hmm in hmms
         ]
-        pretty_json = reformat_json(json.dumps(json_data))
+        json_data_refined: list[dict] = (
+            json_remove_infinities(
+                json_round_floats(json_data, ndigits=3)
+            )
+        )
+        pretty_json = reformat_json(json.dumps(json_data_refined))
 
         out_file.parent.mkdir(parents=True, exist_ok=True)
         with open(out_file, 'w') as f:
