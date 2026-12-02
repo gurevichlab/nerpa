@@ -1,28 +1,45 @@
 use std::path::PathBuf;
 use crate::cli::Cli;
 
-pub struct NerpaMS_Config {
-    /// Maximum number of Nerpa matches to check
-    pub max_nerpa_matches: Option<usize>,
+#[derive(Clone)]
+pub struct TemplateFreeConfig {
+    /// The number of variants generated for each scaffold -- linear, cyclic or branch-cyclic
+    pub num_variants_per_scaffold: usize,
+}
 
-    /// Consider only matches with this score or greater
-    pub min_nerpa_score: Option<f64>,
-
+#[derive(Clone)]
+pub struct TemplateBasedConfig {
     /// Maximum number of edits allowed in a structure
     pub max_edits: usize,
-
+    
     /// The number of variants generated for each number of edits
     pub num_variants_per_num_edits: usize,
 }
 
-impl NerpaMS_Config {
+pub enum CandidateGenerationConfig {
+    TemplateBased(TemplateBasedConfig),
+    TemplateFree(TemplateFreeConfig),
+}
+
+
+impl CandidateGenerationConfig {
     pub fn from_cli(cli: &Cli) -> Self {
-	    Self {
-	        max_nerpa_matches: cli.max_nerpa_matches,
-	        min_nerpa_score: cli.min_nerpa_score,
-	        max_edits: cli.max_edits,
-	        num_variants_per_num_edits: cli.num_variants_per_num_edits,
-	    }
+        if cli.de_novo_mode {
+            Self::TemplateFree(TemplateFreeConfig {
+                num_variants_per_scaffold: cli
+                    .num_variants_per_scaffold
+                    .expect("Clap requires --num-variants-per-scaffold in de novo mode"),
+            })
+        } else {
+            Self::TemplateBased(TemplateBasedConfig {
+                max_edits: cli
+                    .max_edits
+                    .expect("Clap requires --max-edits in template-based mode"),
+                num_variants_per_num_edits: cli
+                    .num_variants_per_num_edits
+                    .expect("Clap requires --num-variants-per-num-edits in template-based mode"),
+            })
+        }
     }
 }
 

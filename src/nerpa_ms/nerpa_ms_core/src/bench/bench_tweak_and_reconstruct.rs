@@ -8,7 +8,7 @@ use crate::data_types::graph_modifications::GraphModification;
 use crate::bench::find_target::TargetSearchResults;
 use crate::data_types::parsed_rban_record::Parsed_rBAN_Record;
 use crate::data_types::common_types::MonomerIdx;
-use crate::data_types::config::{DebugConfig, NerpaMS_Config};
+use crate::data_types::config::{CandidateGenerationConfig, DebugConfig, TemplateBasedConfig};
 use crate::io::input::InputItem;
 use crate::io::output::OutputItem;
 use crate::data_types::monomers_db::MonomersDB;
@@ -131,7 +131,7 @@ pub fn sample_graph_neighborhood(
 pub fn tweak_and_reconstruct(
     input_item: &InputItem,
     monomers_db: &MonomersDB,
-    config: &NerpaMS_Config,
+    config: &TemplateBasedConfig,
     debug_cfg: &DebugConfig,
     n_mods: usize,
     rng: &mut impl rand::Rng,
@@ -161,12 +161,15 @@ pub fn tweak_and_reconstruct(
 	score: input_item.score, // not really meaningful for the tweaked graph, but can keep the same score for testing purposes
     };
 
-    let nerpa_ms_out: OutputItem  = process_input_item(
-	&new_input_item,
-	monomers_db,
-	config,
-	debug_cfg
-    );
+    let nerpa_ms_out: OutputItem = {
+	let cfg = CandidateGenerationConfig::TemplateBased(config.clone());
+	process_input_item(
+	    &new_input_item,
+	    monomers_db,
+	    &cfg,
+	    debug_cfg
+	)
+    };
 	
     let template = MonomerGraph::from(&new_input_item.rban_record);
     let template_linearization = &new_input_item.linearization;

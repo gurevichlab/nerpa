@@ -2,17 +2,20 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use crate::algo::graph_to_dag::create_mod_graph;
+use crate::algo::template_free_modgraph::create_template_free_modgraph;
 use crate::cli;
 use crate::algo::gen_new_variants::{Altered_rBAN_Record, NewVariantWithOptPaths, generate_new_variants_with_opt_paths};
-use crate::data_types::config::{DebugConfig, NerpaMS_Config};
+use crate::data_types::common_types::MonomerIdx;
+use crate::data_types::config::{CandidateGenerationConfig, DebugConfig, TemplateBasedConfig, TemplateFreeConfig};
 use anyhow::{Context, Result};
 use crate::data_types::mod_graph::ModGraph;
-use crate::data_types::parsed_rban_record::Parsed_rBAN_Record;
+use crate::data_types::parsed_rban_record::{NRP_Metadata, Parsed_rBAN_Record};
 use crate::data_types::{monomer_graph::MonomerGraph, monomers_db::load_monomers_db};
 use crate::io::input::InputItem;
 use crate::io::output::OutputItem;
 use crate::io::draw_hmm_dag::{draw_hmm_dag_opt_paths};
 use crate::data_types::monomers_db::MonomersDB;
+use crate::algo::template_free_modgraph::GraphType;
 use crate::io::draw_nerpa_hmm::draw_nerpa_hmm_with_linearization;
 
 use crate::data_types::alignment::Alignment;
@@ -103,10 +106,10 @@ fn write_alignments(
     Ok(())
 }
 
-pub fn process_input_item(
+pub fn process_input_item_template_based(
     item: &InputItem,
     monomers_db: &MonomersDB,
-    cfg: &NerpaMS_Config,
+    cfg: &TemplateBasedConfig,
     debug_cfg: &DebugConfig,
 ) -> OutputItem {
     log::debug!(
@@ -137,21 +140,21 @@ pub fn process_input_item(
     log::debug!("Creating new variants with optimal paths...");
 
     let new_variants_with_opt_paths: Vec<NewVariantWithOptPaths> = {
+	let cfg = CandidateGenerationConfig::TemplateBased(cfg.clone());
         generate_new_variants_with_opt_paths(
-	        &item.hmm,
-	        &monomer_graph,
-	        &mod_graph,
-	        cfg.max_edits,
-	        cfg.num_variants_per_num_edits,
-	        monomers_db,
+	    &item.hmm,
+	    &monomer_graph,
+	    &mod_graph,
+	    monomers_db,
+	    &cfg
         )
     };
 
     let bgc_id_short = {
-	    &item.hmm
-	        .bgc_variant_id
-	        .bgc_id
-	        .to_str_short()
+	&item.hmm
+	    .bgc_variant_id
+	    .bgc_id
+	    .to_str_short()
     };
 
     if debug_cfg.write_alignments {
@@ -213,10 +216,105 @@ pub fn process_input_item(
 	        .collect()
     };
     OutputItem {
-	    bgc_variant_id: item.hmm.bgc_variant_id.clone(),
-	    compound_id: item.rban_record.compound_id.clone(),
-	    original_score: item.score,
+	bgc_variant_id: item.hmm.bgc_variant_id.clone(),
+	compound_id: item.rban_record.compound_id.clone(),
+	original_score: item.score,
         original_record: item.rban_record.clone(),
-	    new_variants,
+	new_variants,
+    }
+}
+
+pub fn process_input_item_template_free(
+    item: &InputItem,
+    monomers_db: &MonomersDB,
+    cfg: &TemplateFreeConfig,
+    debug_cfg: &DebugConfig,
+) -> OutputItem {
+    log::debug!(
+	    "Processing BGC {}...",
+	    item.hmm.bgc_variant_id.bgc_id.to_str_short(),
+    );
+
+    log::debug!("Creating artificial monomer graphs...");
+
+    let num_bgc_modules: usize = item.hmm.module_match_states.len();
+
+    let scaffolds: Vec<(MonomerGraph, Vec<MonomerIdx>)> = {
+	let mut graph_types = vec![GraphType::Linear, GraphType::Cyclic];
+	for rho_idx in 1..num_bgc_modules - 1 {
+	    graph_types.push(GraphType::Rho(rho_idx));
+	}
+	graph_types.into_iter().map(|graph_type| {
+	    MonomerGraph::build_graph_with_linearization(
+		&graph_type,
+		num_bgc_modules,
+		monomers_db,
+		format!("{}_{}", &graph_type, num_bgc_modules),
+		NRP_Metadata::default(),
+	    )})
+	    .collect()
+    };
+
+    log::debug!("Creating modification graphs...");
+
+    let mod_graphs: Vec<ModGraph<'_>> = {
+	scaffolds.iter()
+	    .map(|(monomer_graph, linearization)| {
+		create_template_free_modgraph(
+		    &monomer_graph,
+		    &linearization,
+		    monomers_db
+		)
+	    })
+	    .collect()
+    };
+
+    log::debug!("Creating new variants with optimal paths...");
+
+    let new_variants_with_opt_paths: Vec<NewVariantWithOptPaths> = {
+	let cfg = CandidateGenerationConfig::TemplateFree(cfg.clone());
+	scaffolds.iter()
+	    .zip(mod_graphs.iter())
+	    .flat_map(|((monomer_graph, linearization), mod_graph)| {
+		generate_new_variants_with_opt_paths(
+		    &item.hmm,
+		    &monomer_graph,
+		    &mod_graph,
+		    monomers_db,
+		    &cfg
+		)
+	    })
+	    .collect()
+    };
+
+
+    let new_variants: Vec<Altered_rBAN_Record> = {
+	new_variants_with_opt_paths
+	    .into_iter()
+	    .map(|v| v.new_variant)
+	    .collect()
+    };
+    OutputItem {
+	bgc_variant_id: item.hmm.bgc_variant_id.clone(),
+	compound_id: item.rban_record.compound_id.clone(),
+	original_score: item.score,
+        original_record: item.rban_record.clone(),
+	new_variants,
+    }
+}
+
+pub fn process_input_item(
+    item: &InputItem,
+    monomers_db: &MonomersDB,
+    cfg: &CandidateGenerationConfig,
+    debug_cfg: &DebugConfig,
+) -> OutputItem {
+    match cfg {
+	CandidateGenerationConfig::TemplateBased(template_cfg) => {
+	    process_input_item_template_based(item, monomers_db, template_cfg, debug_cfg)
+	}
+	CandidateGenerationConfig::TemplateFree(template_free_cfg) => {
+	    process_input_item_template_free(item, monomers_db, template_free_cfg, debug_cfg)
+	}
     }
 }

@@ -64,20 +64,11 @@ pub fn parse_nerpa_match_ids(nerpa_match_ids: &str) -> Result<Vec<usize>> {
 
 
 pub fn get_input(cli: &Cli) -> Result<Vec<InputItem>> {
-    if cli.nerpa_results.is_none() {
-	    bail!("--nerpa_results is required. --input_json is currently not implemented");
-    }
-    let nerpa_match_ids: Option<Vec<usize>> = if let Some(ref ids_str) = cli.nerpa_match_ids {
-        Some(parse_nerpa_match_ids(ids_str)?)
-    } else {
-        None
-    };
+    let nerpa_match_ids: Vec<usize> = parse_nerpa_match_ids(&cli.nerpa_match_ids)?;
 
     get_input_from_nerpa_results(
-        &(cli.nerpa_results.clone().unwrap()),
-        cli.max_nerpa_matches,
-        cli.min_nerpa_score,
-        nerpa_match_ids.as_deref()
+        &cli.nerpa_results,
+        &nerpa_match_ids
     )
 }
 
@@ -158,9 +149,7 @@ fn input_item_from_nerpa_match(
 
 pub fn get_input_from_nerpa_results(
     nerpa_results_path: &Path,
-    max_nerpa_matches: Option<usize>,
-    min_nerpa_score: Option<f64>,
-    nerpa_match_ids: Option<&[usize]>
+    nerpa_match_ids: &[usize]
 ) -> Result<Vec<InputItem>> {
     let hmms: Vec<HMM> = {
         let hmms_json = nerpa_results_path
@@ -177,7 +166,7 @@ pub fn get_input_from_nerpa_results(
     };
 
     for hmm in hmms.iter() {
-	    hmm.validate()?;
+	hmm.validate()?;
     }
 
     let hmms_by_bgc_variant_id: HashMap<BGC_Variant_ID, HMM> = {
@@ -245,28 +234,14 @@ pub fn get_input_from_nerpa_results(
             .with_context(|| format!("failed to parse JSON from {}", matches_json.display()))?
     };
 
-    let selected_matches: Box<dyn Iterator<Item = NerpaMatchInfo> + '_> =
-        if let Some(match_ids) = nerpa_match_ids {
-            Box::new({
-                matches_info
-                    .into_iter()
-                    .enumerate()
-                    .filter_map(|(match_id, match_info)| {
-                        match_ids.contains(&match_id).then_some(match_info)
-                    })
+    let selected_matches = {
+        matches_info
+            .into_iter()
+            .enumerate()
+            .filter_map(|(match_id, match_info)| {
+                nerpa_match_ids.contains(&match_id).then_some(match_info)
             })
-        } else {
-            Box::new({
-                matches_info
-                    .into_iter()
-                    .take(max_nerpa_matches.unwrap_or(usize::MAX))
-                    .take_while(move |match_info| {
-                        min_nerpa_score
-                            .map(|minimum_score| match_info.score >= minimum_score)
-                            .unwrap_or(true)
-                    })
-            })
-        };
+    };
 
     selected_matches
         .map(|match_info| {
@@ -304,8 +279,8 @@ mod tests {
     #[test]
     fn reads_legacy_fixture() {
         let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/nerpa_results_example");
-        let matches = get_input_from_nerpa_results(&fixture, None, None, None).unwrap();
-        assert!(!matches.is_empty());
+        let matches = get_input_from_nerpa_results(&fixture, &[0]).unwrap();
+        assert_eq!(matches.len(), 1);
     }
 
     #[test]

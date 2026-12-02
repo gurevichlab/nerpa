@@ -7,7 +7,7 @@ use crate::data_types::bgc_variant::BGC_Variant;
 use crate::data_types::monomer_graph::MonomerGraph;
 use crate::data_types::parsed_rban_record::Parsed_rBAN_Record;
 use crate::data_types::common_types::MonomerIdx;
-use crate::data_types::config::{DebugConfig, NerpaMS_Config};
+use crate::data_types::config::{DebugConfig};
 use crate::io::input::InputItem;
 use crate::io::output::OutputItem;
 use crate::data_types::monomers_db::MonomersDB;

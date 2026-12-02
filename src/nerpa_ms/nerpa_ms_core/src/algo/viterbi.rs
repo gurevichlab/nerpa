@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 use crate::data_types::bond_consts::{AMINO_BINDING_SITE_C, AMINO_BINDING_SITE_N};
 use crate::data_types::bonds::{BindingSiteType, Bond};
 use crate::data_types::common_types::{LogOdds, MonomerIdx};
+use crate::data_types::config::{CandidateGenerationConfig, TemplateBasedConfig};
 use crate::data_types::mod_graph::{ModGraph, Edge, VertexLabel, VertexId};
 use crate::data_types::graph_modifications::{GraphModification, InsertionSite};
 use crate::data_types::monomer_graph::{MonomerFeatures, MonomerGraph, Monomer};
@@ -64,13 +65,18 @@ impl HMM {
     );
 
     let new_variants_with_opt_paths: Vec<NewVariantWithOptPaths> = {
+	let cfg = CandidateGenerationConfig::TemplateBased(
+	    TemplateBasedConfig {
+		max_edits: 0,
+		num_variants_per_num_edits: 1,
+	    }
+	);
 	generate_new_variants_with_opt_paths(
 	    &self,
 	    monomer_graph,
 	    &mod_graph,
-	    0, // max_edits
-	    1, // max_variants
 	    &HashMap::new(), // monomers_db (not needed since we are not applying any modifications)
+	    &cfg
 	)
     };
 

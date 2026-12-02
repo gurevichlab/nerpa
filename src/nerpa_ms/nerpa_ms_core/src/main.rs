@@ -14,7 +14,9 @@ use data_types::parsed_rban_record::Parsed_rBAN_Record;
 use data_types::monomers_db::load_monomers_db;
 use io::draw_molecules::draw_output_variants;
 use io::output::{OutputItem, write_output};
-use data_types::config::{DebugConfig, NerpaMS_Config};
+use data_types::config::{DebugConfig};
+
+use crate::data_types::config::CandidateGenerationConfig;
 
 fn format_command_line() -> String {
     let arguments: Vec<String> = {
@@ -35,7 +37,7 @@ fn format_command_line() -> String {
 
 fn main() -> Result<()> {
     let cli = cli::Cli::parse();
-    let nerpa_ms_config = NerpaMS_Config::from_cli(&cli);
+    let cfg = CandidateGenerationConfig::from_cli(&cli);
     let debug_config = DebugConfig::from_cli(&cli);
 
     let log_paths = logging::configure(
@@ -56,7 +58,7 @@ fn main() -> Result<()> {
 
     let run_result = run(
         &cli,
-        &nerpa_ms_config,
+        &cfg,
         &debug_config
     );
 
@@ -76,11 +78,11 @@ fn main() -> Result<()> {
 
 fn run(
     cli: &cli::Cli,
-    nerpa_ms_config: &NerpaMS_Config,
+    cfg: &CandidateGenerationConfig,
     debug_config: &DebugConfig,
 ) -> Result<()> {
     let input_items = io::input::get_input(cli)
-	.context("Failed to load input")?;
+	    .context("Failed to load input")?;
     log::info!("Loaded {} input items", input_items.len());
 
     log::info!(
@@ -91,17 +93,17 @@ fn run(
 
     log::info!("Generating variants...");
     let output_items: Vec<OutputItem> = {
-	input_items
-	    .iter()
-	    .map(|item| {
-		process_input_item(
-		    item,
-		    &monomers_db,
-		    nerpa_ms_config,
-		    debug_config
-		)
-	    })
-	    .collect()
+	    input_items
+	        .iter()
+	        .map(|item| {
+		        process_input_item(
+		            item,
+		            &monomers_db,
+		            cfg,
+		            debug_config
+		        )
+	        })
+	        .collect()
     };
 
     let output_path = cli.out.join("nerpa-ms-output.json");
@@ -112,23 +114,23 @@ fn run(
     );
 
     if debug_config.draw_output_variants {
-	let original_records: Vec<&Parsed_rBAN_Record> = {
-	    input_items
-		.iter()
-		.map(|item| &item.rban_record)
-		.collect()
-	};
-	let new_variants_figures_dir: PathBuf = {
-	    debug_config.out
-		.join("figures")
-		.join("new_variants")
-	};
+	    let original_records: Vec<&Parsed_rBAN_Record> = {
+	        input_items
+		        .iter()
+		        .map(|item| &item.rban_record)
+		        .collect()
+	    };
+	    let new_variants_figures_dir: PathBuf = {
+	        debug_config.out
+		        .join("figures")
+		        .join("new_variants")
+	    };
 
-	log::info!("Drawing new variants...");
-	draw_output_variants(&output_items,
-			     &original_records,
-			     &cli.nerpa_root,
-			     &new_variants_figures_dir)?;
+	    log::info!("Drawing new variants...");
+	    draw_output_variants(&output_items,
+			                 &original_records,
+			                 &cli.nerpa_root,
+			                 &new_variants_figures_dir)?;
     }
 
     Ok(())

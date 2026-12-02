@@ -7,7 +7,7 @@ pub mod dp_backtrack;
 pub mod apply_modifications;
 pub mod monomer_graph_operations;
 pub mod generic;
-pub mod template_free_dag;
+pub mod template_free_modgraph;
 pub mod rban_records_isomorphic;
 pub mod compare_linearizations;
 pub mod viterbi;

@@ -6,44 +6,34 @@ use clap::Parser;
 #[command(name = "hmm_dag_top_paths_per_weight")]
 pub struct Cli {
     /// Path to Nerpa results
-    #[arg(
-        long,
-        conflicts_with = "input_json",
-        required_unless_present = "input_json"
-    )]
-    pub nerpa_results: Option<PathBuf>,
-
-    /// Alternative input source: a path to a JSON file with a list of (HMM, Parsed_rBAN_Record, Linearizatoin) triplets
-    #[arg(
-        long,
-        conflicts_with = "nerpa_results",
-        required_unless_present = "nerpa_results"
-    )]
-    pub input_json: Option<PathBuf>,
+    #[arg(long)]
+    pub nerpa_results: PathBuf,
 
     /// Nerpa match IDs to check, using 0-based indices and inclusive ranges (for example: "1, 2-4, 6")
     ///
     /// When provided, this overrides --max-nerpa-matches and --min-nerpa-score.
-    #[arg(long, requires = "nerpa_results")]
-    pub nerpa_match_ids: Option<String>,
+    #[arg(long)]
+    pub nerpa_match_ids: String,
 
-    /// Maximum number of Nerpa matches to check
-    #[arg(long,
-    	  requires = "nerpa_results")]
-    pub max_nerpa_matches: Option<usize>,
-
-    /// Consider only matches with this score or greater
-    #[arg(long,
-	  requires = "nerpa_results")]
-    pub min_nerpa_score: Option<f64>,
+    /// Generate candidates without using the matched NRP as a template
+    #[arg(
+        long,
+        conflicts_with_all = ["max_edits", "num_variants_per_num_edits"],
+        requires = "num_variants_per_scaffold"
+    )]
+    pub de_novo_mode: bool,
 
     /// Maximum number of edits allowed in a structure
-    #[arg(long)]
-    pub max_edits: usize,
+    #[arg(long, required_unless_present = "de_novo_mode")]
+    pub max_edits: Option<usize>,
 
-    /// The number of variants generated for each number of edits
-    #[arg(long)]
-    pub num_variants_per_num_edits: usize,
+    /// Number of variants generated for each edit count
+    #[arg(long, required_unless_present = "de_novo_mode")]
+    pub num_variants_per_num_edits: Option<usize>,
+
+    /// Number of variants generated for each scaffold
+    #[arg(long, requires = "de_novo_mode")]
+    pub num_variants_per_scaffold: Option<usize>,
 
     /// Output JSON path
     #[arg(long)]

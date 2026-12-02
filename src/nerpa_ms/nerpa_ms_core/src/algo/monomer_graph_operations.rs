@@ -19,8 +19,10 @@ pub fn get_entries_for_insertion_between<'a>(
 	.collect()
 }
 
-pub fn splice_bonds(mon_with_bond1: (MonomerIdx, &Bond),
-		    mon_with_bond2: (MonomerIdx, &Bond)) -> Bond {
+pub fn splice_bonds(
+    mon_with_bond1: (MonomerIdx, &Bond),
+	mon_with_bond2: (MonomerIdx, &Bond)
+) -> Bond {
     // Takes two monomers with their respective bonds, where the two bonds have the same template and the monomers appear on opposite sides in those bonds, and returns a new bond that "splices" them.
     // E.g. (m1, C1)->(m2, N2) and (m3, C3)->(m4, N4) yields (m1, C1)->(m4, N4)
     let (mon1, bond1) = mon_with_bond1;
@@ -28,54 +30,54 @@ pub fn splice_bonds(mon_with_bond1: (MonomerIdx, &Bond),
     debug_assert_eq!(bond1.bond_templ, bond2.bond_templ);
 
     let side1 = if bond1.monomers.0 == mon1 {
-	BondSide::Left
+	    BondSide::Left
     } else if bond1.monomers.1 == mon1 {
-	BondSide::Right
+	    BondSide::Right
     } else {
-	panic!("mon_with_bond1 does not contain the monomer that is part of the bond");
+	    panic!("mon_with_bond1 does not contain the monomer that is part of the bond");
     };
 
     let side2 = if bond2.monomers.0 == mon2 {
-	BondSide::Left
+	    BondSide::Left
     } else if bond2.monomers.1 == mon2 {
-	BondSide::Right
+	    BondSide::Right
     } else {
-	panic!("mon_with_bond2 does not contain the monomer that is part of the bond");
+	    panic!("mon_with_bond2 does not contain the monomer that is part of the bond");
     };
 
     let bond_templ = bond1.bond_templ.clone();
     let monomers;
     let label_to_atom;
     match (side1, side2) {
-	(BondSide::Left, BondSide::Right) => {
-	    monomers = (
-		bond1.monomers.0,
-		bond2.monomers.1,
-	    );
+	    (BondSide::Left, BondSide::Right) => {
+	        monomers = (
+		        bond1.monomers.0,
+		        bond2.monomers.1,
+	        );
 
-	    label_to_atom = (
-		bond1.label_to_atom.0.clone(),
-		bond2.label_to_atom.1.clone(),
-	    );
-	},
-	(BondSide::Right, BondSide::Left) => {
-	    monomers = (
-		bond2.monomers.0,
-		bond1.monomers.1,
-	    );
+	        label_to_atom = (
+		        bond1.label_to_atom.0.clone(),
+		        bond2.label_to_atom.1.clone(),
+	        );
+	    },
+	    (BondSide::Right, BondSide::Left) => {
+	        monomers = (
+		        bond2.monomers.0,
+		        bond1.monomers.1,
+	        );
 
-	    label_to_atom = (
-		bond2.label_to_atom.0.clone(),
-		bond1.label_to_atom.1.clone(),
-	    );
-	},
-	_ => panic!("The two bonds should have opposite sides for the monomers being connected"),
+	        label_to_atom = (
+		        bond2.label_to_atom.0.clone(),
+		        bond1.label_to_atom.1.clone(),
+	        );
+	    },
+	    _ => panic!("The two bonds should have opposite sides for the monomers being connected"),
     };
 
     Bond {
-	bond_templ,
-	monomers,
-	label_to_atom,
+	    bond_templ,
+	    monomers,
+	    label_to_atom,
     }
 }
 
@@ -100,30 +102,30 @@ struct _DataForRemovalDeg1<'a> {
 impl MonomerGraph {
    
     pub fn possible_substitutions<'a>(
-	&self,
-	monomer_idx: MonomerIdx,
-	monomers_db: &'a MonomersDB,
-	include_identical: bool,
+	    &self,
+	    monomer_idx: MonomerIdx,
+	    monomers_db: &'a MonomersDB,
+	    include_identical: bool,
     ) -> Vec<&'a MonomersDB_Entry> {
-	let bs_profile: BindingSitesProfile = {
-	    self.bonds_by_bs_type(monomer_idx)
-		.get_profile()
-	};
+	    let bs_profile: BindingSitesProfile = {
+	        self.bonds_by_bs_type(monomer_idx)
+		        .get_profile()
+	    };
 
-	match monomers_db.get(&bs_profile) {
-	    Some(entries) => {
-		// filter out substitutions that would substitute the monomer with an identical one (same name)
-		if include_identical {
-		    entries.iter().collect()
-		} else {
-		    let name = &self.monomers.get(&monomer_idx).unwrap().features.name;
-		    entries.iter()
-			.filter(|entry| entry.monomer.features.name != *name)
-			.collect()
-		}
-	    },
-	    None => Vec::new(),
-	}
+	    match monomers_db.get(&bs_profile) {
+	        Some(entries) => {
+		        // filter out substitutions that would substitute the monomer with an identical one (same name)
+		        if include_identical {
+		            entries.iter().collect()
+		        } else {
+		            let name = &self.monomers.get(&monomer_idx).unwrap().features.name;
+		            entries.iter()
+			            .filter(|entry| entry.monomer.features.name != *name)
+			            .collect()
+		        }
+	        },
+	        None => Vec::new(),
+	    }
     }
 
     pub fn substitute(&mut self, monomer_idx: MonomerIdx, mon_db_entry: &MonomersDB_Entry) {
@@ -134,42 +136,49 @@ impl MonomerGraph {
 
 	    // Shifting the atom IDs in the db entry to avoid collisions with existing atom IDs in the graph
 	    let corrected_db_entry = {
-		let max_id: u32 = self.monomers.values()
-		    .flat_map(|mon| mon.atoms.iter().map(|atom| atom.id.0))
-		    .max()
-		    .unwrap_or(0);
-		let mut db_entry = mon_db_entry.clone();
-		db_entry.shift_atom_ids(max_id + 1);
-		db_entry.set_monomer_idx(monomer_idx);
-		db_entry
+		    let max_id: u32 = {
+                self.monomers.values()
+		            .flat_map(|mon| mon.atoms.iter().map(|atom| atom.id.0))
+		            .max()
+		            .unwrap_or(0)
+            };
+		    let mut db_entry = mon_db_entry.clone();
+		    db_entry.shift_atom_ids(max_id + 1);
+		    db_entry.set_monomer_idx(monomer_idx);
+		    db_entry
 	    };
 
 	    let new_bonds_by_mon_indices = {
-		let mut new_bonds_by_mons = HashMap::new();
-		for i in 0..mon_bonds_by_bs.len() {
-		    let (mon_bs, mon_bond) =
-			mon_bonds_by_bs.get(i).unwrap();
-		    let (db_entry_bs, db_entry_bond) =
-			corrected_db_entry.bonds_by_bs.get(i).unwrap();
-		    debug_assert_eq!(*mon_bs, *db_entry_bs);
+		    let mut new_bonds_by_mons = HashMap::new();
+		    for i in 0..mon_bonds_by_bs.len() {
+		        let (mon_bs, mon_bond) = mon_bonds_by_bs.get(i).unwrap();
+		        let (db_entry_bs, db_entry_bond) = {
+                    corrected_db_entry
+                        .bonds_by_bs
+                        .get(i)
+                        .unwrap()
+                };
+		        debug_assert_eq!(*mon_bs, *db_entry_bs);
 
-		    let other_mon_idx = if mon_bond.monomers.0 == monomer_idx {
-			mon_bond.monomers.1
-		    } else {
-			mon_bond.monomers.0
-		    };
-		    let new_bond = splice_bonds((monomer_idx, db_entry_bond),
-						(other_mon_idx, mon_bond));
+		        let other_mon_idx = if mon_bond.monomers.0 == monomer_idx {
+			        mon_bond.monomers.1
+		        } else {
+			        mon_bond.monomers.0
+		        };
+		        let new_bond = splice_bonds(
+                    (monomer_idx, db_entry_bond),
+				    (other_mon_idx, mon_bond)
+                );
 
-		    new_bonds_by_mons.insert(new_bond.monomers, new_bond);
-		}
-		new_bonds_by_mons
+		        new_bonds_by_mons.insert(new_bond.monomers, new_bond);
+		    }
+		    new_bonds_by_mons
 	    };
 
 	    for old_bond in self.monomer_bonds.iter_mut() {
-		if let Some(new_bond) = new_bonds_by_mon_indices.get(&old_bond.monomers) {
-		    *old_bond = new_bond.clone();
-		}
+		    if let Some(new_bond) = new_bonds_by_mon_indices.get(&old_bond.monomers) {
+		        *old_bond = new_bond.clone();
+		    }
 	    }
 
 	    self.monomers.insert(monomer_idx, corrected_db_entry.monomer.clone());

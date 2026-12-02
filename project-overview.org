@@ -530,6 +530,15 @@ These connections are implemented using shared node identifiers, called
 The interaction handler retrieves those identifiers and synchronizes the
 selection state of all active visualizations.
 
+***** Match classification
+For each BGC =Nerpa= computes [[*BGC prediction quality][BGC prediction quality]], and for each match =Nerpa= computes [[*P-values][p-value]]. Then, each match is classified based on these two values, into the following categories:
+- =Product= -- low =p-value=
+- =Product variant= -- medium =p-value=
+- =Unrelated= -- high =p-value=
+- =Poor quality BGC prediction= -- low prediction quality. Overrides =p-value=-based classification.
+  
+In the report this classification is shown in a separate column, and one can filter based on it.
+
 **** Nerpa-MS report
 
 The Nerpa-MS report extends the ordinary report with information about
@@ -1111,6 +1120,29 @@ The columns of the table are:
  
 The table is sloppy, was curated by multiple people, is incomplete and probably contains errors, so don't trust it too much.
 
+**** Hybrid monomers
+When rBAN is not able to recognize some monomer =m=, Nerpa runs a custom script to try to parse it as =normal_amino_acid + pks_modification=. If it succeeds, the monomer is stored as
+#+begin_src python
+  NRP_Monomer(residue=normal_amino_acid_residue,
+              is_pks_hybrid=True,
+              ...)
+#+end_src
+
+This identification of PKS modifications is prone to false positives. To mitigate that, Nerpa "trusts" it only if there're PKS modules in the BGC. 
+
+That means that =m= is treated the same as 
+#+begin_src python
+  NRP_Monomer(residue=normal_amino_acid_residue,
+              is_pks_hybrid=False,
+              ...)
+#+end_src
+when there're PKS modules in the BGC, and the same as
+#+begin_src python
+  NRP_Monomer(residue=UNKNOWN,
+              is_pks_hybrid=False,
+              ...)
+#+end_src
+if there's no PKS modules in the BGC.
 *** Curated alignments and alignment types
 That's a tad messy and probably should be refactored but we have what we have for now. The biggest compatibility problem right now is that the handling of BGC iteration has changed. Previously BGC iteration was done by matching copies of a BGC against parts of NRP completely independently of each other. The result was a list of alignments. Now BGC iterations are handled within HMMs and there's always only one alignment per match. Some code has not been yet updated and still assumes that BGC iteration is handled the old way.
 
@@ -1190,26 +1222,57 @@ To fix this, Nerpa uses log-odds instead of log-probabilities for emission score
 - =nerpa_ms= -- one of the above but with the chirality component of the score removed. =Nerpa-MS= should follow whatever scheme was chosen for Nerpa but since Nerpa-MS can't handle chiralities, the scores should ignore them.
 
 
-*** Hybrid monomers
-When rBAN is not able to recognize some monomer =m=, Nerpa runs a custom script to try to parse it as =normal_amino_acid + pks_modification=. If it succeeds, the monomer is stored as
-#+begin_src python
-  NRP_Monomer(residue=normal_amino_acid_residue,
-              is_pks_hybrid=True,
-              ...)
-#+end_src
+*** BGCs
 
-This identification of PKS modifications is prone to false positives. To mitigate that, Nerpa "trusts" it only if there're PKS modules in the BGC. 
+**** BGC prediction quality
+For each BGC =Nerpa= computes a =prediction uncertainty= score -- a number between 0 and 1 showing how (un)confident the specificity predictions are. Zero means "as confident as it gets". Note that it's NOT some one residue with 100% probability. =Nerpa= enforces that each residue receives at least some fixed minimum amount of probability, and the score accounts for that. One means "all residues are equally likely". Specifically, the score is based on the mean prediction entropy across all the A domains in the BGC. Let \(H_{min}\) be the minimal possible mean entropy under Nerpa's constraints, \(H_{max}=\log \text{(num residues)}\) be the maximum possible mean entropy, and \(H\) be the actual mean entropy of the BGC A domain specificity predictions. Then the score is defined as \(\frac{H-H_{min}}{H_{max}-H_{min}} \).
 
-That means that =m= is treated the same as 
-#+begin_src python
-  NRP_Monomer(residue=normal_amino_acid_residue,
-              is_pks_hybrid=False,
-              ...)
-#+end_src
-when there're PKS modules in the BGC, and the same as
-#+begin_src python
-  NRP_Monomer(residue=UNKNOWN,
-              is_pks_hybrid=False,
-              ...)
-#+end_src
-if there's no PKS modules in the BGC.
+*** Nerpa-MS candidate generation
+**** Modification graph
+=Nerpa-MS= is about tweaking an NRP matched by Nerpa so that it matches better to the BGC. =Nerpa-MS= works with NRP modifications using the language of =modification graph=.
+=Modification graph= is a special structure built around a linearization of an NRP:
+
+#+ATTR_HTML: :width 800
+[[file:project-overview-data/mod_graph.png]]
+
+Here, upper-left is the original NRP with its linearization; bottom is the modification graph; upper right is the modified NRP with its linearization.
+
+The modification graph has the core horizontal path corresponding to the original NRP linearization. Deviations from this central path correspond to different modifications that can be applied to the NRP -- substitute a monomer, delete a monomer, insert a monomer. Each path from START to FINISH defines a set of modifications to be applied to the NRP, and the monomers along the path spell out the linearization of the resulting modified NRP. Moreover, edges are weighted, so that the length of a path is equal to the number of modifications.
+**** Generating candidates using HMM and modification graph
+Each path through the modification graph can be scored against the HMM to assess how well the resulting NRP aligns with the BGC. Mathematically, the problem can be formulated as follows.
+
+*Given*:
+- HMM =H=
+- Modification graph =M=
+- Integer =m= -- maximum allowed number of modifications
+- Integer =N= -- the number of candidates to generate
+  
+*Goal*:
+Out of all paths through =M= of length no more than =m=, take =N= with the highest score against =H=. 
+
+#+ATTR_HTML: :width 800
+[[file:project-overview-data/hmm_and_mod_graph.png]]
+***** Problem reformulation
+Nerpa-MS eventually solves the problem as stated above but not in a straightforward manner.
+
+It tweaks the objective as follows.
+
+*Modified goal*:
+Out of all paths =p_h= in HMM and =p_m= in the modification graph, take =N= pairs with the highest =score(p_h, p_m)=. 
+
+In the original form each path =p_h= was required to be optimal for the corresponding =p_m=. Now, we relax this constraint, =p_h= and =p_m= become independent, and the problem can be solved efficiently.
+
+Note that, as we take the highest scoring pairs, if all =p_m= among the =N= selected pairs are different, then all the corresponding =p_h= should be optimal, and thus the selected =N= pairs constitute the solution to the original problem. However, it may be that some =p_m= appear multiple times, with suboptimal (except the first) =p_h=. 
+
+So =Nerpa-MS= keeps generating pairs =(p_h, p_m)= --- from the highest scoring to the lowest scoring and discards duplicate =p_m=, until it gathers =N= pairs with unique =p_m=.
+**** Template-free mode
+For the case when =Nerpa= doesn't manage to find an NRP that is expected to be close to the true product, =Nerpa-MS= has *template-free* mode.
+
+In *template-free* Nerpa-MS tries to predict the BGC product from scratch. Algorithmically, it works more or less the same as *template-based* candidate generation, with the following changes:
+- Instead of the NRP from the =Nerpa= match, =Nerpa-MS= uses a number of artificial predefined "NRPs". The amino acid composition of those artificial templates is irrelevant. =Nerpa-MS= only needs to fix the graph structure -- linear, cyclic or branch-cyclic.
+- In =template-free= mode all edge weights in the modification graph are zero, so there's no limit on the number of modifications.
+
+Since there's no limit on the number of modifications, the initial amino acid composition in the artificial templates is irrelevant.
+
+Note: =template-free= mode has not been fully implemented yet.
+
