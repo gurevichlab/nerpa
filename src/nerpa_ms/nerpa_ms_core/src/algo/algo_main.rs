@@ -241,7 +241,7 @@ pub fn process_input_item_template_free(
 
     let scaffolds: Vec<(MonomerGraph, Vec<MonomerIdx>)> = {
 	let mut graph_types = vec![GraphType::Linear, GraphType::Cyclic];
-	for rho_idx in 1..num_bgc_modules - 1 {
+	for rho_idx in 1..num_bgc_modules - 2 {
 	    graph_types.push(GraphType::Rho(rho_idx));
 	}
 	graph_types.into_iter().map(|graph_type| {
@@ -310,11 +310,11 @@ pub fn process_input_item(
     debug_cfg: &DebugConfig,
 ) -> OutputItem {
     match cfg {
-	CandidateGenerationConfig::TemplateBased(template_cfg) => {
-	    process_input_item_template_based(item, monomers_db, template_cfg, debug_cfg)
-	}
-	CandidateGenerationConfig::TemplateFree(template_free_cfg) => {
-	    process_input_item_template_free(item, monomers_db, template_free_cfg, debug_cfg)
-	}
+	    CandidateGenerationConfig::TemplateBased(template_cfg) => {
+	        process_input_item_template_based(item, monomers_db, template_cfg, debug_cfg)
+	    }
+	    CandidateGenerationConfig::TemplateFree(template_free_cfg) => {
+	        process_input_item_template_free(item, monomers_db, template_free_cfg, debug_cfg)
+	    }
     }
 }

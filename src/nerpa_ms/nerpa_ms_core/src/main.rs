@@ -10,7 +10,6 @@ use std::time::Instant;
 use algo::algo_main::process_input_item;
 use clap::Parser;
 use anyhow::{Context, Result};
-use data_types::parsed_rban_record::Parsed_rBAN_Record;
 use data_types::monomers_db::load_monomers_db;
 use io::draw_molecules::draw_output_variants;
 use io::output::{OutputItem, write_output};
@@ -114,12 +113,6 @@ fn run(
     );
 
     if debug_config.draw_output_variants {
-	    let original_records: Vec<&Parsed_rBAN_Record> = {
-	        input_items
-		        .iter()
-		        .map(|item| &item.rban_record)
-		        .collect()
-	    };
 	    let new_variants_figures_dir: PathBuf = {
 	        debug_config.out
 		        .join("figures")
@@ -128,7 +121,7 @@ fn run(
 
 	    log::info!("Drawing new variants...");
 	    draw_output_variants(&output_items,
-			                 &original_records,
+			                 cfg,
 			                 &cli.nerpa_root,
 			                 &new_variants_figures_dir)?;
     }
