@@ -96,20 +96,26 @@ impl<'a> Alignment<'a> {
         );
 
         for step in &self.steps {
-            let module_opt = step
-                .module_idx
-                .and_then(|idx| self.bgc_variant.modules.get(idx));
+            let module_opt = {
+                step
+                    .module_idx
+                    .and_then(|idx| self.bgc_variant.modules.get(idx))
+            };
 
-            let monomer_opt = step
+            let maybe_monomer = {
+                step
                 .monomer_idx
-                .and_then(|idx| self.rban_record.monomers.get(&idx));
+                .and_then(|idx| self.rban_record.monomers.get(&idx))
+            };
 
             let gene_id = module_opt.map(|m| m.gene_id.as_str()).unwrap_or("-");
 
-            let module_idx_str = step
-                .module_idx
-                .map(|idx| idx.to_string())
-                .unwrap_or_else(|| "-".to_string());
+            let module_idx_str = {
+                step
+                    .module_idx
+                    .map(|idx| idx.to_string())
+                    .unwrap_or_else(|| "-".to_string())
+            };
 
             let top3_predictions = if let Some(module) = module_opt {
                 let mut pairs: Vec<_> = module.residue_score.iter().collect();
@@ -121,11 +127,7 @@ impl<'a> Alignment<'a> {
                         s.push_str(",");
                     }
                     let pct = logprob_to_percent(score);
-		    let residue_str = if residue.is_unknown() {
-			"unk".to_string()
-		    } else {
-			residue.0.clone()
-		    };
+		            let residue_str = residue.0.clone();
                     let _ = write!(s, "{}({})", residue_str, pct);
                 }
 
@@ -144,11 +146,9 @@ impl<'a> Alignment<'a> {
                 "-"
             };
 
-            let (monomer_residue, monomer_name, monomer_mt, monomer_idx_str) =
-                if let Some(monomer) = monomer_opt {
-                    let residue_str = if monomer.nerpa_core.is_unknown() {
-			"unk".to_string()
-		    } else { monomer.nerpa_core.0.clone() };
+            let (monomer_residue, monomer_name, monomer_mt, monomer_idx_str) = {
+                if let Some(monomer) = maybe_monomer {
+                    let residue_str = monomer.nerpa_core.0.clone();
 
                     let monomer_residue = if let Some(module) = module_opt {
                         module
@@ -170,13 +170,16 @@ impl<'a> Alignment<'a> {
 
                     (monomer_residue, monomer_name, monomer_mt, monomer_idx_str)
                 } else {
-                    let monomer_idx_str = step
-                        .monomer_idx
-                        .map(|idx| format!("{idx:?}"))
-                        .unwrap_or_else(|| "-".to_string());
+                    let monomer_idx_str = {
+                        step
+                            .monomer_idx
+                            .map(|idx| format!("{idx:?}"))
+                            .unwrap_or_else(|| "-".to_string())
+                    };
 
                     ("-".to_string(), "-".to_string(), "-", monomer_idx_str)
-                };
+                }
+            };
 
             let _ = writeln!(
                 out,

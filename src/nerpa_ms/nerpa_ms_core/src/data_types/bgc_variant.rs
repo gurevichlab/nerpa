@@ -39,10 +39,7 @@ impl fmt::Display for BGC_Variant {
 		    .take(5)
 		    .map(|(res, score)|
 			 {
-			     let res_name = if res.is_unknown() {
-				 "unk".to_string()
-			     }
-			     else { res.0.clone() };
+			     let res_name = res.0.clone();
 			     format!("{}({:.1})", res_name, score)
 			 })
 		    .collect::<Vec<String>>()
@@ -50,8 +47,8 @@ impl fmt::Display for BGC_Variant {
 	    };
 
 	    let modification_str = format!(
-		"[{}]",
-		module.modifications.join(",")
+		    "[{}]",
+		    module.modifications.join(",")
 	    );
 
 	    let module_str = vec![module_id, top_residues, modification_str].join("\t");

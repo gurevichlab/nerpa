@@ -37,6 +37,7 @@ import yaml
 from src.pipeline.logging.logger import NerpaLogger
 
 
+# TODO: put constants in a config file
 # Special "residues"
 UNKNOWN_RESIDUE = NerpaResidue('unk')
 NOT_NRPS_RESIDUE = NerpaResidue('not-nrps')  # residue that can't be attracted by an A domain, e.g. PKS

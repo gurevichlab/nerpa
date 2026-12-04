@@ -60,7 +60,7 @@ fn filter_db_entries(entries: &[MonomersDB_Entry]) -> Vec<MonomersDB_Entry> {
         .iter()
         .filter(|entry| {
             !entry.monomer.features.is_pks_hybrid
-                && !entry.monomer.features.nerpa_core.is_unknown()
+                && entry.monomer.features.nerpa_core.is_proper_residue()
         })
         .for_each(|entry| {
             let key = (

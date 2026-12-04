@@ -19,13 +19,15 @@ pub struct NorineMonomerName(pub String);
 pub struct NerpaCoreResidue(pub String);
 
 impl NerpaCoreResidue {
-    pub fn is_unknown(&self) -> bool {
-	self.0 == "_UNKNOWN"
+    pub fn is_proper_residue(&self) -> bool {
+	    self.0 != "unk"
+            && self.0 != "not-nrps"
+            && self.0 != "pks"
     }
 }
 
 pub static UNKNOWN_RESIDUE: LazyLock<NerpaCoreResidue> = LazyLock::new(|| {
-    NerpaCoreResidue("_UNKNOWN".to_string())
+    NerpaCoreResidue("unk".to_string())
 });
 
 

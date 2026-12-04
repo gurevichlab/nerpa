@@ -21,7 +21,7 @@ pub struct Cli {
     pub out: PathBuf,
 }
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 use std::collections::HashMap;
 
@@ -29,10 +29,11 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
 
     let parsed_rban_records: Vec<Parsed_rBAN_Record> = {
-        let file = std::fs::File::open(&cli.parsed_rban_records)?;
         let filename = cli.parsed_rban_records.display();
-        let err_msg = format!("Failed to open file {}", filename);
-        serde_yaml::from_reader(file).expect(&err_msg)
+        let file = std::fs::File::open(&cli.parsed_rban_records)
+            .with_context(|| format!("Failed to open {filename}"))?;
+        serde_yaml::from_reader(file)
+            .with_context(|| format!("Failed to parse YAML in {filename}"))?
     };
 
     let monomers_db = create_monomers_db(&parsed_rban_records);
