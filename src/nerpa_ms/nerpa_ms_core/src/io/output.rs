@@ -29,6 +29,11 @@ impl OutputItemTemplateBased {
 pub struct OutputItemTemplateFree {
     pub bgc_variant_id: BGC_Variant_ID,
 
+    /// Currently template-free variants still originate from a specific Nerpa match
+    /// compound_id is used to track the original Nerpa match that generated this variant
+    /// I may remove this field in the future if I decide to allow template-free variants to be generated without a specific Nerpa match
+    pub compound_id: String,
+
     #[serde(serialize_with = "serialize_new_variants_as_id_map")]
     pub new_variants: Vec<Altered_rBAN_Record>,
 }
@@ -36,8 +41,9 @@ pub struct OutputItemTemplateFree {
 impl OutputItemTemplateFree {
     pub fn id(&self) -> String {
         format!(
-            "BGC_ID-{}",
+            "BGC_ID-{}___NRP_ID-{}",
             self.bgc_variant_id,
+            self.compound_id
         )
     }
 }

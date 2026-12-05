@@ -1143,7 +1143,8 @@ function enableZoomMol(el,mol){
 }
 // -- deselect handling --
 function deselect(){
-    if(network === undefined) return;
+    const hasMSVariant = document.title === 'Nerpa MS Report' && typeof variantNetwork !== 'undefined';
+    if(network === undefined && !hasMSVariant) return;
 
     // deselect module viewer
     const svgAlign = document.getElementById("moduleViewerAlign");
@@ -1161,21 +1162,22 @@ function deselect(){
     const alignmentTableBody = document.querySelector('#alignmentTable tbody');
     [...alignmentTableBody['rows']].forEach(r => r.style.cssText = "")
 
-    // deselect graph
-    network.selectNodes([]); 
-    increaseTranparency([]);
+    // The template-free report has no original graph to reset.
+    if (network !== undefined) {
+        network.selectNodes([]);
+        increaseTranparency([]);
+    }
 
     // deselect molecule
     deselectMol();
-    
-    // deselect nerpa MS if in nerpa MS report 
-    if(document.title === 'Nerpa MS Report'){
+
+    if (hasMSVariant) {
         deselectMS();
     }
 }
 // -- select handling --
 function select(nid){
-    if(network === undefined) return;
+    if(network === undefined && document.title !== 'Nerpa MS Report') return;
 
     const svgAlign = document.getElementById("moduleViewerAlign");
     const svgBGC = document.getElementById("moduleViewerBGC");
@@ -1225,6 +1227,8 @@ function select(nid){
             r.style.cssText = "";
         }
     });
+
+    if (network === undefined) return;
 
     if(hasInvalidIdx) {
         nidString = nidInt.filter(nid => !Number.isNaN(nid)).map(String);

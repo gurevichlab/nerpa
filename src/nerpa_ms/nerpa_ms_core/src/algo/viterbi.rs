@@ -76,7 +76,8 @@ impl HMM {
 	    monomer_graph,
 	    &mod_graph,
 	    &HashMap::new(), // monomers_db (not needed since we are not applying any modifications)
-	    &cfg
+	    &cfg,
+        None
 	)
     };
 

@@ -8,6 +8,7 @@ use crate::algo::dp::compute_dp_table;
 use super::dp_backtrack::Solution;
 use itertools::Itertools;
 
+// TODO: make this an enum with TemplateBased and TemplateFree variants
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Altered_rBAN_Record {
 	pub score: LogOdds,
@@ -18,19 +19,24 @@ pub struct Altered_rBAN_Record {
 	pub linearization: Vec<MonomerIdx>,
 
 	pub hmm_path: Vec<StateIdx>,
+
+	// for template-based variants.
 	// (Some(old_idx), None) -- removal
 	// (None, Some(new_idx)) -- insertion
 	// (Some(old_idx), Some(new_idx)) -- substitution (here always old_idx == new_idx)
 	// old_idx absent -- keep as is
 	pub old_to_new_mon_map: Vec<(Option<MonomerIdx>, Option<MonomerIdx>)>,
 	pub monomer_origins: Vec<MonomerOrigin>,  // for debugging record the database monomers used to create the new variant
+
+	// for template-free variants, this is the scaffold used to generate the variant. For template-based variants, this is None
+	pub scaffold_id: Option<String>,
 }
 
 impl Altered_rBAN_Record {
 	pub fn linearization_monomers(&self) -> Vec<MonomerInfo> {
-			self.new_record
-				.get_monomers(&self.linearization)
-				.expect("Linearization contains invalid monomer indices")
+		self.new_record
+			.get_monomers(&self.linearization)
+			.expect("Linearization contains invalid monomer indices")
 	}
 
 	pub fn num_modifications(&self) -> usize {
@@ -38,13 +44,23 @@ impl Altered_rBAN_Record {
 	}
 
 	pub fn id(&self) -> String {
-		format!(
-			"BGC_ID-{}___NRP_ID-{}___NUM_MODS-{}___RANK-{}",
-			self.bgc_variant_id,
-			self.original_id,
-			self.num_modifications(),
-			self.rank
-		)
+		if let Some(scaffold_id) = &self.scaffold_id {
+			format!(
+				"MODE-TEMPLATE_FREE___BGC_ID-{}___NRP_ID-{}___SCAFFOLD_ID-{}___RANK-{}",
+				self.bgc_variant_id,
+				self.original_id,
+				scaffold_id,
+				self.rank
+			)
+		} else {
+			format!(
+				"MODE-TEMPLATE_BASED___BGC_ID-{}___NRP_ID-{}___NUM_MODS-{}___RANK-{}",
+				self.bgc_variant_id,
+				self.original_id,
+				self.num_modifications(),
+				self.rank
+			)
+		}
 	}
 }
 
@@ -63,6 +79,10 @@ pub fn generate_new_variants_with_opt_paths<'mon_db>(
 	mod_graph: &ModGraph<'mon_db>,
 	monomers_db: &'mon_db MonomersDB,
 	cfg: &CandidateGenerationConfig,
+
+	// for template-based variants, this is None.
+	// For template-free variants, this is the scaffold used to generate the variant.
+	scaffold_id: Option<&str>,
 ) -> Vec<NewVariantWithOptPaths> {
 	log::debug!("Computing DP table...");
 	let max_weight: usize = match cfg {
@@ -184,6 +204,7 @@ pub fn generate_new_variants_with_opt_paths<'mon_db>(
 					linearization: new_variant.linearization.clone(),
 					old_to_new_mon_map: new_variant.old_to_new_mon_map.clone(),
 					hmm_path: sol.states.clone(),
+					scaffold_id: scaffold_id.map(|s| s.to_string()),
 					monomer_origins,
 				};
 				variant.new_record.compound_id = variant.id();

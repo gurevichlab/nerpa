@@ -105,7 +105,8 @@ def parse_args() -> argparse.Namespace:
     nerpa_ms_parser.add_argument(
         '--max-spectra-matches-per-nerpa-match',
         type=int,
-        help="Maximum number of spectra matches to display per Nerpa match in the HTML report (default: 5)",
+        help=("Maximum number of spectrum matches to display in the HTML report per Nerpa match "
+              "in template-free mode or per Nerpa match and edit count in template-based mode (default: 5)"),
         default=5
     )
     nerpa_ms_parser.add_argument(
@@ -345,6 +346,7 @@ def build_html_report(
         nerpa_ms_varquest_results: Path,
         monomer_names_helper: MonomerNamesHelper,
         max_spectra_matches_per_nerpa_match: int,
+        template_free: bool = False,
 ) -> None:
    cfg = HTMLReportConfig(
         main_out_dir=nerpa_results,
@@ -353,6 +355,7 @@ def build_html_report(
         generated_candidate_nrps_path=nerpa_ms_core_results / "nerpa-ms-output.json",
         mass_spec_matching_results_dir=nerpa_ms_varquest_results,
         max_spectra_matches_per_nerpa_match=max_spectra_matches_per_nerpa_match,
+        template_free=template_free,
     )
    bgc_variants_info = load_bgc_variants_info(nerpa_results)
    nrp_variants_info = load_nrp_variants_info(nerpa_results)
@@ -440,6 +443,7 @@ def main() -> int:
             nerpa_ms_varquest_results=nerpa_ms_varquest_out,
             monomer_names_helper=monomer_names_helper,
             max_spectra_matches_per_nerpa_match=args.max_spectra_matches_per_nerpa_match,
+            template_free=args.de_novo_mode,
         )
     except Exception:
         log.exception("Nerpa-MS failed")

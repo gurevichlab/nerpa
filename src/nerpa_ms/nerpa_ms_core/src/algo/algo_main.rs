@@ -146,7 +146,8 @@ pub fn process_input_item_template_based(
 			&monomer_graph,
 			&mod_graph,
 			monomers_db,
-			&cfg
+			&cfg,
+			None, // no scaffold ID for template-based variants
 		)
 	};
 
@@ -239,19 +240,29 @@ pub fn process_input_item_template_free(
 
 	let num_bgc_modules: usize = item.hmm.module_match_states.len();
 
-	let scaffolds: Vec<(MonomerGraph, Vec<MonomerIdx>)> = {
+	let scaffolds: Vec<(String, MonomerGraph, Vec<MonomerIdx>)> = {
 		let mut graph_types = vec![GraphType::Linear, GraphType::Cyclic];
 		for rho_idx in 1..num_bgc_modules - 2 {
 			graph_types.push(GraphType::Rho(rho_idx));
 		}
-		graph_types.into_iter().map(|graph_type| {
-			MonomerGraph::build_graph_with_linearization(
-				&graph_type,
-				num_bgc_modules,
-				monomers_db,
-				format!("{}_{}", &graph_type, num_bgc_modules),
-				NRP_Metadata::default(),
-			)})
+
+		graph_types.into_iter()
+			.map(|graph_type| {
+				let scaffold_id = format!("{}_{}", &graph_type, num_bgc_modules);
+				let (monomer_graph, linearization) = {
+					MonomerGraph::build_graph_with_linearization(
+						&graph_type,
+						num_bgc_modules,
+						monomers_db,
+						// format!("{}_{}", &graph_type, num_bgc_modules),
+						// NRP_Metadata::default(),
+						item.rban_record.compound_id.clone(),
+						item.rban_record.metadata.clone()
+					)
+				};
+
+				(scaffold_id, monomer_graph, linearization)
+			})
 			.collect()
 	};
 
@@ -259,7 +270,7 @@ pub fn process_input_item_template_free(
 
 	let mod_graphs: Vec<ModGraph<'_>> = {
 		scaffolds.iter()
-			.map(|(monomer_graph, linearization)| {
+			.map(|(_, monomer_graph, linearization)| {
 				create_template_free_modgraph(
 					&monomer_graph,
 					&linearization,
@@ -275,13 +286,14 @@ pub fn process_input_item_template_free(
 		let cfg = CandidateGenerationConfig::TemplateFree(cfg.clone());
 		scaffolds.iter()
 			.zip(mod_graphs.iter())
-			.flat_map(|((monomer_graph, linearization), mod_graph)| {
+			.flat_map(|((scaffold_id, monomer_graph, linearization), mod_graph)| {
 				generate_new_variants_with_opt_paths(
 					&item.hmm,
 					&monomer_graph,
 					&mod_graph,
 					monomers_db,
-					&cfg
+					&cfg,
+					Some(&scaffold_id)
 				)
 			})
 			.collect()
@@ -296,6 +308,7 @@ pub fn process_input_item_template_free(
 	};
 	OutputItemTemplateFree {
 		bgc_variant_id: item.hmm.bgc_variant_id.clone(),
+		compound_id: item.rban_record.compound_id.clone(),
 		new_variants,
 	}
 }

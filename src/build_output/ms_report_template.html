@@ -523,7 +523,7 @@
     </div>
 
     <!-- modification viewer-->
-    <div>
+    <div id="modificationViewer">
         <div id="modificationViewerControls" deselect-trigger>
             <button class="hide-button" id="hideModificationViewerBtn" onclick="toggleModificationViewer(true, '', '', true)" style="display: none;">Hide modification annotation</button>
             <button class="hide-button" id="showModificationViewerBtn" style="display: none;">Show modification annotation</button>
@@ -806,9 +806,13 @@
            title: "Variant rank at which the variant can be found", 
            hidden: false
         },
-        {
+        template_free_report ? {
+           header: "Scaffold ID",
+           title: "Scaffold used to generate the candidate",
+           hidden: false
+        } : {
            header: "Num Mods",
-           title: "Number of modifications to the original NRP", 
+           title: "Number of modifications to the original NRP",
            hidden: false
         },
         {
@@ -899,6 +903,8 @@
                 res.bgcID = s.substring("BGC_ID-".length);
             } else if (s.startsWith("NRP_ID-")) {
                 res.nrpID = s.substring("NRP_ID-".length);
+            } else if (s.startsWith("SCAFFOLD_ID-")) {
+                res.scaffoldID = s.substring("SCAFFOLD_ID-".length);
             } else if (s.startsWith("NUM_MODS-")) {
                 res.numMods = s.substring("NUM_MODS-".length);
             } else if (s.startsWith("RANK-")) {
@@ -1021,17 +1027,14 @@
         ].join("::");
     }
 
-    const candidateVariantsByMatch = new Map();
+    const candidatesByMatch = new Map();
 
     Object.values(candidate_NRPs).forEach(candidate => {
         const matchKey = makeNerpaMatchKey(
             candidate.bgc_variant_id,
             candidate.compound_id
         );
-        candidateVariantsByMatch.set(
-            matchKey,
-            Object.keys(candidate.new_variants ?? {})
-        );
+        candidatesByMatch.set(matchKey, candidate);
     });
 
     // Array index = ID; object at index = corresponding match, spectrum, and variant data.
@@ -1056,10 +1059,9 @@
                     match.bgc_variant_id,
                     nrpID
                 );
-                const variants = candidateVariantsByMatch.get(matchKey) ?? [];
+                const candidate = candidatesByMatch.get(matchKey);
 
-                for(const variant of variants){
-                    const variantObj = getVariantObject(variant);
+                for(const [variant, variantObj] of Object.entries(candidate?.new_variants ?? {})) {
                     const spectra = spectraByStructure.get(variant) ?? [];
 
                     for(const spectrum of spectra){
@@ -1068,6 +1070,7 @@
                             matchID: match.Match_ID,
                             matchExpandedID: idx++,
                             variantID: variant,
+                            templateFree: candidate.template_free === true,
                             spectrumID: spectrum.spectrum_id, 
                             scoreMS: spectrum.score,
                             scoreNerpaMS: variantObj.score
@@ -1138,10 +1141,11 @@
             getBgcMetadata(bgc_id, bgc_variant_idx)
         );
 
-        // Variant rank + Spectrum ID
+        // Candidate and spectrum details
+        const variantIDs = extractIDs(item.variantID);
+        row.insertCell().textContent = variantIDs.rank;
+        row.insertCell().textContent = template_free_report ? variantIDs.scaffoldID : variantIDs.numMods;
         row.insertAdjacentHTML('beforeend', `
-            <td>${extractIDs(item.variantID).rank}</td>
-            <td>${extractIDs(item.variantID).numMods}</td>
             <td>${item.spectrumID}</td>
             <td>${item.scoreMS}</td>
         `);
@@ -1388,7 +1392,11 @@
             toggleAlignmentTable(true);
             toggleGenomeViewer(true, genome_folder, `r${bgc_id.contig_idx}c${bgc_id.bgc_idx}`, true); 
             toggleModuleViewer(false, nrp_id, bgc_id);
-            toggleModificationViewer(false, nrp_id, variant_id); 
+            const modificationViewer = document.getElementById('modificationViewer');
+            modificationViewer.hidden = itemExpand.templateFree;
+            if (!itemExpand.templateFree) {
+                toggleModificationViewer(false, nrp_id, variant_id);
+            }
             toggleVariantSpectrumViewer(false, nrp_id, spectrum_id, variant_id);
         }
     }

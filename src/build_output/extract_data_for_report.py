@@ -24,10 +24,11 @@ class GeneratedNRPs_DataForReport:
         with generated_nrps_path.open(encoding="utf-8") as input_file:
             output_items = json.load(input_file)
 
-        # Preserve the same structure as output_items,
-        # but filter the variants based on ids_to_keep
+        # Keep the report's flat group structure and filter out unmatched variants.
         self.raw_data_filtered = {}
-        for item_id, item in output_items.items():
+        for item_id, output_item in output_items.items():
+            template_free = "TemplateFree" in output_item
+            item = output_item.get("TemplateFree", output_item.get("TemplateBased", output_item))
             filtered_nrps_for_match = {
                 variant_id: variant_data
                 for variant_id, variant_data in item["new_variants"].items()
@@ -35,6 +36,8 @@ class GeneratedNRPs_DataForReport:
             }
             new_item = item.copy()
             new_item["new_variants"] = filtered_nrps_for_match
+            if template_free:
+                new_item["template_free"] = True
             if new_item["new_variants"]:
                 self.raw_data_filtered[item_id] = new_item
                 

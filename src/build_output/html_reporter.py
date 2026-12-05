@@ -286,8 +286,10 @@ class HTMLReportConfig:
                 SpecifityPredictionsViewConfig
             ] = None,
             match_classification_config: MatchClassificationConfig = MatchClassificationConfig(),
+            template_free: bool = False,
     ):
         self.mode = mode
+        self.template_free = template_free
         self.match_classification_config = match_classification_config
         self.version = (nerpa_root / 'VERSION.txt').read_text().strip()
 
@@ -451,24 +453,31 @@ def create_html_report(
     # copying interaction.js to output folder
     shutil.copyfile(cfg.interaction_js,  cfg.html_aux_dir / 'interaction.js')
     
-def filter_kakapo_results(results_data_all: list[dict], max_spectra_matches_per_nerpa_match: int) -> list[dict]:
-    class MatchId(NamedTuple):
+def filter_kakapo_results(
+        results_data_all: list[dict],
+        max_spectra_matches_per_nerpa_match: int
+) -> list[dict]:
+    class FilteringKey(NamedTuple):
         bgc_id: str
         nrp_id: str
-        num_mods: int
+        num_mods: str | None
 
-    def structure_id_to_match_id(structure_id: str) -> MatchId:
+    def structure_id_to_match_id(structure_id: str) -> FilteringKey:
         """
-        structure_id format: "BGC_ID-{bgc_id}___NRP_ID-{nrp_id}___NUM_MODS-{num_mods}___RANK-{rank}"
+        ID format is one of the following:
+        - "MODE-TEMPLATE_FREE___BGC_ID-{}___NRP_ID-{}___SCAFFOLD_ID-{}___RANK-{}"
+        - "MODE-TEMPLATE_BASED___BGC_ID-{}___NRP_ID-{}___NUM_MODS-{}___RANK-{}"
         """
-        bgc_part, nrp_part, num_mods_part = structure_id.split("___")[:3]
-        return MatchId(
-            bgc_id=bgc_part.removeprefix("BGC_ID-"),
-            nrp_id=nrp_part.removeprefix("NRP_ID-"),
-            num_mods=int(num_mods_part.removeprefix("NUM_MODS-")),
+        segments = dict(segment.split("-", 1) for segment in structure_id.split("___"))
+        # Template-free scaffolds share one bucket per original match.
+        # Template-based candidates keep one bucket per edit count.
+        return FilteringKey(
+            bgc_id=segments["BGC_ID"],
+            nrp_id=segments["NRP_ID"],
+            num_mods=segments.get("NUM_MODS"),
         )
 
-    grouped_results: Iterable[Tuple[MatchId, Iterable[dict]]] = sort_groupby(
+    grouped_results: Iterable[Tuple[FilteringKey, Iterable[dict]]] = sort_groupby(
         results_data_all,
         key=lambda result: structure_id_to_match_id(result["structure_id"]),
     )
@@ -516,6 +525,10 @@ def create_html_report_ms(
 
     # the main (root) HTML report and associated JSON
     with open(cfg.report_data_ms_js, 'w') as json_file:
+        json_file.write('var template_free_report = ')
+        json.dump(cfg.template_free, json_file)
+        json_file.write(';\n')
+
         json_file.write('var candidate_NRPs = ')
         json.dump(generated_nrps_data.raw_data_filtered, json_file)
         json_file.write(';\n')
