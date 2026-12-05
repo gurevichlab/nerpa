@@ -23,7 +23,7 @@ use crate::data_types::alignment::Alignment;
 fn draw_hmm_dags_optimal_paths(
 	new_variants_with_opt_paths: &[NewVariantWithOptPaths],
 	item: &InputItem,
-	dag: &ModGraph<'_>,
+	mod_graph: &ModGraph<'_>,
 	figs_dir: &Path,
 	nerpa_root: &Path
 ) {
@@ -36,7 +36,7 @@ fn draw_hmm_dags_optimal_paths(
 	for (i, new_variant_with_opt_paths) in new_variants_with_opt_paths.iter().enumerate() {
 		let res = draw_hmm_dag_opt_paths(
 			&item.hmm,
-			&dag,
+			&mod_graph,
 			&new_variant_with_opt_paths.hmm_path,
 			&new_variant_with_opt_paths.modgraph_path,
 			&figs_dir.join(format!("{i}.svg")),
