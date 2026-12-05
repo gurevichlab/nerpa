@@ -17,7 +17,7 @@ pub struct Altered_rBAN_Record {
 	pub new_record: Parsed_rBAN_Record,
 	pub linearization: Vec<MonomerIdx>,
 
-		pub hmm_path: Vec<StateIdx>,
+	pub hmm_path: Vec<StateIdx>,
 	// (Some(old_idx), None) -- removal
 	// (None, Some(new_idx)) -- insertion
 	// (Some(old_idx), Some(new_idx)) -- substitution (here always old_idx == new_idx)

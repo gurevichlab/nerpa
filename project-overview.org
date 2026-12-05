@@ -344,6 +344,9 @@ main hand-off from ordinary Nerpa to Nerpa-MS.
 
 *The original Nerpa pipeline ends here.*
 
+**** Notes
+- =Nerpa-MS=  currently collects the info about matches from =intermediate_files/cpp_matching_output.json=, not from =matches_details/matches.yaml=. This looks like some quick fix that has stuck. I need to look into that -- reading from intermediate files is hazardous.
+
 *** Stage 8: Nerpa matches become candidate NRP structures
 
 The Nerpa-MS candidate generator is implemented in Rust under:
