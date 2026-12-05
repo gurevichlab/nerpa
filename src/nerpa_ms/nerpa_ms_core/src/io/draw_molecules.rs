@@ -5,7 +5,7 @@ use crate::data_types::common_types::LogOdds;
 use crate::data_types::config::CandidateGenerationConfig;
 use crate::data_types::{hmm::BGC_ID, parsed_rban_record::Parsed_rBAN_Record};
 use crate::algo::gen_new_variants::Altered_rBAN_Record;
-use crate::io::output::OutputItem;
+use crate::io::output::{OutputItem, OutputItemTemplateFree};
 use anyhow::{anyhow, bail, Context};
 
 #[derive(Debug, Clone, Serialize)]
@@ -30,36 +30,49 @@ enum ItemForDrawing {
 
 pub fn draw_output_variants(
 	output_items: &[OutputItem],
-    cfg: &CandidateGenerationConfig,
 	nerpa_root: &Path,
 	output_dir: &Path,
 ) -> anyhow::Result<()> {
+    if let Some((first_item, remaining_items)) = output_items.split_first() {
+        let expected_variant = std::mem::discriminant(first_item);
+        assert!(
+            remaining_items
+                .iter()
+                .all(|item| std::mem::discriminant(item) == expected_variant),
+            "Mixing TemplateBased and TemplateFree output items \
+             is currently not supported. All output items must be of the same type."
+        );
+    }
+    
 
     let mut items_for_drawing: Vec<ItemForDrawing> = Vec::new();
     for output_item in output_items {
-	    for new_variant in &output_item.new_variants {
-            match cfg {
-                CandidateGenerationConfig::TemplateBased(_) => {
-                    let original_record = &output_item.original_record;
+        match output_item {
+            OutputItem::TemplateBased(item) => {
+                for new_variant in &item.new_variants {
+                    let original_record = &item.original_record;
                     items_for_drawing.push(ItemForDrawing::TemplateBased(
                         ItemForDrawnigTemplateBased {
-                            bgc_id: output_item.bgc_variant_id.bgc_id.clone(),
+                            bgc_id: item.bgc_variant_id.bgc_id.clone(),
                             original: (*original_record).clone(),
-                            original_score: output_item.original_score,
+                            original_score: item.original_score,
                             new_variant: (*new_variant).clone(),
                         }));
-                },
-                CandidateGenerationConfig::TemplateFree(_) => {
+                }
+            },
+
+            OutputItem::TemplateFree(item) => {
+                for new_variant in &item.new_variants {
                     items_for_drawing.push(ItemForDrawing::TemplateFree(
                         ItemForDrawnigTemplateFree {
-                            bgc_id: output_item.bgc_variant_id.bgc_id.clone(),
+                            bgc_id: item.bgc_variant_id.bgc_id.clone(),
                             new_variant: (*new_variant).clone(),
                         }));
-                },
-            }
+                }
+            },
         }
     }
-
+                
     log::info!(
         "Created {} items for drawing...",
         items_for_drawing.len()
@@ -87,13 +100,17 @@ pub fn draw_output_variants(
         .join("for_rust_core")
 	    .join("draw_nerpa_ms_variants.py");
 
-    let mut cmd = std::process::Command::new("python"); // keep this first
-    cmd.arg(&drawing_script)
-	    .arg("--input_json").arg(&json_output_path)
-	    .arg("--output_dir").arg(output_dir_abs);
+    let mut cmd = std::process::Command::new("conda");
+    let nerpa_root_abs = cwd.join(nerpa_root);
+    let conda_env = nerpa_root_abs.join("envs").join("nerpa");
 
-    cmd.current_dir(nerpa_root);
-    cmd.env("PYTHONPATH", nerpa_root);
+    cmd.args(["run", "--no-capture-output", "--prefix"]).arg(&conda_env);
+    cmd.args(["--", "python"]).arg(cwd.join(&drawing_script));
+    cmd.arg("--input_json").arg(&json_output_path);
+    cmd.arg("--output_dir").arg(&output_dir_abs);
+
+    cmd.current_dir(&nerpa_root_abs);
+    cmd.env("PYTHONPATH", &nerpa_root_abs);
 
     let output = cmd.output()
 	    .with_context(|| format!("Failed to execute drawing script at {}",

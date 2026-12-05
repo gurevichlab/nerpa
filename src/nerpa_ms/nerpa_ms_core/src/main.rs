@@ -121,7 +121,6 @@ fn run(
 
 	    log::info!("Drawing new variants...");
 	    draw_output_variants(&output_items,
-			                 cfg,
 			                 &cli.nerpa_root,
 			                 &new_variants_figures_dir)?;
     }

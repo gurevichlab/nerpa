@@ -24,6 +24,13 @@ from src.config import load_monomer_names_helper, load_config
 import subprocess
 import yaml
 
+def nonnegative_int(value: str) -> int:
+    number = int(value)
+    if number < 0:
+        raise argparse.ArgumentTypeError("expected a non-negative integer")
+    return number
+
+
 def parse_args() -> argparse.Namespace:
     # Detect if nerpa_results are provided before constructing the complete argument parser.
     prelim_parser = argparse.ArgumentParser(add_help=False)
@@ -58,37 +65,43 @@ def parse_args() -> argparse.Namespace:
         help="Path to the spectra file in MGF format"
     )
     nerpa_ms_parser.add_argument(
-        '--max-edits',
-        type=int,
-        default=2,
-        help="Maximum number of edits allowed in generating candidate NRP variants (default: 2)"
-    )
-    nerpa_ms_parser.add_argument(
-        '--num-variants-per-num-edits',
-        type=int,
-        default=100,
-        help="Maximum number of candidate NRP variants to generate per number of edits (default: 100)"
-    )
-    nerpa_ms_parser.add_argument(
-        '--max-nerpa-matches-for-candidate-generation',
-        type=int,
-        default=10,
-        help="Maximum number of Nerpa matches to consider for candidate generation (default: 10)"
-    )
-    nerpa_ms_parser.add_argument(
-        '--nerpa-results',
+        "--nerpa-results",
         type=Path,
-        help="Path to the directory with Nerpa results"
+        help="Path to existing Nerpa results. If omitted, run Nerpa first.",
     )
-    nerpa_ms_parser.add_argument(
-        '--nerpa-match-ids-for-candidate-generation',
-        type=str,
-        help=(
-            'The 0-based match IDs used for candidate generation in the format of a list of indices and ranges (e.g. "0, 2-4, 5"). '
-            'Overrides --max-nerpa-matches-for-candidate-generation. '
-            'Requires --nerpa-results'
-        )
+    candidate_group = nerpa_ms_parser.add_argument_group("Candidate generation")
+    candidate_group.add_argument(
+        "--nerpa-match-ids", "--nerpa-match-ids-for-candidate-generation",
+        required=True,
+        help='Zero-based indices in the raw Nerpa match output, with inclusive ranges (e.g. "0, 2-4, 5").',
     )
+    candidate_group.add_argument(
+        "--de-novo-mode", action="store_true",
+        help="Generate candidates without using the matched NRP as a template.",
+    )
+    candidate_group.add_argument(
+        "--max-edits", type=nonnegative_int,
+        help="Maximum number of edits allowed in a structure (template-based mode only).",
+    )
+    candidate_group.add_argument(
+        "--num-variants-per-num-edits", type=nonnegative_int,
+        help="Number of variants generated for each edit count (template-based mode only).",
+    )
+    candidate_group.add_argument(
+        "--num-variants-per-scaffold", type=nonnegative_int,
+        help="Number of variants generated for each scaffold (de novo mode only).",
+    )
+    debug_group = nerpa_ms_parser.add_argument_group("Candidate generation debug options")
+    debug_group.add_argument("--debug-messages", action="store_true",
+                             help="Enable debug messages in the core console and file logs.")
+    debug_group.add_argument("--write-alignments", action="store_true",
+                             help="Write each generated variant's alignment against the BGC.")
+    debug_group.add_argument("--draw-hmm-opt-paths", action="store_true",
+                             help="Draw HMMs with optimal paths. Only enable for tiny examples.")
+    debug_group.add_argument("--draw-hmm-dag-opt-paths", action="store_true",
+                             help="Draw HMMs with DAGs. Only enable for tiny examples.")
+    debug_group.add_argument("--draw-output-variants", action="store_true",
+                             help="Draw output variants. Only enable for tiny examples.")
     nerpa_ms_parser.add_argument(
         '--max-spectra-matches-per-nerpa-match',
         type=int,
@@ -110,11 +123,19 @@ def parse_args() -> argparse.Namespace:
 
     args = nerpa_ms_parser.parse_args()
 
-    if args.nerpa_results is None and args.nerpa_match_ids_for_candidate_generation is not None:
-        nerpa_ms_parser.error(
-            "--nerpa-match-ids-for-candidate-generation requires --nerpa-results"
-        )
+    if args.de_novo_mode:
+        if args.max_edits is not None or args.num_variants_per_num_edits is not None:
+            nerpa_ms_parser.error("--de-novo-mode conflicts with --max-edits and --num-variants-per-num-edits")
+        if args.num_variants_per_scaffold is None:
+            nerpa_ms_parser.error("--de-novo-mode requires --num-variants-per-scaffold")
+    else:
+        if args.num_variants_per_scaffold is not None:
+            nerpa_ms_parser.error("--num-variants-per-scaffold requires --de-novo-mode")
+        if args.max_edits is None or args.num_variants_per_num_edits is None:
+            nerpa_ms_parser.error("template-based mode requires --max-edits and --num-variants-per-num-edits")
 
+    if args.output_dir is None:
+        args.output_dir = load_nerpa_config(args).output_config.main_out_dir
     args.output_dir = args.output_dir.resolve()
     args.spectra = args.spectra.resolve()
 
@@ -151,10 +172,17 @@ def nerpa_ms_core(
         nerpa_results: Path,
         output_dir: Path,
         log: NerpaLogger,
-        nerpa_match_ids: str | None = None,
-        max_nerpa_matches: int = 100,
-        max_edits: int = 2,
-        num_variants_per_num_edits: int = 5
+        *,
+        nerpa_match_ids: str,
+        de_novo_mode: bool = False,
+        max_edits: int | None = None,
+        num_variants_per_num_edits: int | None = None,
+        num_variants_per_scaffold: int | None = None,
+        debug_messages: bool = False,
+        write_alignments: bool = False,
+        draw_hmm_opt_paths: bool = False,
+        draw_hmm_dag_opt_paths: bool = False,
+        draw_output_variants: bool = False,
 ) -> None:
     nerpa_ms_root = (
         nerpa_root
@@ -163,20 +191,33 @@ def nerpa_ms_core(
         / 'nerpa_ms_core'
     )
 
-    run_command(["cargo", "build"], log=log, cwd=nerpa_ms_root)
     command = [
         'cargo',  'run',
         '--bin', 'nerpa_ms_core', '--',
         '--nerpa-results', str(nerpa_results),
-        '--max-nerpa-matches', str(max_nerpa_matches),
-        '--max-edits', str(max_edits),
-        '--num-variants-per-num-edits', str(num_variants_per_num_edits),
+        "--nerpa-match-ids", nerpa_match_ids,
         '--out', str(output_dir),
         '--monomers-db-json', str(nerpa_ms_root / 'data/monomers_db.json'),
         '--nerpa-root', str(nerpa_root),
     ]
-    if nerpa_match_ids is not None:
-        command.extend(['--nerpa-match-ids', nerpa_match_ids])
+    if de_novo_mode:
+        command.append("--de-novo-mode")
+    for flag, value in (
+        ("--max-edits", max_edits),
+        ("--num-variants-per-num-edits", num_variants_per_num_edits),
+        ("--num-variants-per-scaffold", num_variants_per_scaffold),
+    ):
+        if value is not None:
+            command.extend([flag, str(value)])
+    for flag, enabled in (
+        ("--debug-messages", debug_messages),
+        ("--write-alignments", write_alignments),
+        ("--draw-hmm-opt-paths", draw_hmm_opt_paths),
+        ("--draw-hmm-dag-opt-paths", draw_hmm_dag_opt_paths),
+        ("--draw-output-variants", draw_output_variants),
+    ):
+        if enabled:
+            command.append(flag)
 
     run_command(command, log=log, cwd=nerpa_ms_root)
 
@@ -368,10 +409,16 @@ def main() -> int:
             nerpa_results=args.output_dir,
             output_dir=nerpa_ms_core_out,
             log=log,
+            nerpa_match_ids=args.nerpa_match_ids,
+            de_novo_mode=args.de_novo_mode,
             max_edits=args.max_edits,
             num_variants_per_num_edits=args.num_variants_per_num_edits,
-            max_nerpa_matches=args.max_nerpa_matches_for_candidate_generation,
-            nerpa_match_ids=args.nerpa_match_ids_for_candidate_generation,
+            num_variants_per_scaffold=args.num_variants_per_scaffold,
+            debug_messages=args.debug_messages,
+            write_alignments=args.write_alignments,
+            draw_hmm_opt_paths=args.draw_hmm_opt_paths,
+            draw_hmm_dag_opt_paths=args.draw_hmm_dag_opt_paths,
+            draw_output_variants=args.draw_output_variants,
         )
 
         nerpa_ms_varquest_out = args.output_dir / "nerpa_ms_varquest_results"

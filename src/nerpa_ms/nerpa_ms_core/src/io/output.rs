@@ -3,8 +3,9 @@ use serde::{Serialize, Deserialize};
 use crate::{algo::gen_new_variants::Altered_rBAN_Record, data_types::{common_types::LogOdds, hmm::BGC_Variant_ID, parsed_rban_record::Parsed_rBAN_Record}};
 use crate::data_types::json_helpers::serialize_new_variants_as_id_map;
 
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct OutputItem {
+pub struct OutputItemTemplateBased {
     pub bgc_variant_id: BGC_Variant_ID,
     pub compound_id: String,
     pub original_score: LogOdds,
@@ -14,13 +15,45 @@ pub struct OutputItem {
     pub new_variants: Vec<Altered_rBAN_Record>,
 }
 
-impl OutputItem {
+impl OutputItemTemplateBased {
     pub fn id(&self) -> String {
         format!(
             "BGC_ID-{}___NRP_ID-{}",
             self.bgc_variant_id,
             self.compound_id
         )
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OutputItemTemplateFree {
+    pub bgc_variant_id: BGC_Variant_ID,
+
+    #[serde(serialize_with = "serialize_new_variants_as_id_map")]
+    pub new_variants: Vec<Altered_rBAN_Record>,
+}
+
+impl OutputItemTemplateFree {
+    pub fn id(&self) -> String {
+        format!(
+            "BGC_ID-{}",
+            self.bgc_variant_id,
+        )
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum OutputItem {
+    TemplateBased(OutputItemTemplateBased),
+    TemplateFree(OutputItemTemplateFree),
+}
+
+impl OutputItem {
+    pub fn id(&self) -> String {
+        match self {
+            OutputItem::TemplateBased(item) => item.id(),
+            OutputItem::TemplateFree(item) => item.id(),
+        }
     }
 }
 
