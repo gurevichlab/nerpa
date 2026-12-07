@@ -583,7 +583,11 @@ Next to the spectrum, the report displays the generated NRP variant as either:
 - a molecular structure.
 
 The user can switch between these representations.  Kakapo modifications are
-marked on the variant, including their associated mass differences.
+marked on the variant, including their associated mass differences. Kakapo
+monomer indices and fragment-mask positions are zero-based positions in the
+numerically sorted list of candidate monomer IDs, not graph node IDs. The
+report uses that list to map both mass shifts and fragment bits back to the
+candidate graph, without assuming that its IDs start at 1 or have no gaps.
 
 The spectrum and variant representations are linked bidirectionally:
 

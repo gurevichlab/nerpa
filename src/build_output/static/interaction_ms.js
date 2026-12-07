@@ -107,8 +107,7 @@ function colorMatchedPeaks(spectrumID, variantID){
     const svgSpectrum = document.getElementById('spectrumSvg');
     svgSpectrum.innerHTML = "";
 
-    const variantObject = getVariantObject(variantID);
-    const mod_map = variantObject.old_to_new_mon_map;
+    const nodeIDs = getKakapoNodeIDs(variantID);
     const match = getSpectrumVariantMatch(spectrumID, variantID);
 
     const specWidth = spectrum.memory.width;
@@ -126,7 +125,7 @@ function colorMatchedPeaks(spectrumID, variantID){
         const coordx = spectrum.getTransformedX(peak.x, spectrumCanvas.styles, specWidth,specOffsetLeft);
         const coordy = spectrum.getTransformedY(peak.y,  spectrumCanvas.styles, specHeight, specOffsetBottom, specOffsetTop);
       
-        const nid = translateMask(matchedPeak.theoretical_fragment_mask, mod_map);
+        const nid = translateMask(matchedPeak.theoretical_fragment_mask, nodeIDs);
 
         const mz = peak.x;
         const intensity = spectra[spectrumID].peaks[matchedPeak.experimental_peak_idx].intensity; //peak.y is abs abundance not intensity
@@ -179,22 +178,13 @@ function updatePeaks(){
         peakLine.setAttribute('y2', coordy);
     }
 }
-function translateMask(mask, mod_map){
-    const deletedIDs = mod_map.filter(t => t[0] != null && t[1] === null).map(t => t[0]);
-    const results = [];
-    let id = 1;
-    for(const char of mask.split('')){
-        if(deletedIDs.includes(id)){
-            id++;
-        }
-        const digit = parseInt(char);
-        if(digit === 1){
-            results.push(id);
-        }
-        id++;
-    }
+function getKakapoNodeIDs(variantID) {
+    // Kakapo assigns zero-based indices in numeric order of candidate monomer IDs.
+    return monomer_graph_variants[variantID].nodes.map(node => node.id).sort((a, b) => Number(a) - Number(b));
+}
 
-    return results;
+function translateMask(mask, nodeIDs) {
+    return nodeIDs.filter((_, index) => mask[index] === "1");
 }
 function getSpectrumVariantMatch(spectrumID, variantID){
     return spectra_matching_results.find(
@@ -374,9 +364,7 @@ function drawVariantGraph(nrpID, variantID, spectrumID){
 
 function displayVarquestMod(spectrumID, variantID){
     const match = getSpectrumVariantMatch(spectrumID, variantID);
-    const variantObj = getVariantObject(variantID);
-    const mod_map = variantObj.old_to_new_mon_map;
-    const vidToNid = varquestIdToNid(variantObj.linearization.length, mod_map); //varquest (now kakapo) reindexes indeces of monomer graph 
+    const nodeIDs = getKakapoNodeIDs(variantID);
 
     let modSum = 0;
     let subText = '';
@@ -387,7 +375,7 @@ function displayVarquestMod(spectrumID, variantID){
         const mass_diff = mod.mass_difference;
         modSum += (initMass + mass_diff);
 
-        const modified_node = variantNetwork.nodes.get(vidToNid[mod.monomer_idx].toString());
+        const modified_node = variantNetwork.nodes.get(nodeIDs[mod.monomer_idx]);
 
         let mass_diff_string;
         if (mass_diff < 0){
@@ -432,22 +420,6 @@ function darkenColor(hex, percent = 10) {
   b = Math.max(0, b);
 
   return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase()}`;
-}
-
-function varquestIdToNid(length, mod_map){
-    // varquestID -> nid
-    const result = {};
-    let nidCounter = 1;
-    const deletedIDs = mod_map.filter(t => t[0] != null && t[1] === null).map(t => t[0]);
-   
-    for (let id = 0; id < length; id++) {
-        if(deletedIDs.includes(nidCounter)){
-            nidCounter ++;
-        }
-        result[id] = nidCounter;
-        nidCounter ++;
-    }
-    return result;
 }
 
 function selectMS(nid){

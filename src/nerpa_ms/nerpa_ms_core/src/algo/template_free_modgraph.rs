@@ -15,8 +15,7 @@ pub enum GraphType {
 	Linear,
 	Cyclic,
 
-    // monomers are indexed starting from the leaf
-    // the parameter is the index of the 3-degree vertex
+    // One-based position of the degree-3 vertex, counting from the leaf.
 	Rho(usize),
 }
 
@@ -43,12 +42,13 @@ fn get_any_db_entry<'a>(
 }
 
 fn fix_entries(entries: &[&MonomersDB_Entry]) -> Vec<MonomersDB_Entry> {
-    // assign monomer_idx to each entry corresponding to its index in the entries slice, and shift the atom ids so that they are unique across entries
+    // assign monomer_idx to each entry corresponding to its 1-based index in the entries slice
+	// and shift the atom ids so that they are unique across entries
     let mut fixed_entries: Vec<MonomersDB_Entry> = Vec::new();
-    for (i, entry) in entries.iter().enumerate() {
+    for (i, entry) in (1u32..).zip(entries) {
 	    let mut fixed_entry = (*entry).clone();
-	    fixed_entry.set_monomer_idx(MonomerIdx(i as u32));
-	    let max_id = if i == 0 {
+	    fixed_entry.set_monomer_idx(MonomerIdx(i));
+	    let max_id = if i == 1 {
 	        AtomId(0)
 	    } else {
 	        fixed_entries
@@ -71,38 +71,33 @@ impl MonomerGraph {
 	    metadata: NRP_Metadata,
     ) -> MonomerGraph {
 	    // connects entries via C->N chain
-	    debug_assert!(
-	        entries.iter()
-		        .enumerate()
-		        .all(|(i, entry)| entry.get_monomer_idx() == MonomerIdx(i as u32)),
-	        "All entries should have monomer_idx corresponding to their index in the entries slice"
-	    );
-
-	let monomers: HashMap<MonomerIdx, Monomer> = {
-	    entries
-		    .iter()
-		    .enumerate()
-		    .map(|(i, entry)| (MonomerIdx(i as u32), entry.monomer.clone()))
-		    .collect()
-	};
+	    let monomers: HashMap<MonomerIdx, Monomer> = {
+	        entries
+		        .iter()
+		        .map(|entry| (entry.get_monomer_idx(), entry.monomer.clone()))
+		        .collect()
+	    };
+	    assert_eq!(monomers.len(), entries.len(), "Monomer IDs must be unique");
 
 	    let monomer_bonds: Vec<Bond> = {
 	        let mut bonds: Vec<Bond> = Vec::new();
-	        for i in 0..(monomers.len() - 1) {
+	        for pair in entries.windows(2) {
+		        let left_entry = &pair[0];
+		        let right_entry = &pair[1];
 		        let bond_left = {
-		            entries[i]
-			            .bonds_by_bs
+		            left_entry.bonds_by_bs
 			            .get_by_bs_type(&*AMINO_BINDING_SITE_C)
 			            .expect("monomer is missing C binding site")
 		        };
 		        let bond_right = {
-		            entries[i + 1]
-			            .bonds_by_bs
+		            right_entry.bonds_by_bs
 			            .get_by_bs_type(&*AMINO_BINDING_SITE_N)
 			            .expect("monomer is missing N binding site")
 		        };
-		        let bond = splice_bonds((MonomerIdx(i as u32), bond_left),
-					                    (MonomerIdx((i + 1) as u32), bond_right));
+		        let bond = splice_bonds(
+		            (left_entry.get_monomer_idx(), bond_left),
+		            (right_entry.get_monomer_idx(), bond_right),
+		        );
 		        bonds.push(bond);
 	        }
 	        bonds
@@ -121,30 +116,24 @@ impl MonomerGraph {
 	    compound_id: String,
 	    metadata: NRP_Metadata,
     ) -> MonomerGraph {
-	    // connects entries via C->N chain, and also connects the last entry back to the first to form a cycle
-	    debug_assert!(
-	        entries.iter()
-		        .enumerate()
-		        .all(|(i, entry)| entry.get_monomer_idx() == MonomerIdx(i as u32)),
-	        "All entries should have monomer_idx corresponding to their index in the entries slice"
-	    );
+	    // Close the C->N chain by connecting the last entry to the first.
 	    let mut monomer_graph = MonomerGraph::build_linear(entries, compound_id, metadata);
+	    let last_entry = entries.last().expect("a cyclic graph needs at least one monomer");
+	    let first_entry = &entries[0];
 
 	    let bond_left = {
-	        entries.last().unwrap()
-		        .bonds_by_bs
+	        last_entry.bonds_by_bs
 		        .get_by_bs_type(&*AMINO_BINDING_SITE_C)
 		        .expect("monomer is missing C binding site")
 	    };
 	    let bond_right = {
-	        entries.first().unwrap()
-		        .bonds_by_bs
+	        first_entry.bonds_by_bs
 		        .get_by_bs_type(&*AMINO_BINDING_SITE_N)
 		        .expect("monomer is missing N binding site")
 	    };
 	    let cycle_bond = splice_bonds(
-	        (MonomerIdx((entries.len() - 1) as u32), bond_left),
-	        (MonomerIdx(0), bond_right)
+	        (last_entry.get_monomer_idx(), bond_left),
+	        (first_entry.get_monomer_idx(), bond_right),
 	    );
 
 	    monomer_graph.monomer_bonds.push(cycle_bond);
@@ -153,38 +142,27 @@ impl MonomerGraph {
 
     fn build_rho(
 	    entries: &[MonomersDB_Entry],
-	    rho_idx: usize,
+	    branch_entry: &MonomersDB_Entry,
 	    compound_id: String,
 	    metadata: NRP_Metadata,
     ) -> MonomerGraph {
-	    // 0 -> (C->N) -> 1 -> ... -> (C->N) -> n-1 -> (C->O) -> rho_idx
-	    debug_assert!(
-	        0 < rho_idx && rho_idx + 1 < entries.len(),
-	        "rho_idx out of bounds"
-	    );
-	    debug_assert!(
-	        entries.iter()
-		        .enumerate()
-		        .all(|(i, entry)| entry.get_monomer_idx() == MonomerIdx(i as u32)),
-	        "All entries should have monomer_idx corresponding to their index in the entries slice"
-	    );
+	    // Close the chain with a C->O bond from the last entry to the branch.
 	    let mut monomer_graph = MonomerGraph::build_linear(entries, compound_id, metadata);
+	    let last_entry = entries.last().expect("a rho graph needs a terminal monomer");
 
 	    let bond_left = {
-	        entries.last().unwrap()
-		        .bonds_by_bs
+	        last_entry.bonds_by_bs
 		        .get_by_bs_type(&*ESTER_BINDING_SITE_C)
 		        .expect("monomer is missing C binding site")
 	    };
 	    let bond_right = {
-	        entries[rho_idx]
-		        .bonds_by_bs
+	        branch_entry.bonds_by_bs
 		        .get_by_bs_type(&*ESTER_BINDING_SITE_O)
 		        .expect("monomer is missing O binding site")
 	    };
 	    let rho_bond = splice_bonds(
-	        (MonomerIdx((entries.len() - 1) as u32), bond_left),
-	        (MonomerIdx(rho_idx as u32), bond_right)
+	        (last_entry.get_monomer_idx(), bond_left),
+	        (branch_entry.get_monomer_idx(), bond_right),
 	    );
 
 	    monomer_graph.monomer_bonds.push(rho_bond);
@@ -198,48 +176,47 @@ impl MonomerGraph {
 	    compound_id: String,
 	    metadata: NRP_Metadata,
 	) -> (MonomerGraph, Vec<MonomerIdx>) {
-	    let monomer_graph = {
-	        match *graph_type {
-		        GraphType::Linear => {
-		            let mut entries_raw: Vec<&MonomersDB_Entry> = Vec::new();
-		            entries_raw.push(get_any_db_entry(&*AMINO_C_END_PROFILE, monomers_db));
-		            for _ in 1..(n-1) {
-			            entries_raw.push(get_any_db_entry(&*AMINO_MIDDLE_PROFILE, monomers_db));
-		            }
-		            entries_raw.push(get_any_db_entry(&*AMINO_N_END_PROFILE, monomers_db));
-		            let entries = fix_entries(&entries_raw);
-		            MonomerGraph::build_linear(&entries, compound_id, metadata)
-		        },
-		        GraphType::Cyclic => {
-		            let entries_raw: Vec<&MonomersDB_Entry> = (0..n)
-			            .map(|_| get_any_db_entry(&*AMINO_MIDDLE_PROFILE, monomers_db))
-			            .collect();
-		            let entries = fix_entries(&entries_raw);
-		            MonomerGraph::build_cyclic(&entries, compound_id, metadata)
-		        },
-		        GraphType::Rho(rho_idx) => {
-                    debug_assert!(
-                        0 < rho_idx && rho_idx + 1 < n,
-                        "0 < rho_idx < n-1 violated"
-                    );
-		            let mut entries_raw: Vec<&MonomersDB_Entry> = Vec::new();
-		            entries_raw.push(get_any_db_entry(&*AMINO_C_END_PROFILE, monomers_db));
-		            for _ in 1..rho_idx {
-			            entries_raw.push(get_any_db_entry(&*AMINO_MIDDLE_PROFILE, monomers_db));
-		            }
-		            entries_raw.push(get_any_db_entry(&*AMINO_CN_ESTER_O_PROFILE, monomers_db));
-		            for _ in (rho_idx+1)..(n-1) {
-			            entries_raw.push(get_any_db_entry(&*AMINO_MIDDLE_PROFILE, monomers_db));
-		            }
-		            entries_raw.push(get_any_db_entry(&*AMINO_N_ESTER_C_PROFILE, monomers_db));
-
-		            let entries = fix_entries(&entries_raw);
-		            MonomerGraph::build_rho(&entries, rho_idx, compound_id, metadata)
-		        },
-	        }
+	    let entries_raw: Vec<&MonomersDB_Entry> = match *graph_type {
+	        GraphType::Linear => {
+	            let mut entries = vec![get_any_db_entry(&*AMINO_C_END_PROFILE, monomers_db)];
+	            for _ in 2..n {
+		            entries.push(get_any_db_entry(&*AMINO_MIDDLE_PROFILE, monomers_db));
+	            }
+	            entries.push(get_any_db_entry(&*AMINO_N_END_PROFILE, monomers_db));
+	            entries
+	        },
+	        GraphType::Cyclic => (0..n)
+		        .map(|_| get_any_db_entry(&*AMINO_MIDDLE_PROFILE, monomers_db))
+		        .collect(),
+	        GraphType::Rho(rho_idx) => {
+	            assert!(
+	                (2..n).contains(&rho_idx),
+	                "rho_idx must be a one-based position strictly between the first and last monomers"
+	            );
+	            let mut entries = vec![get_any_db_entry(&*AMINO_C_END_PROFILE, monomers_db)];
+	            for position in 2..n {
+		            let profile = if position == rho_idx {
+		                &*AMINO_CN_ESTER_O_PROFILE
+		            } else {
+		                &*AMINO_MIDDLE_PROFILE
+		            };
+		            entries.push(get_any_db_entry(profile, monomers_db));
+	            }
+	            entries.push(get_any_db_entry(&*AMINO_N_ESTER_C_PROFILE, monomers_db));
+	            entries
+	        },
 	    };
 
-	    let linearization: Vec<MonomerIdx> = (0..n).map(|i| MonomerIdx(i as u32)).collect();
+	    let entries = fix_entries(&entries_raw);
+	    let linearization = entries.iter().map(MonomersDB_Entry::get_monomer_idx).collect();
+	    let monomer_graph = match *graph_type {
+	        GraphType::Linear => MonomerGraph::build_linear(&entries, compound_id, metadata),
+	        GraphType::Cyclic => MonomerGraph::build_cyclic(&entries, compound_id, metadata),
+	        GraphType::Rho(rho_idx) => {
+	            let branch_entry = &entries[rho_idx - 1];
+	            MonomerGraph::build_rho(&entries, branch_entry, compound_id, metadata)
+	        },
+	    };
 	    (monomer_graph, linearization)
     }
 }

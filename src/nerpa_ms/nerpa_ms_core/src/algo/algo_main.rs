@@ -242,7 +242,7 @@ pub fn process_input_item_template_free(
 
 	let scaffolds: Vec<(String, MonomerGraph, Vec<MonomerIdx>)> = {
 		let mut graph_types = vec![GraphType::Linear, GraphType::Cyclic];
-		for rho_idx in 1..num_bgc_modules - 2 {
+		for rho_idx in 2..num_bgc_modules.saturating_sub(1) {
 			graph_types.push(GraphType::Rho(rho_idx));
 		}
 
