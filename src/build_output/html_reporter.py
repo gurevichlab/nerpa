@@ -20,25 +20,27 @@ from src.antismash_parsing.bgc_variant_types import BGC_Variants_Info
 from src.rban_parsing.nrp_variant_types import NRP_Variants_Info
 from src.monomer_names_helper.monomer_names_helper import MonomerNamesHelper
 from src.build_output.extract_data_for_report import GeneratedNRPs_DataForReport
+from src.build_output.candidate_alignments import get_candidate_alignments
 from src.generic.combinatorics import sort_groupby
 from itertools import islice
 
 
+def format_alignment_for_html(alignment: list[dict], debug_output: bool = False) -> list[dict]:
+    cleaned_alignment = []
+    for step in alignment:
+        # Omit auxiliary HMM transitions unless --debug was requested.
+        if step["A-domain_idx"] == step["rBAN_idx"] == "---" and not debug_output:
+            continue
+        cleaned_alignment.append({
+            **step,
+            "Modifying_domains": step["Modifying_domains"].replace("EPIMERIZATION", "E").replace("METHYLATION", "MT"),
+            "NRP_chirality": step["NRP_chirality"].replace("UNKNOWN", "unk"),
+            "NRP_modifications": "MT" if step["NRP_methylated"] == "True" else "---",
+        })
+    return cleaned_alignment
+
+
 def _create_match_dicts(matches: List[Match], debug_output: bool) -> List[Dict]:
-    # TODO: make this function less hard-coded, maybe do all stuff in AlignmentStep.to_dict()? See alignment_step_type.py
-    def _postprocess_alignment_for_html(match_dict: Dict) -> Dict:
-        cleaned_alignment = []
-        for alignment_step in match_dict['alignment']:
-            # Omit auxiliary HMM transitions unless --debug was requested.
-            if alignment_step['A-domain_idx'] == alignment_step['rBAN_idx'] == '---' and not debug_output:
-                continue
-            alignment_step['Modifying_domains'] = alignment_step['Modifying_domains'].replace('EPIMERIZATION', 'E')
-            alignment_step['Modifying_domains'] = alignment_step['Modifying_domains'].replace('METHYLATION', 'MT')
-            alignment_step['NRP_chirality'] = alignment_step['NRP_chirality'].replace('UNKNOWN', 'unk')
-            alignment_step['NRP_modifications'] = 'MT' if alignment_step['NRP_methylated'] == 'True' else '---'  # possible values are 'True', 'False', '---'
-            cleaned_alignment.append(alignment_step)
-        match_dict['alignment'] = cleaned_alignment
-        return match_dict
 
     # TODO: think if we need some minimal leading_zeros always, e.g., at least 3
     # Determine the number of digits needed based on the length of matches
@@ -46,13 +48,13 @@ def _create_match_dicts(matches: List[Match], debug_output: bool) -> List[Dict]:
     leading_zeros = max(min_leading_zeros,
                         math.ceil(math.log10(len(matches))) if matches else 1)
 
-    return [
-        _postprocess_alignment_for_html({
-            **match.to_dict(),
-            'Match_ID': f'{i:0{leading_zeros}d}'
-        })
-        for i, match in enumerate(matches)
-    ]
+    match_dicts = []
+    for i, match in enumerate(matches):
+        match_dict = match.to_dict()
+        match_dict["alignment"] = format_alignment_for_html(match_dict["alignment"], debug_output)
+        match_dict["Match_ID"] = f"{i:0{leading_zeros}d}"
+        match_dicts.append(match_dict)
+    return match_dicts
 
 
 def _create_serializable_bgc_metadata(bgc_variants_info: BGC_Variants_Info):
@@ -430,7 +432,7 @@ def create_html_report(
         json_file.write(';\n') 
 
     if cfg.mode == 'nerpa-ms':
-        create_html_report_ms(cfg, monomer_names_helper)
+        create_html_report_ms(cfg, monomer_names_helper, bgc_variants_info)
     else:
         with open(cfg.report_template_path, 'r') as f:
             main_report_html_template = f.read()
@@ -490,8 +492,9 @@ def filter_kakapo_results(
 
 def create_html_report_ms(
         cfg: HTMLReportConfig,
-        monomer_names_helper: MonomerNamesHelper
-):
+        monomer_names_helper: MonomerNamesHelper,
+        bgc_variants_info: BGC_Variants_Info,
+) -> None:
     with open(cfg.report_ms_template_path, 'r') as f:
         main_report_ms_html_template = f.read()
 
@@ -523,8 +526,17 @@ def create_html_report_ms(
 
     generated_nrps_graph_data_dict = _create_graph_dicts(generated_nrps_data.generated_nrps_graph_data)
 
+    candidate_alignments = get_candidate_alignments(
+        generated_nrps_data.raw_data_filtered, bgc_variants_info,
+        monomer_names_helper, cfg.main_out_dir,
+    )
+
     # the main (root) HTML report and associated JSON
     with open(cfg.report_data_ms_js, 'w') as json_file:
+        json_file.write('var candidate_alignments = ')
+        json.dump({key: format_alignment_for_html(rows) for key, rows in candidate_alignments.items()}, json_file)
+        json_file.write(';\n')
+
         json_file.write('var template_free_report = ')
         json.dump(cfg.template_free, json_file)
         json_file.write(';\n')

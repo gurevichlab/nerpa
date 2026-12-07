@@ -493,19 +493,16 @@
         <div id="nrpViewerContainer" class="viewer" style="display: none;" deselect-trigger>
            <div style="display: flex;  gap:10px;" deselect-trigger>
 
+                <div style="flex: 1; min-width:0;">
+                    <div id="graphImage" style="background: #ffffff; width: 100%; height: 70vh; border: 1px;">
+                    </div>
+                </div>
+
                 <div id="moleculeImage" style="flex: 1; min-width:0; height: 70vh; overflow: hidden;" deselect-trigger>
-                    <canvas id="moleculeImageCanvas" 
+                    <canvas id="moleculeImageCanvas"
                         style="background: #ffffff; width: 100%; border: 1px; " deselect-trigger>
                     </canvas>
                 </div>
-
-                <div style="flex: 1; min-width:0;">
-                    <div id="graphImage" style="background: #ffffff; 
-                        width: 100%; 
-                        height: 70vh; 
-                        border: 1px;">
-                    </div>
-               </div>
             </div>
             <div style="display: flex; justify-content: space-between;" deselect-trigger>    
                     <button  class="hide-button-label" id="hideLabelBtn" onclick="hideLabels()" style="display: none;">Hide/show residue labels</button>

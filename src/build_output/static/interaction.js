@@ -16,6 +16,7 @@ const specificityDistributionViews = new Map([
 let specificityDistributionView = "table";
 let activeModuleViewerBGCID;
 let activeModuleViewerNRPID;
+let activeModuleViewerAlignment;
 
 function setSpecificityDistributionView(viewName){
     if(!specificityDistributionViews.has(viewName)){
@@ -34,6 +35,7 @@ function toggleSpecificityPredictionView(){
         drawModulesBGC(
             activeModuleViewerBGCID,
             activeModuleViewerNRPID,
+            activeModuleViewerAlignment,
         );
     }
 }
@@ -147,7 +149,7 @@ function drawSpecificityDistributionTable(
     return tableY + rows.length * rowHeight;
 }
 
-function drawModulesAlign(bgcID, nrpID){
+function drawModulesAlign(bgcID, nrpID, alignment){
     const svg = document.getElementById("moduleViewerAlign");
 
     const bgcKey = bgcID.constructor == Object ? makeBgcKey(bgcID) : bgcID;
@@ -155,31 +157,31 @@ function drawModulesAlign(bgcID, nrpID){
                             makeBgcKey(item["bgc_variant_id"]["bgc_id"]) === bgcKey &&
                             item["nrp_variant_id"]["nrp_id"] === nrpID);
     
-    const genes = prepareGenesAlign(bgcKey, match.alignment);
+    const genes = prepareGenesAlign(bgcKey, alignment ?? match.alignment);
 
     const drawData = buildDrawData(genes);
 
-    const lastGene = drawData[drawData.length - 1];
-    const viewerWidth = lastGene.position.x + lastGene.length + 15;
-    svg.setAttribute("width", viewerWidth);
+    const lastGene = drawData.at(-1);
+    svg.setAttribute("width", lastGene ? lastGene.position.x + lastGene.length + 15 : 0);
     svg.innerHTML = "";
 
     drawModuleViewer(drawData, svg);
     addClickHandler(svg);
 }
 
-function drawModulesBGC(bgcID, nrpID){
+function drawModulesBGC(bgcID, nrpID, alignment){
     const svgBGC = document.getElementById("moduleViewerBGC");
 
     activeModuleViewerBGCID = bgcID;
     activeModuleViewerNRPID = nrpID;
+    activeModuleViewerAlignment = alignment;
     
     const bgcKey = bgcID.constructor == Object ? makeBgcKey(bgcID) : bgcID;
     const match = data.find(item =>
                             makeBgcKey(item["bgc_variant_id"]["bgc_id"]) === bgcKey &&
                             item["nrp_variant_id"]["nrp_id"] === nrpID);
      
-    const genes = prepareGenesBGC(bgcKey, match.alignment);
+    const genes = prepareGenesBGC(bgcKey, alignment ?? match.alignment);
 
     const drawData = buildDrawData(
         genes,
@@ -213,7 +215,7 @@ function prepareGenesAlign(bgcKey, alignments){
 
     // The alignments are processed sequentially. Alignments belonging to
     // the same gene are collected in pendingAlignments. When a new gene
-    // occurrence starts (indicated by A-domain_idx === 0), the collected
+    // occurrence starts (a new gene or a reset in A-domain index), the collected
     // alignments are assigned to the modules of the previous gene.
     // This process is repeated until all alignments have been processed.
 
@@ -229,17 +231,9 @@ function prepareGenesAlign(bgcKey, alignments){
             continue;
         }
         
-        if(al["A-domain_idx"] === 0){ //i.e. new gene occurrence starts
+        if (al.Gene !== lastGeneID || al["A-domain_idx"] <= pendingAlignments.at(-1)["A-domain_idx"]) {
             const g = structuredClone(genesMatch.find(item => item.gene_id === lastGeneID));
-            let idx = 0;
-            for(const m of g.modules){
-                if(m.a_domain === null) {
-                    m.alignment = undefined;
-                } else {
-                    m.alignment = pendingAlignments[idx];
-                    idx ++;
-                }
-            }
+            assignAlignmentToGene(g, pendingAlignments);
             genes.push(g);
 
             // reinit pendingAlignmets and lastGeneID
@@ -252,20 +246,22 @@ function prepareGenesAlign(bgcKey, alignments){
     }
 
     // assign alignmnet to modules of last gene 
+    if (!pendingAlignments) return genes;
     const g = genesMatch.find(item => item.gene_id === lastGeneID);
-    let idx = 0;
-    for(const m of g.modules){
-        if(m.a_domain === null) {
-            m.alignment = undefined;
-        } else {
-            m.alignment = pendingAlignments[idx];
-            idx ++;
-        }
-    }
+    assignAlignmentToGene(g, pendingAlignments);
     genes.push(g);
 
     return genes;
 }
+
+function assignAlignmentToGene(gene, alignment) {
+    const byDomain = new Map(alignment.map(step => [step['A-domain_idx'], step]));
+    let domainIndex = 0;
+    for (const module of gene.modules) {
+        module.alignment = module.a_domain === null ? undefined : byDomain.get(domainIndex++);
+    }
+}
+
 function prepareGenesBGC(bgcKey, alignments){
     const genes = structuredClone(bgcModuleIndex.get(bgcKey));
 
@@ -339,7 +335,7 @@ function buildDrawData(
                     // module ids should start at 1; Nerpa starts at 0. This may (but does not have to) be changed when Nerpa is adapted.
                     id: idx + 1,
                     nid: m["a_domain"] != null ? 
-                                (r ? m.alignment.map(al => al["rBAN_idx"]) : m.alignment["rBAN_idx"]): [''],
+                                (r ? m.alignment.map(al => al["rBAN_idx"]) : (m.alignment?.rBAN_idx ?? '---')): [''],
                     domains: m.domains_sequence, 
                     residue: selectResidue(m, r),
                     specificityDistribution: m.specificity_distribution,
@@ -352,7 +348,7 @@ function buildDrawData(
                             : 0,
                     ),
                     rad: radFixed,
-                    skipped: r ? false : (m["a_domain"] != null ? !Number.isInteger(m.alignment.rBAN_idx) : false),               
+                    skipped: !r && m.a_domain !== null && !Number.isInteger(m.alignment?.rBAN_idx),
                 };
             }),              
         };
@@ -672,6 +668,7 @@ function splitId(id){
 function selectResidue(m, bgc){
     // module in BGC order can have multiple alignments but all have same 'Top_scoring_residues' 
     const alignment = Array.isArray(m.alignment) ? m.alignment[0] : m.alignment;
+    if (!alignment) return m.a_domain === null ? 'x' : 'unk';
     if(bgc){
         return (
             m["a_domain"] != null ?
@@ -748,7 +745,7 @@ function drawGraph(nrpID){
     }
 }
 
-function buildVisGraph(nodes_set, edges_set, graph_div_id, nrpID){
+function buildVisGraph(nodes_set, edges_set, graph_div_id, nrpID, alignment){
     const vis_nodes = new vis.DataSet(
                  nodes_set.map(n => ({...n}))
             );
@@ -787,10 +784,11 @@ function buildVisGraph(nodes_set, edges_set, graph_div_id, nrpID){
             }
         }
     };
-    const idsToUpdate = chiralityCheck(nrpID);
+    const idsToUpdate = alignment === undefined ? chiralityCheck(nrpID) :
+        alignment.filter(step => step.NRP_chirality === 'D').map(step => String(step.rBAN_idx));
     for(const id of idsToUpdate){
         const node = vis_nodes.get(id);
-        node.label = `D-${node.label}`;
+        if (node && !node.label.startsWith('D-')) vis_nodes.update({id, label: `D-${node.label}`});
     }
  
     const vis_network = new vis.Network(graph_div, graph_data, graph_options);
@@ -842,10 +840,13 @@ function chiralityCheck(nrpID){
 // -- molecule variables --
 let molCanvas;
 
-function drawMolecule(data){
-    document.getElementById('moleculeImageCanvas').innerHTML = "";
-    const rect = document.getElementById('moleculeImage').getBoundingClientRect();
-    molCanvas = new ChemDoodle.ViewerCanvas('moleculeImageCanvas', Math.round(rect.width), Math.round(rect.height));
+function drawMolecule(data, canvasID = 'moleculeImageCanvas'){
+    const canvas = document.getElementById(canvasID);
+    canvas.innerHTML = "";
+    canvas.style.transform = '';
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const viewer = new ChemDoodle.ViewerCanvas(canvasID, Math.round(rect.width), Math.round(rect.height));
+    if (canvasID === 'moleculeImageCanvas') molCanvas = viewer;
     
     const mol = new ChemDoodle.io.JSONInterpreter().molFrom(data);
     mol.selected = false; // required for 'hideLabels' function, to keep selection status when repainted
@@ -863,24 +864,21 @@ function drawMolecule(data){
         }    
     }
   
-    molCanvas.styles.bonds_width_2D = .9;
-    molCanvas.styles.bonds_saturationWidthAbs_2D = 2.6;
-    molCanvas.styles.bonds_hashSpacing_2D = 2.5;
-    molCanvas.styles.atoms_font_size_2D = 10;
-    molCanvas.styles.atoms_font_families_2D = ['Helvetica', 'Arial', 'sans-serif'];
-    molCanvas.styles.backgroundColor = 'transparent';
+    viewer.styles.bonds_width_2D = .9;
+    viewer.styles.bonds_saturationWidthAbs_2D = 2.6;
+    viewer.styles.bonds_hashSpacing_2D = 2.5;
+    viewer.styles.atoms_font_size_2D = 10;
+    viewer.styles.atoms_font_families_2D = ['Helvetica', 'Arial', 'sans-serif'];
+    viewer.styles.backgroundColor = 'transparent';
 
-    // Calculates average bond length at which molecule is at its largest possible size without exceeding boundaries of the canvas
-    const bondLen = getMaxBondLen(mol, molCanvas.width, molCanvas.height);
+    const bondLen = getMaxBondLen(mol, viewer.width, viewer.height);
     mol.scaleToAverageBondLength(bondLen);
+    viewer.loadMolecule(mol);
+    paintMolecule(mol, viewer);
 
-    molCanvas.loadMolecule(mol);
-    paintMolecule(mol);
-
-    enableZoomMol(document.getElementById('moleculeImageCanvas'),mol); 
-    window.addEventListener("resize", (event) => {
-        resizeMol();
-    });  
+    enableZoomMol(canvas, mol);
+    if (viewer === molCanvas) window.addEventListener('resize', resizeMol);
+    return viewer;
 }
 
 function resizeMol(){
@@ -923,8 +921,8 @@ function getMaxBondLen(mol, width, height){
     return target;
 }
 
-function paintMolecule(mol){
-        const colorCanvas = document.getElementById('moleculeImageCanvas');
+function paintMolecule(mol, viewer = molCanvas){
+        const colorCanvas = document.getElementById(viewer.id);
         const ctx = colorCanvas.getContext("2d");
         ctx.globalCompositeOperation='destination-over'; 
         for(const bond of mol.bonds){
@@ -936,16 +934,16 @@ function paintMolecule(mol){
             bond.a1.backgroundColor = mol.highlightAtomColors[bond.a1.tmpid];
             bond.a2.backgroundColor = mol.highlightAtomColors[bond.a2.tmpid];
             bond.backgroundColor = mol.highlightAtomColors[bond.a1.tmpid];
-            colorAtom(bond.a1);
-            colorAtom(bond.a2);
-            colorBond(bond);
+            colorAtom(bond.a1, 0, viewer);
+            colorAtom(bond.a2, 0, viewer);
+            colorBond(bond, 0, viewer);
         }
         ctx.fillStyle = "white"; 
         ctx.fillRect(0, 0, colorCanvas.width, colorCanvas.height);
 }   
 
-function colorAtom(atom, saturation = 0){ 
-    const ctx = document.getElementById('moleculeImageCanvas').getContext("2d"); 
+function colorAtom(atom, saturation = 0, viewer = molCanvas){
+    const ctx = document.getElementById(viewer.id).getContext("2d");
     ctx.globalCompositeOperation='destination-over';  
     let label = atom.label;
     if (!(atom.altLabel ===  undefined)) {
@@ -956,7 +954,7 @@ function colorAtom(atom, saturation = 0){
     const x = atom.x;
     const y = atom.y;
     
-    const h = molCanvas.styles.atoms_font_size_2D;
+    const h = viewer.styles.atoms_font_size_2D;
     ctx.font = `${h}px Arial`;
     const l = ctx.measureText(label).width;
     
@@ -969,8 +967,8 @@ function colorAtom(atom, saturation = 0){
     ctx.stroke();
 }
 
-function colorBond(bond, saturation = 0){  
-    const ctx = document.getElementById('moleculeImageCanvas').getContext("2d");
+function colorBond(bond, saturation = 0, viewer = molCanvas){
+    const ctx = document.getElementById(viewer.id).getContext("2d");
     ctx.globalCompositeOperation='destination-over'; 
     const sX = bond.a1.x;
     const sY = bond.a1.y;
@@ -978,7 +976,7 @@ function colorBond(bond, saturation = 0){
     const eY = bond.a2.y;
     const color =  bond.backgroundColor;
     ctx.strokeStyle = `rgb(${color[0] * 255 + saturation}, ${color[1] * 255 + saturation}, ${color[2] * 255 + saturation})`; 
-    ctx.lineWidth = molCanvas.styles.bonds_width_2D * 8;  // background color line should be thicker than bond line
+    ctx.lineWidth = viewer.styles.bonds_width_2D * 8;  // background color line should be thicker than bond line
     ctx.lineCap = "round";
     ctx.beginPath();
     ctx.moveTo(sX, sY);
@@ -1001,16 +999,14 @@ function hideLabels(){
     }
 }
 
-function selectMol(nid){
-    const mol = molCanvas.getMolecule();
+function selectMol(nid, viewer = molCanvas, labels = nodeIdLabel){
+    const mol = viewer.getMolecule();
     mol.selected = nid;
     
     // find atoms of selected monomer node in molecule 
-    const nodeLabels = [];
-    nid.forEach(n => nodeLabels.push(nodeIdLabel.get(n)));
     const selected_atoms = new Set();
-    for(const label of nodeLabels){
-        mol.monomers[label].forEach(a => selected_atoms.add(a));
+    for (const id of nid) {
+        for (const atom of mol.monomers[labels.get(String(id))] ?? []) selected_atoms.add(atom);
     }
     
     // paint molecule in pale color and selected residue in standard color
@@ -1054,31 +1050,32 @@ function selectMol(nid){
         }
     }
 
-    molCanvas.repaint(mol);
+    viewer.repaint(mol);
     // selected bonds must be painted first to be in the first layer when a molecule is very dense and atoms/bonds overlap
     for(const bond of selected_bonds){
-        colorAtom(bond.a1);
-        colorAtom(bond.a2);
-        colorBond(bond);
+        colorAtom(bond.a1, 0, viewer);
+        colorAtom(bond.a2, 0, viewer);
+        colorBond(bond, 0, viewer);
     }
 
     for(const bond of mol.bonds){
         if(!selected_atoms.has(Number(bond.a1.tmpid)) && !selected_atoms.has(Number(bond.a2.tmpid))){
             if(!mol.highlightBonds.includes(bond.tmpid)) continue;
-            colorAtom(bond.a1, 60);
-            colorAtom(bond.a2, 60);
-            colorBond(bond, 60);
+            colorAtom(bond.a1, 60, viewer);
+            colorAtom(bond.a2, 60, viewer);
+            colorBond(bond, 60, viewer);
         }
     }
     // set background color back to white
-    const colorCanvas = document.getElementById('moleculeImageCanvas');
+    const colorCanvas = document.getElementById(viewer.id);
     const ctx = colorCanvas.getContext("2d");
     ctx.fillStyle = "white"; 
     ctx.fillRect(0, 0, colorCanvas.width, colorCanvas.height);
 }
 
-function deselectMol(){
-    const mol = molCanvas.getMolecule();
+function deselectMol(viewer = molCanvas){
+    if (!viewer) return;
+    const mol = viewer.getMolecule();
     mol.selected = false;
     let st = new ChemDoodle.structures.Styles();
     st.atoms_color = 'black';
@@ -1093,8 +1090,8 @@ function deselectMol(){
         bond.a2.styles = st;
         bond.styles = st;
     }
-    molCanvas.repaint(mol);
-    paintMolecule(mol);
+    viewer.repaint(mol);
+    paintMolecule(mol, viewer);
 }
 function enableZoomMol(el,mol){
     // zoom functionality
@@ -1144,7 +1141,7 @@ function enableZoomMol(el,mol){
 // -- deselect handling --
 function deselect(){
     const hasMSVariant = document.title === 'Nerpa MS Report' && typeof variantNetwork !== 'undefined';
-    if(network === undefined && !hasMSVariant) return;
+    if (network === undefined && !hasMSVariant && document.title !== 'Nerpa MS Report') return;
 
     // deselect module viewer
     const svgAlign = document.getElementById("moduleViewerAlign");
@@ -1171,13 +1168,14 @@ function deselect(){
     // deselect molecule
     deselectMol();
 
-    if (hasMSVariant) {
-        deselectMS();
+    if (document.title === 'Nerpa MS Report') {
+        resetCandidateSelection();
+        if (hasMSVariant) deselectMS();
     }
 }
 // -- select handling --
 function select(nid){
-    if(network === undefined && document.title !== 'Nerpa MS Report') return;
+    if (document.title === 'Nerpa MS Report' ? candidateView !== 'nrp' : network === undefined) return;
 
     const svgAlign = document.getElementById("moduleViewerAlign");
     const svgBGC = document.getElementById("moduleViewerBGC");
@@ -1228,6 +1226,10 @@ function select(nid){
         }
     });
 
+    if (document.title === 'Nerpa MS Report') {
+        selectCandidateMonomers(nidString);
+        return;
+    }
     if (network === undefined) return;
 
     if(hasInvalidIdx) {

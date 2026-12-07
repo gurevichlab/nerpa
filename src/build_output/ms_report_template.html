@@ -525,9 +525,22 @@
     <!-- modification viewer-->
     <div id="modificationViewer">
         <div id="modificationViewerControls" deselect-trigger>
-            <button class="hide-button" id="hideModificationViewerBtn" onclick="toggleModificationViewer(true, '', '', true)" style="display: none;">Hide modification annotation</button>
-            <button class="hide-button" id="showModificationViewerBtn" style="display: none;">Show modification annotation</button>
+            <button class="hide-button" id="hideModificationViewerBtn" onclick="toggleModificationViewer(true, '', '', true)" style="display: none;">Hide candidate viewer</button>
+            <button class="hide-button" id="showModificationViewerBtn" style="display: none;">Show candidate viewer</button>
+            <button type="button" class="hide-button" id="switchCandidateView" hidden>Switch to Diff view</button>
             <p id="modificationViewerLabel" style="display: block;"></p>
+        </div>
+        <div id="candidateNRPContainer" class="viewer" style="display: none; gap: 10px; margin-bottom: 20px;">
+            <div style="flex: 1; min-width: 0;">
+                <p class="orderLabel">Candidate monomer graph</p>
+                <div id="candidateGraph" style="height: 40vh; background: white;"></div>
+            </div>
+            <div style="flex: 1; min-width: 0;">
+                <p class="orderLabel">Candidate molecule</p>
+                <div style="height: 40vh; overflow: hidden; background: white;">
+                    <canvas id="candidateMoleculeCanvas" style="width: 100%; height: 100%;" deselect-trigger></canvas>
+                </div>
+            </div>
         </div>
         <div id="graphModContainer" class="viewer" style="display: none; margin-bottom: 20px;" deselect-trigger>
            <div style="display: flex;  gap:10px;" deselect-trigger>
@@ -1351,23 +1364,6 @@
 
             fillGeneralMatchInfo(item, nrp_id, bgc_id);
 
-            // Match alignment info
-            const alignmentTableBody = document.querySelector('#alignmentTable tbody');
-            alignmentTableBody.innerHTML = '';
-            item.alignment.forEach(row => {
-                const tr = document.createElement('tr');
-                Object.keys(alignment_column_names_mapping).forEach(header => {
-                    const td = document.createElement('td');
-                    td.textContent = row[alignment_column_names_mapping[header]] ?? 'n/a';
-                    tr.appendChild(td);
-                });
-                tr.addEventListener('click', () => {
-                    const nid = tr.cells[6].textContent;
-                    select([nid], nrp_id);
-                });
-                alignmentTableBody.appendChild(tr);
-            });
-
             // highlight match row 
             const matchTableBody = document.querySelector('#reportTable tbody');
             deselectTable(matchTableBody);
@@ -1389,15 +1385,24 @@
             const nerpaReportlink = nerpaReport.querySelector("a");
             nerpaReportlink.href = `report.html#${matchID}`;
      
-            toggleAlignmentTable(true);
-            toggleGenomeViewer(true, genome_folder, `r${bgc_id.contig_idx}c${bgc_id.bgc_idx}`, true); 
-            toggleModuleViewer(false, nrp_id, bgc_id);
-            const modificationViewer = document.getElementById('modificationViewer');
-            modificationViewer.hidden = itemExpand.templateFree;
-            if (!itemExpand.templateFree) {
-                toggleModificationViewer(false, nrp_id, variant_id);
-            }
+            toggleAlignmentTable(false);
+            toggleGenomeViewer(true, genome_folder, `r${bgc_id.contig_idx}c${bgc_id.bgc_idx}`, true);
             toggleVariantSpectrumViewer(false, nrp_id, spectrum_id, variant_id);
+            activeOriginalAlignment = item.alignment;
+            activeCandidateAlignment = candidate_alignments[variant_id];
+            const viewButton = document.getElementById('switchCandidateView');
+            viewButton.disabled = itemExpand.templateFree;
+            function showCandidateView(view) {
+                deselect();
+                candidateView = view;
+                const alignment = view === 'nrp' ? activeCandidateAlignment : activeOriginalAlignment;
+                renderAlignmentTable(alignment, view === 'nrp');
+                toggleModuleViewer(false, nrp_id, bgc_id);
+                toggleModificationViewer(false, nrp_id, variant_id);
+                viewButton.textContent = view === 'nrp' ? 'Switch to Diff view' : 'Switch to NRP view';
+            }
+            viewButton.onclick = () => showCandidateView(candidateView === 'nrp' ? 'diff' : 'nrp');
+            showCandidateView('nrp');
         }
     }
 
@@ -1584,8 +1589,9 @@
             // the drawing functions could fail, as they strictly rely on the data structure.
             // This ensures that the other components are still loaded successfully and applies to all toggle functions.
             try{
-                drawModulesBGC(bgcID, nrpID);
-                drawModulesAlign(bgcID, nrpID);
+                const alignment = candidateView === 'nrp' ? activeCandidateAlignment : activeOriginalAlignment;
+                drawModulesBGC(bgcID, nrpID, alignment);
+                drawModulesAlign(bgcID, nrpID, alignment);
             } catch(error) {
                 console.error('Failed to draw Module viewer', error)
                 toggleModuleViewer(true);
@@ -1628,6 +1634,11 @@
 
     function toggleModificationViewer(hide, nrpID, variantID, userHide = false){
         const frame = document.getElementById('graphModContainer');
+        const nrpFrame = document.getElementById('candidateNRPContainer');
+        const viewButton = document.getElementById('switchCandidateView');
+        clearCandidateDrawings();
+        nrpFrame.style.display = !hide && candidateView === 'nrp' ? 'flex' : 'none';
+        viewButton.hidden = hide || viewButton.disabled;
         const hideBtn = document.getElementById('hideModificationViewerBtn');
         const showBtn = document.getElementById('showModificationViewerBtn');
         const label = document.getElementById('modificationViewerLabel');
@@ -1638,7 +1649,7 @@
             hideBtn.style.display = 'none';
             showBtn.style.display = userHide ? 'block' : 'none';
         } else {
-            frame.style.display = 'block';
+            frame.style.display = candidateView === 'diff' ? 'block' : 'none';
             label.style.display = 'none';
             hideBtn.style.display = 'block';
 
@@ -1646,13 +1657,29 @@
             showBtn.onclick = () => toggleModificationViewer(false, nrpID, variantID);
 
             try{
-                drawOrigGraph(nrpID, variantID);
-                drawModGraph(nrpID, variantID);
+                if (candidateView === 'diff') drawCandidateDiff(nrpID, variantID);
+                else drawCandidateNRP(variantID);
             }catch(error){
                 console.error('Failed to draw Modification viewer', error)
                 toggleModificationViewer(true);
             }
         }
+    }
+
+    function renderAlignmentTable(alignment, linked) {
+        const body = document.querySelector('#alignmentTable tbody');
+        body.replaceChildren();
+        const table = document.getElementById('alignmentTable');
+        let caption = table.caption ?? table.createCaption();
+        caption.textContent = linked ? 'Candidate BGC–NRP alignment' : 'Original BGC–NRP alignment (reference only)';
+        for (const step of alignment) {
+            const row = body.insertRow();
+            for (const field of Object.values(alignment_column_names_mapping)) {
+                row.insertCell().textContent = step[field] ?? 'n/a';
+            }
+            if (linked) row.addEventListener('click', () => select([String(step.rBAN_idx)]));
+        }
+        toggleAlignmentColumnVisibility();
     }
 
     function toggleAlignmentTable(hide){
