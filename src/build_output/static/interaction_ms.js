@@ -51,13 +51,12 @@ function drawSpectrum(spectrumID, variantID){
     infoDiv.innerHTML = infoText;
 
     initPeakTable(svgSpectrum);
-    window.addEventListener("resize", (event) => {
-        resizeSpectrum();
-    }); 
+    window.addEventListener('resize', resizeSpectrum);
 }
 function resizeSpectrum(){
     if(spectrumCanvas === undefined) return;
-    const rect = document.getElementById('spectrum').getBoundingClientRect()
+    const rect = document.getElementById('spectrum').getBoundingClientRect();
+    if (!rect.width || !rect.height) return; // The spectrum panel may be hidden.
     const canvasWidth = Math.round(rect.width * 0.9);
     const canvasHeight = Math.round(rect.height * 0.5);
     spectrumCanvas.resize(canvasWidth,canvasHeight);
@@ -197,7 +196,6 @@ function getMatchObject(matchedPeaks, mz){
     return matchedPeaks.find(p => p.experimental_mz === mz);   
 }
 // -- Nerpa MS modification graph --
-let candidateView;
 let activeOriginalAlignment;
 let activeCandidateAlignment;
 let candidateNetwork;

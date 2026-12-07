@@ -538,7 +538,7 @@ For each BGC =Nerpa= computes [[*BGC prediction quality][BGC prediction quality]
 - =Product= -- low =p-value=
 - =Product variant= -- medium =p-value=
 - =Unrelated= -- high =p-value=
-- =Poor quality BGC prediction= -- low prediction quality. Overrides =p-value=-based classification.
+- =Low-confidence BGC prediction= -- low prediction quality. Overrides =p-value=-based classification.
   
 In the report this classification is shown in a separate column, and one can filter based on it.
 

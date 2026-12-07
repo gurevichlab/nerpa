@@ -1,3 +1,52 @@
+// Keep the last visible view so the eye can reopen the panel without cycling it.
+const lastPanelViews = new WeakMap();
+
+function setPanelView(panel, current, views = []) {
+    const eye = document.getElementById(`${panel}Eye`);
+    const heading = eye.parentElement;
+    let indexButton = heading.querySelector('.panel-view-index');
+    heading.hidden = views.length === 0;
+    if (!views.length) {
+        lastPanelViews.delete(eye);
+        indexButton?.remove();
+        eye.onclick = null;
+        return;
+    }
+
+    const visibleViews = views.filter(([name]) => name !== 'Hidden');
+    const expanded = current !== 'Hidden';
+    const title = heading.firstElementChild.textContent;
+    if (expanded) lastPanelViews.set(eye, current);
+    const savedView = visibleViews.find(([name]) => name === lastPanelViews.get(eye)) ?? visibleViews[0];
+    eye.title = expanded ? `Hide ${title}` : `Show ${title}`;
+    eye.setAttribute('aria-label', eye.title);
+    eye.setAttribute('aria-expanded', String(expanded));
+    eye.onclick = expanded ? views.find(([name]) => name === 'Hidden')[1] : savedView[1];
+
+    if (!expanded || visibleViews.length < 2) {
+        indexButton?.remove();
+        return;
+    }
+
+    if (!indexButton) {
+        indexButton = document.createElement('button');
+        indexButton.type = 'button';
+        indexButton.className = 'panel-view-index';
+        indexButton.setAttribute('aria-controls', eye.getAttribute('aria-controls'));
+        eye.after(indexButton);
+    }
+    const index = visibleViews.indexOf(savedView);
+    const [next, showNext] = visibleViews[(index + 1) % visibleViews.length];
+    indexButton.textContent = `${index + 1}/${visibleViews.length}`;
+    indexButton.title = `${title}: ${current} (view ${index + 1} of ${visibleViews.length}). Next: ${next}`;
+    indexButton.setAttribute('aria-label', indexButton.title);
+    indexButton.onclick = showNext;
+}
+
+function setPanelVisibility(panel, hidden, show, hide) {
+    setPanelView(panel, hidden ? 'Hidden' : 'Shown', [['Shown', show], ['Hidden', hide]]);
+}
+
 // -- local variables --
 const svgns = "http://www.w3.org/2000/svg";
 // --- Module Viewer ---
@@ -14,30 +63,12 @@ const specificityDistributionViews = new Map([
 ]);
 
 let specificityDistributionView = "table";
-let activeModuleViewerBGCID;
-let activeModuleViewerNRPID;
-let activeModuleViewerAlignment;
 
 function setSpecificityDistributionView(viewName){
     if(!specificityDistributionViews.has(viewName)){
         throw new Error(`Unknown specificity distribution view: '${viewName}'.`);
     }
     specificityDistributionView = viewName;
-}
-
-function toggleSpecificityPredictionView(){
-    setSpecificityDistributionView(
-        specificityDistributionView === "hidden" ? "table" : "hidden"
-    );
-
-    if(activeModuleViewerBGCID !== undefined &&
-       activeModuleViewerNRPID !== undefined){
-        drawModulesBGC(
-            activeModuleViewerBGCID,
-            activeModuleViewerNRPID,
-            activeModuleViewerAlignment,
-        );
-    }
 }
 
 function getSpecificityDistributionView(viewName){
@@ -172,10 +203,6 @@ function drawModulesAlign(bgcID, nrpID, alignment){
 function drawModulesBGC(bgcID, nrpID, alignment){
     const svgBGC = document.getElementById("moduleViewerBGC");
 
-    activeModuleViewerBGCID = bgcID;
-    activeModuleViewerNRPID = nrpID;
-    activeModuleViewerAlignment = alignment;
-    
     const bgcKey = bgcID.constructor == Object ? makeBgcKey(bgcID) : bgcID;
     const match = data.find(item =>
                             makeBgcKey(item["bgc_variant_id"]["bgc_id"]) === bgcKey &&
@@ -857,7 +884,7 @@ function drawMolecule(data, canvasID = 'moleculeImageCanvas'){
     for(const atom of mol.atoms){
         // check if the atom displays the label of the monomer
         if(atom.label.includes('_')) {  
-            // ensures that monomer labels can be shown and hidden (see function 'hideLabels()')
+            // Keep the residue label for when the panel cycles back to a labeled view.
             atom.altLabel = atom.label;
             atom.residue = atom.label;
             atom.label = 'C';
@@ -888,6 +915,7 @@ function resizeMol(){
     const div = document.getElementById('moleculeImage');
     const width = Math.round(div.offsetWidth);
     const height = Math.round(div.offsetHeight);
+    if (!width || !height) return; // The molecule view may be hidden.
     const maxBondLen = getMaxBondLen(mol, width, height);
     mol.scaleToAverageBondLength(maxBondLen);
     molCanvas.resize(width,height);
@@ -984,12 +1012,11 @@ function colorBond(bond, saturation = 0, viewer = molCanvas){
     ctx.stroke();
 }  
 
-function hideLabels(){
+function setResidueLabels(visible){
     const mol = molCanvas.getMolecule();
-    // if atom has a label, set it to undefined such that it is not displayed anymore
-    // if atom has a undefined label, set it back to its orig label such that it is displayed again 
-    mol.atoms.map(a => a.altLabel ? a.altLabel = undefined : 
-                    ( a.altLabel === undefined ? a.altLabel = a.residue : a.altLabel));
+    for (const atom of mol.atoms) {
+        atom.altLabel = visible ? atom.residue : undefined;
+    }
 
     molCanvas.repaint(mol);
     if(mol.selected){
@@ -1175,7 +1202,7 @@ function deselect(){
 }
 // -- select handling --
 function select(nid){
-    if (document.title === 'Nerpa MS Report' ? candidateView !== 'nrp' : network === undefined) return;
+    if (document.title === 'Nerpa MS Report' ? !activeCandidateAlignment : network === undefined) return;
 
     const svgAlign = document.getElementById("moduleViewerAlign");
     const svgBGC = document.getElementById("moduleViewerBGC");
