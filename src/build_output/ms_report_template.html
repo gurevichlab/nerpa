@@ -147,11 +147,11 @@
             background-color: #f2f2f2;
         }
 
-        #reportTable th[data-sort-direction='asc']::after {
+        :is(#reportTable, #matchGroupTable) th[data-sort-direction='asc']::after {
             content: "\00a0▲";
         }
 
-        #reportTable th[data-sort-direction='desc']::after {
+        :is(#reportTable, #matchGroupTable) th[data-sort-direction='desc']::after {
             content: "\00a0▼";
         }
 
@@ -188,6 +188,21 @@
             background-color: #e6f7ff;
         }
 
+        #reportTable tbody tr.selected-match {
+            outline: 2px solid #6ca4ba;
+            outline-offset: -2px;
+            background: #6ca4ba;
+        }
+
+        #matchGroupTable tbody tr,
+        #reportTable tbody tr[data-expanded-match-id] {
+            cursor: pointer;
+        }
+
+        #matchGroupTable tbody tr.selected-group {
+            background-color: #d4edf7;
+        }
+
         .table-container {
             max-height: 400px;
             overflow-y: auto;
@@ -195,6 +210,45 @@
             margin: 0;
             padding: 0;
         }
+
+        #matchGroupSection .table-container,
+        .grouped-match-container {
+            scrollbar-gutter: stable;
+        }
+
+        #matchGroupTable,
+        #reportTable.grouped-matches {
+            overflow-wrap: anywhere;
+        }
+
+        :is(#matchGroupTable, #reportTable).aligned-match-columns {
+            table-layout: fixed;
+        }
+
+        .aligned-match-columns th {
+            box-sizing: border-box;
+        }
+
+        #toggleGroupMatches {
+            margin: 8px 0;
+        }
+
+        #scoreScatter {
+            display: block;
+            width: 100%;
+            max-width: 680px;
+            margin: auto;
+            font-size: 13px;
+        }
+
+        #scoreScatter line { stroke: #ddd; }
+        #scoreScatter .score-axis { fill: none; stroke: #555; }
+        .score-dot { cursor: pointer; }
+        .score-dot circle { fill: #286985; stroke: white; stroke-width: 2; }
+        .score-dot text { fill: white; pointer-events: none; }
+        .score-dot:hover circle, .score-dot:focus-visible circle { stroke: #222; }
+        .score-dot.filtered circle { fill: #693988; }
+        .score-dot.selected circle { stroke: #ad4700; stroke-width: 4; }
 
         .scrollable-table {
             width: 100%;
@@ -383,6 +437,12 @@
                 <input type="text" id="genomeFilterInput" placeholder="Enter Genome name to filter...">
             </div>
 
+            <div class="filter-section">
+                <label for="groupMatchIDs">Filter by Match ID</label>
+                <input type="text" id="groupMatchIDs" placeholder="Comma-separated Row Idx values, e.g. 12, 37, 58" aria-controls="reportTable">
+                <button type="button" id="clearGroupMatchIDs" disabled>Clear Match IDs</button>
+            </div>
+
             <!-- Main-table column chooser -->
             <div class="column-controls">
                 <a href="#" id="toggleMainColumnsButton">Select columns to display</a>
@@ -400,12 +460,33 @@
     </div>
 
 
+    <div class="filter-section">
+        <label for="matchListView">Match list view</label>
+        <select id="matchListView">
+            <option value="joined">Joined</option>
+            <option value="bgc" selected>Grouped by BGC</option>
+            <option value="nrp">Grouped by NRP</option>
+            <option value="nerpaMatch">Grouped by Nerpa match</option>
+        </select>
+    </div>
+
     <div class="explanation" deselect-trigger>
         Click a column name to sort the rows; click again to toggle the sort direction (▲/▼).
     </div>
 
-    <div class="table-container" deselect-trigger>
-        <table class="scrollable-table" id="reportTable">
+    <section id="matchGroupSection" aria-label="Top matches by group" hidden>
+        <div class="explanation" id="matchGroupHelp"></div>
+        <div class="table-container">
+            <table class="scrollable-table" id="matchGroupTable" aria-label="Top matches by group">
+                <thead></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </section>
+
+    <button type="button" id="toggleGroupMatches" aria-controls="reportTable" aria-expanded="false" hidden>Hide group matches</button>
+    <div class="table-container" deselect-trigger hidden>
+        <table class="scrollable-table" id="reportTable" aria-label="Matches">
             <thead>
             <tr>
             <!-- Header will be populated here by JavaScript -->
@@ -418,6 +499,14 @@
     </div>
 
     <div id="rowCounter" style="font-weight: bold; margin-bottom: 10px; margin-top: 10px;" deselect-trigger></div>
+
+    <section aria-labelledby="scoreScatterTitle">
+        <h2 class="panel-title" id="scoreScatterTitle">Score scatter plot</h2>
+        <p class="explanation" id="scoreScatterMessage"></p>
+        <div hidden>
+            <svg id="scoreScatter" viewBox="0 0 680 280" role="group" aria-label="BGC score versus MS score"></svg>
+        </div>
+    </section>
 
     <!-- Match Viewer -->
     <div>
@@ -705,7 +794,9 @@
 <script src="{{HTML_AUX_DIR}}/report_data_ms.js"></script>
 
 <script src="{{HTML_AUX_DIR}}/interaction.js"></script>
+<script src="{{HTML_AUX_DIR}}/match_list.js"></script>
 <script src="{{HTML_AUX_DIR}}/interaction_ms.js"></script>
+<script src="{{HTML_AUX_DIR}}/score_scatter.js"></script>
 <!-- Keep graph interaction behavior reproducible across generated reports. -->
 <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
 <!-- chemdoodle -->
@@ -713,11 +804,6 @@
 <script type="text/javascript" src="{{HTML_AUX_DIR}}/chemdoodle/ChemDoodleWeb.js"></script>
 
 <script>
-    // Function to detect if a value is numeric
-    function isNumeric(value) {
-        return !isNaN(parseFloat(value)) && isFinite(value);
-    }
-
     // Helper to format numeric fields safely
     function fmtNum(val) {
         return (val !== undefined && val !== null && isFinite(parseFloat(val))) ? parseFloat(val).toFixed(2) : 'n/a';
@@ -738,6 +824,7 @@
 
     // Column indices for main table (filled after headers exist)
     const columnIndices = {};
+    let matchList;
 
     // Mapping for alignment table column names (JSON values to HTML table header names)
     const alignment_column_names_mapping = {
@@ -1093,6 +1180,11 @@
     // Builds a single <tr> for the main table (repr or duplicate)
     function buildMainTableRow({ item, nrp_id, bgc_id, bgc_variant_idx, isRepresentative}) {
         const row = document.createElement('tr');
+        row.dataset.bgc = makeBgcKey(bgc_id);
+        row.dataset.nrp = nrp_id;
+        row.dataset.nerpaMatch = item.Match_ID;
+        row.dataset.expandedMatchId = item.matchExpandedID;
+        if (isRepresentative) row.dataset.matchId = item.matchExpandedID;
 
         const [genome_id, genome_folder] = getStemAndFolder(bgc_id.antiSMASH_file);
         if (!isRepresentative) row.classList.add('not-repr-row'); // so we can show/hide all duplicates as a group
@@ -1198,9 +1290,7 @@
             document.querySelectorAll('.match-expanded-link').forEach(link => {
                 link.addEventListener('click', event => {
                     event.preventDefault();
-                    const matchIDexpand = link.dataset.matchExpand;
-                    showMatchViewer(matchIDexpand);
-                    history.pushState("", "", `#${matchIDexpand}`);
+                    openMatch(link.dataset.matchExpand);
                 });
             });
 
@@ -1263,10 +1353,6 @@
         } else {
             console.error('Invalid data structure: Results array not found');
         }
-
-        // Update counts and apply column visibility
-        filterTable();
-        toggleMainColumnVisibility();
     }
 
     // Helper for the detailed Match view: build a one-row table
@@ -1305,10 +1391,11 @@
         [...tableBody['rows']].forEach(r => {
             [...r.cells].forEach(c => {
                 if (c.getAttribute('type')?.includes('selectable')) {
-                    c.style.cssText = "";
+                    c.style.removeProperty('border');
+                    c.style.removeProperty('background');
                 }
             });
-            r.style.cssText = "";
+            r.classList.remove("selected-match");
         });
     }
 
@@ -1320,6 +1407,7 @@
 
     // Standalone annotation links leave the selected match, unlike the Match eye.
     function resetMatchViewer() {
+        matchList.clearMatch();
         deselect();
         clearCandidateDrawings();
         activeCandidateAlignment = undefined;
@@ -1341,8 +1429,15 @@
         deselectTable(document.querySelector('#reportTable tbody'));
     }
 
-    function showMatchViewer(matchIDexpand) {
+    function openMatch(matchID, options) {
+        showMatchViewer(matchID, options);
+        history.pushState("", "", `#${matchID}`);
+    }
+
+    function showMatchViewer(matchIDexpand, options) {
+        if (!/^\d+$/.test(matchIDexpand)) return;
         const itemExpand = dataExpand.at(matchIDexpand);
+        if (!itemExpand) return;
         const matchID = itemExpand.matchID;
         const item = data.at(matchID);
         const spectrumID = itemExpand.spectrumID;
@@ -1351,14 +1446,8 @@
         const nrpID = item.nrp_variant_id.nrp_id;
         const [, genomeFolder] = getStemAndFolder(bgcID.antiSMASH_file);
 
-        const matchTableBody = document.querySelector('#reportTable tbody');
-        deselectTable(matchTableBody);
-        for (const row of matchTableBody.rows) {
-            if (row.cells[0].textContent === matchIDexpand) {
-                row.style.border = '2px solid #6ca4ba';
-                row.style.background = '#6ca4ba';
-            }
-        }
+        deselectTable(document.querySelector('#reportTable tbody'));
+        matchList.selectMatch(matchIDexpand, options)?.classList.add('selected-match');
 
         document.getElementById('matchViewerLabel').style.display = 'none';
         document.querySelector('#nerpaReport a').href = `report.html#${matchID}`;
@@ -1690,34 +1779,9 @@
             const th = headers.find(h => h.textContent.trim() === columnName);
             if (!th) return;
             const columnIndex = Array.from(th.parentNode.children).indexOf(th);
-            const cells = document.querySelectorAll(`#reportTable th:nth-child(${columnIndex + 1}), #reportTable td:nth-child(${columnIndex + 1})`);
+            const cells = document.querySelectorAll(`:is(#reportTable, #matchGroupTable) :is(th, td):nth-child(${columnIndex + 1})`);
             cells.forEach(cell => { cell.style.display = checkbox.checked ? '' : 'none'; });
         });
-    }
-
-    // Sorting for main table
-    function sortTable(n) {
-        const table = document.getElementById('reportTable');
-        const headers = table.querySelectorAll('th');
-        const rows = Array.from(table.querySelectorAll('tbody tr'));
-        let dir = headers[n].dataset.sortDirection === 'asc' ? 'desc' : 'asc';
-
-        headers.forEach(header => header.dataset.sortDirection = '');
-        headers[n].dataset.sortDirection = dir;
-
-        rows.sort((a, b) => {
-            const x = a.getElementsByTagName('TD')[n].textContent.trim();
-            const y = b.getElementsByTagName('TD')[n].textContent.trim();
-            if (isNumeric(x) && isNumeric(y)) {
-                return dir === 'asc' ? (parseFloat(x) - parseFloat(y)) : (parseFloat(y) - parseFloat(x));
-            } else {
-                return dir === 'asc' ? x.localeCompare(y) : y.localeCompare(x);
-            }
-        });
-
-        const tbody = table.querySelector('tbody');
-        tbody.innerHTML = '';
-        rows.forEach(row => tbody.appendChild(row));
     }
 
     function buildColumnCheckboxes() {
@@ -1766,9 +1830,6 @@
 
         buildColumnCheckboxes();
 
-        populateTable(data);
-        toggleMainColumnVisibility();
-
         // Fill columnIndices after headers exist
         const headers = document.querySelectorAll('#reportTable th');
         headers.forEach((header, index) => {
@@ -1776,20 +1837,26 @@
             if (txt === 'Nerpa Score') columnIndices.score = index;
             else if (txt === 'NRP ID') columnIndices.nrpID= index;
             else if (txt === 'Genome') columnIndices.genome = index;
-            else if (txt === 'BGC ID') columnIndices.bgcID = index;
-
-            header.addEventListener('click', function () { sortTable(index); });
         });
 
-        // Default sort by Score (descending)
-        if (typeof columnIndices.score === 'number') {
-            headers[columnIndices.score].dataset.sortDirection = 'desc';
-        }
-
-        // now all checkboxes are dynamically created, so we can add listeners to them
-        document.querySelectorAll('#mainCheckboxContainer input[type="checkbox"]').forEach(checkbox => {
-            checkbox.addEventListener('change', toggleMainColumnVisibility);
+        populateTable(data);
+        const scoreScatter = createScoreScatter({
+            getMatch: row => dataExpand[row.dataset.expandedMatchId],
+            openMatch,
+            setMatchIDs: (ids, options) => matchList.setGroupMatchIDs(ids, options),
         });
+        matchList = createMatchList({
+            table: document.getElementById('reportTable'),
+            defaultSortColumn: columnIndices.score,
+            resetMatchViewer,
+            openMatch,
+            groupMatchID: row => row.dataset.expandedMatchId,
+            includeJoinedRows: true,
+            onGroupChange: scoreScatter.render,
+            onMatchChange: scoreScatter.selectMatch,
+        });
+        toggleMainColumnVisibility();
+        filterTable();
 
         // this is not required exactly here since there are no dynamic checkboxes for the alignment (so far)
         document.querySelectorAll('#columnControls input[type="checkbox"]').forEach(checkbox => {
@@ -1825,13 +1892,12 @@
         const table = document.getElementById('reportTable');
         const tr = table.getElementsByTagName('tr');
 
-        let visibleRowCount = 0;
+        const visibleRows = [];
         let totalRowCount = 0;
 
         for (let i = 1; i < tr.length; i++) {
             // Special case: show only representative BGC/NRPd unless toggled on
             if (showRepresentativesOnly && tr[i].classList.contains('not-repr-row')) {
-                tr[i].style.display = 'none';
                 continue;
             }
 
@@ -1862,12 +1928,12 @@
                 if (!isNaN(scoreFilter) && v < scoreFilter) showRow = false;
             }
 
-            tr[i].style.display = showRow ? '' : 'none';
-            if (showRow) visibleRowCount++;
+            if (showRow) visibleRows.push(tr[i]);
             totalRowCount++;
         }
 
-        document.getElementById('rowCounter').textContent = `Number of matches ( filtered / total ): ${visibleRowCount} / ${totalRowCount}`;
+        matchList.filter(visibleRows);
+        document.getElementById('rowCounter').textContent = `Number of matches ( filtered / total ): ${visibleRows.length} / ${totalRowCount}`;
     }
 
     document.getElementById('globalFilterInput').addEventListener('keyup', filterTable);

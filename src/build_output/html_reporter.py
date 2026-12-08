@@ -454,6 +454,7 @@ def create_html_report(
 
     # copying interaction.js to output folder
     shutil.copyfile(cfg.interaction_js,  cfg.html_aux_dir / 'interaction.js')
+    shutil.copy(cfg.interaction_js.with_name("match_list.js"), cfg.html_aux_dir)
     
 def filter_kakapo_results(
         results_data_all: list[dict],
@@ -570,6 +571,7 @@ def create_html_report_ms(
         f.write(main_html_report_ms)
     # copying interaction_ms.js to output folder
     shutil.copyfile(cfg.interaction_ms_js,  cfg.html_aux_dir / 'interaction_ms.js')
+    shutil.copy(cfg.interaction_ms_js.with_name("score_scatter.js"), cfg.html_aux_dir)
     
 
     

@@ -554,7 +554,8 @@ Nerpa-MS match combines:
 - a mass spectrum;
 - the spectrum explanation produced by Kakapo.
 
-The report adds two main visualization areas.
+In addition to the [[*Grouping of matches][score scatter plot]],
+the report adds two match-detail views.
 
 ***** Modification viewer
 
@@ -710,6 +711,27 @@ The reports use monomer indices derived from the drawing data returned by =Molec
 
 This has already caused a bug which took a long time to track down. Ideally, the drawing data should be verified upon receiving and tied more directly to the original structures but I don't have time to do that right now.
 
+**** Notes
+***** Grouping of matches
+There are a few alternative view modes for the list of matches:
+- =Grouped by BGC=
+- =Grouped by NRP=
+- =Grouped by Nerpa match= (applicable for Nerpa-MS report only)
+- =Joined=
+
+In grouped modes, the first table shows the top row per group according to the
+current sort. The second table appears after a group is selected and can be
+collapsed. In =Joined= mode, there is just one match table.
+
+In Nerpa-MS, the scatter plot below the match table shows BGC score
+(=Nerpa-MS Score=) vs. MS score for the selected group, or for all matches in
+=Joined= mode. The plot respects the other filters and the representative-only
+setting. Clicking a dot for one match opens it without narrowing the table.
+Clicking a dot shared by several matches fills =Filter by Match ID= with their
+=Row Idx= values. The field sits alongside the other filters and accepts
+comma-separated exact IDs in both grouped and =Joined= modes. It narrows the
+match table without changing the plot. Click the same dot again or clear the
+field to remove the filter. Selecting a match highlights its dot.
 ** Data lifecycle summary
 
 The complete lifecycle can be summarized as follows:
