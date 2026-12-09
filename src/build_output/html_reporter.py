@@ -23,6 +23,7 @@ from src.build_output.extract_data_for_report import GeneratedNRPs_DataForReport
 from src.build_output.candidate_alignments import get_candidate_alignments
 from src.generic.combinatorics import sort_groupby
 from itertools import islice
+import polars as pl
 
 
 def format_alignment_for_html(alignment: list[dict], debug_output: bool = False) -> list[dict]:
@@ -205,7 +206,8 @@ def _create_graph_dicts(monomer_graph_data) -> Dict:
         for node in graphJson["objects"]:
             entry["nodes"].append({
                 "id": node["name"],
-                "label":node["label"],
+                "label": node["label"],
+                "monomer_key": node["monomer_key"],
                 "color" : node["color"],
                 "font" : node["fontsize"],
                 "borderWidthSelected": 4,
@@ -242,6 +244,11 @@ class MatchClassificationConfig:
     likely_unrelated_p_value: float = 0.5
     max_prediction_uncertainty: float = 0.5
 
+class SpectraMatchesFilteringConfig(NamedTuple):
+    max_spectra_matches_per_nrp_candidate: Optional[int] = None
+    max_spectra_matches_per_candidate_class: Optional[int] = None
+    max_spectra_matches_per_nerpa_match: Optional[int] = 10
+
 
 class HTMLReportConfig:
     match_classification_config: MatchClassificationConfig
@@ -267,7 +274,7 @@ class HTMLReportConfig:
     # nerpa-ms specific fields. Should be not None if mode == 'nerpa-ms', otherwise None
     generated_candidate_nrps_path: Optional[Path]
     mass_spec_matching_results_dir: Optional[Path]
-    max_spectra_matches_per_nerpa_match: Optional[int]
+    spectra_matches_filtering_config: SpectraMatchesFilteringConfig
     spectra: Optional[Path]
 
     report_ms_path: Path
@@ -283,7 +290,7 @@ class HTMLReportConfig:
             mode: Literal['nerpa', 'nerpa-ms'],
             generated_candidate_nrps_path: Optional[Path] = None,
             mass_spec_matching_results_dir: Optional[Path] = None,
-            max_spectra_matches_per_nerpa_match: Optional[int] = None,
+            spectra_matches_filtering_config: Optional[SpectraMatchesFilteringConfig] = None,
             specificity_predictions_view_config: Optional[
                 SpecifityPredictionsViewConfig
             ] = None,
@@ -362,7 +369,11 @@ class HTMLReportConfig:
             / 'interaction_ms.js'
         )
 
-        self.max_spectra_matches_per_nerpa_match = max_spectra_matches_per_nerpa_match
+        self.spectra_matches_filtering_config = (
+            SpectraMatchesFilteringConfig()
+            if spectra_matches_filtering_config is None
+            else spectra_matches_filtering_config
+        )
 
 
 def create_html_report(
@@ -454,40 +465,62 @@ def create_html_report(
 
     # copying interaction.js to output folder
     shutil.copyfile(cfg.interaction_js,  cfg.html_aux_dir / 'interaction.js')
-    shutil.copy(cfg.interaction_js.with_name("match_list.js"), cfg.html_aux_dir)
+    # sql-wasm-inline.js is the unmodified sql.js 1.17.0 npm build (Wasm embedded for file://).
+    for asset in ("match_list.js", "sql_filter.js", "sql-wasm-inline.js", "sql.js.LICENSE"):
+        shutil.copy(cfg.interaction_js.with_name(asset), cfg.html_aux_dir)
     
 def filter_kakapo_results(
         results_data_all: list[dict],
-        max_spectra_matches_per_nerpa_match: int
+        cfg: SpectraMatchesFilteringConfig
 ) -> list[dict]:
-    class FilteringKey(NamedTuple):
-        bgc_id: str
-        nrp_id: str
-        num_mods: str | None
-
-    def structure_id_to_match_id(structure_id: str) -> FilteringKey:
-        """
-        ID format is one of the following:
-        - "MODE-TEMPLATE_FREE___BGC_ID-{}___NRP_ID-{}___SCAFFOLD_ID-{}___RANK-{}"
-        - "MODE-TEMPLATE_BASED___BGC_ID-{}___NRP_ID-{}___NUM_MODS-{}___RANK-{}"
-        """
-        segments = dict(segment.split("-", 1) for segment in structure_id.split("___"))
-        # Template-free scaffolds share one bucket per original match.
-        # Template-based candidates keep one bucket per edit count.
-        return FilteringKey(
-            bgc_id=segments["BGC_ID"],
-            nrp_id=segments["NRP_ID"],
-            num_mods=segments.get("NUM_MODS"),
+    # build a polars DataFrame to filter the results based on the provided limits
+    rows: list[tuple[int, str, str, str | None, str | None, str]] = []
+    for idx, result in enumerate(results_data_all):
+        # Structure ID format is one of the following:
+        # - "MODE-TEMPLATE_FREE___BGC_ID-{}___NRP_ID-{}___SCAFFOLD_ID-{}___RANK-{}"
+        # - "MODE-TEMPLATE_BASED___BGC_ID-{}___NRP_ID-{}___NUM_MODS-{}___RANK-{}"
+        segments = dict(
+            segment.split("-", 1)
+            for segment in result["structure_id"].split("___")
         )
+        rows.append((
+            idx,
+            segments["BGC_ID"],
+            segments["NRP_ID"],
+            segments.get("SCAFFOLD_ID"),
+            segments.get("NUM_MODS"),
+            segments["RANK"],
+        ))
 
-    grouped_results: Iterable[Tuple[FilteringKey, Iterable[dict]]] = sort_groupby(
-        results_data_all,
-        key=lambda result: structure_id_to_match_id(result["structure_id"]),
+    table = pl.DataFrame(
+        rows,
+        schema={
+            "IDX": pl.Int64,
+            "BGC_ID": pl.String,
+            "NRP_ID": pl.String,
+            "SCAFFOLD_ID": pl.String,
+            "NUM_MODS": pl.String,
+            "RANK": pl.String,
+        },
+        orient="row",
     )
+
+    match_keys = ["BGC_ID", "NRP_ID"]
+    class_keys = [*match_keys, "SCAFFOLD_ID", "NUM_MODS"]
+    candidate_keys = [*class_keys, "RANK"]
+
+    # Count only rows that survived the previous cap, in input order.
+    for group_keys, limit in (
+        (candidate_keys, cfg.max_spectra_matches_per_nrp_candidate),
+        (class_keys, cfg.max_spectra_matches_per_candidate_class),
+        (match_keys, cfg.max_spectra_matches_per_nerpa_match),
+    ):
+        if limit is not None:
+            table = table.filter(pl.col("IDX").cum_count().over(group_keys) <= limit)
+
     return [
-        result
-        for _, results in grouped_results
-        for result in islice(results, max_spectra_matches_per_nerpa_match)
+        results_data_all[idx]
+        for idx in table["IDX"].to_list()
     ]
     
 
@@ -505,7 +538,7 @@ def create_html_report_ms(
 
     # TODO (!) a more intelligent filtering of results -- take into account Nerpa score, etc
     results_data: list[dict] = (
-        filter_kakapo_results(results_data_all, cfg.max_spectra_matches_per_nerpa_match)
+        filter_kakapo_results(results_data_all, cfg.spectra_matches_filtering_config)
     )
     nrp_ids_with_results: set[str] = {item["structure_id"] for item in results_data}
     spectra_with_results: set[str] = {item["spectrum_id"] for item in results_data}

@@ -66,6 +66,11 @@
             gap: 10px;
         }
 
+        #reportSqlFilter { flex-wrap: wrap; }
+        #reportSqlCondition { min-width: 12em; }
+        #reportSqlFilter details, #reportSqlStatus:not(:empty) { flex-basis: 100%; }
+        #reportSqlStatus[role="status"]:empty { display: none; }
+
         .filter-section label {
             font-weight: bold;
             flex: 0 0 150px;
@@ -227,10 +232,6 @@
             box-sizing: border-box;
         }
 
-        #toggleGroupMatches {
-            margin: 8px 0;
-        }
-
         .scrollable-table {
             width: 100%;
             border-collapse: collapse;
@@ -257,7 +258,7 @@
             text-align: center;
         }
 
-        .panel-eye, .panel-view-index {
+        .panel-eye {
             background: transparent;
             color: inherit;
             border: 0;
@@ -265,20 +266,31 @@
             padding: 2px 4px;
             font: inherit;
             cursor: pointer;
+            position: relative;
         }
 
-        .panel-view-index {
-            font-size: 0.75em;
-            vertical-align: sub;
+        .panel-view-select, #matchListView {
+            margin-left: 4px;
         }
 
-        .panel-eye:hover, .panel-eye:focus-visible,
-        .panel-view-index:hover, .panel-view-index:focus-visible {
+        .panel-eye:hover, .panel-eye:focus-visible {
             background-color: #e8e8e8;
         }
 
         .panel-eye[aria-expanded="false"] {
             opacity: 0.6;
+        }
+
+        .panel-eye[aria-expanded="false"]::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 1.1em;
+            border-top: 2px solid currentColor;
+            box-shadow: 0 1px #fff;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            pointer-events: none;
         }
 
         .orderLabel{
@@ -343,38 +355,46 @@
     
     <div class="top-row" deselect-trigger>
         <div class="filters-block" deselect-trigger>
-            <div class="filter-section" deselect-trigger>
-                <label for="globalFilterInput">Search all fields</label>
-                <input type="text" id="globalFilterInput" placeholder="Enter text to search across all fields...">
+            <h2 class="panel-title"><span>SQL filter</span> <button type="button" class="panel-eye" id="sqlFilterEye" aria-controls="sqlFilterPanel">👁</button></h2>
+            <div id="sqlFilterPanel">
+                <form class="filter-section" id="reportSqlFilter">
+                    <label for="reportSqlCondition">SQL filter (WHERE)</label>
+                    <input type="text" id="reportSqlCondition" placeholder="nerpa_score >= 20 AND p_value < 0.05" aria-describedby="reportSqlStatus" aria-controls="reportTable" spellcheck="false">
+                    <button type="submit" id="applyReportSql">Apply SQL</button>
+                    <button type="button" id="clearReportSql">Clear SQL</button>
+                    <details><summary>SQL fields</summary><small id="reportSqlColumns"></small></details>
+                    <small id="reportSqlStatus" role="status"></small>
+                </form>
             </div>
 
-            <div class="filter-section" deselect-trigger>
-                <label for="scoreFilterInput">Filter by Score</label>
-                <input type="text" id="scoreFilterInput" placeholder="Enter minimal Score value to filter...">
-            </div>
+            <h2 class="panel-title"><span>Custom filters</span> <button type="button" class="panel-eye" id="customFiltersEye" aria-controls="customFiltersPanel">👁</button></h2>
+            <div id="customFiltersPanel">
+                <div class="filter-section" deselect-trigger>
+                    <label for="globalFilterInput">Search all fields</label>
+                    <input type="text" id="globalFilterInput" placeholder="Enter text to search across all fields...">
+                </div>
 
-            <div class="filter-section" deselect-trigger>
-                <label for="classificationFilterInput">Match classification</label>
-                <select id="classificationFilterInput">
-                    <option value="">All classifications</option>
-                </select>
-            </div>
+                <div class="filter-section" deselect-trigger>
+                    <label for="scoreFilterInput">Filter by Score</label>
+                    <input type="text" id="scoreFilterInput" placeholder="Enter minimal Score value to filter...">
+                </div>
 
-            <div class="filter-section" deselect-trigger>
-                <label for="nrpFilterInput">Filter by NRP</label>
-                <input type="text" id="nrpFilterInput" placeholder="Enter NRP ID to filter...">
-            </div>
+                <div class="filter-section" deselect-trigger>
+                    <label for="classificationFilterInput">Match classification</label>
+                    <select id="classificationFilterInput">
+                        <option value="">All classifications</option>
+                    </select>
+                </div>
 
-            <div class="filter-section" deselect-trigger>
-                <label for="genomeFilterInput">Filter by Genome</label>
-                <input type="text" id="genomeFilterInput" placeholder="Enter Genome name to filter...">
-            </div>
+                <div class="filter-section" deselect-trigger>
+                    <label for="nrpFilterInput">Filter by NRP</label>
+                    <input type="text" id="nrpFilterInput" placeholder="Enter NRP ID to filter...">
+                </div>
 
-            <!-- Main-table column chooser -->
-            <div class="column-controls">
-                <a href="#" id="toggleMainColumnsButton">Select columns to display</a>
-                <div id="mainCheckboxContainer" style="display: none;"> </div>
-                <small>(Some columns are hidden by default)</small>
+                <div class="filter-section" deselect-trigger>
+                    <label for="genomeFilterInput">Filter by Genome</label>
+                    <input type="text" id="genomeFilterInput" placeholder="Enter Genome name to filter...">
+                </div>
             </div>
         </div>
 
@@ -387,41 +407,49 @@
     </div>
 
 
-    <div class="filter-section">
-        <label for="matchListView">Match list view</label>
-        <select id="matchListView">
+    <h2 class="panel-title">
+        <span>Matches</span> <button type="button" class="panel-eye" id="matchListViewEye" aria-controls="matchListViewPanel matchListView">👁</button>
+        <select id="matchListView" aria-label="Match list view">
             <option value="joined">Joined</option>
             <option value="bgc" selected>Grouped by BGC</option>
             <option value="nrp">Grouped by NRP</option>
         </select>
+    </h2>
+    <div id="matchListViewPanel">
+        <div class="column-controls">
+            <a href="#" id="toggleMainColumnsButton">Select columns to display</a>
+            <div id="mainCheckboxContainer" style="display: none;"></div>
+            <small>(Some columns are hidden by default)</small>
+        </div>
+        <div class="explanation" deselect-trigger>
+            Click a column name to sort the rows; click again to toggle the sort direction (▲/▼).
+        </div>
+
+        <section id="matchGroupSection" aria-label="Top matches by group" hidden>
+            <div class="explanation" id="matchGroupHelp"></div>
+            <div class="table-container">
+                <table class="scrollable-table" id="matchGroupTable" aria-label="Top matches by group">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
     </div>
 
-    <div class="explanation" deselect-trigger>
-        Click a column name to sort the rows; click again to toggle the sort direction (▲/▼).
-    </div>
-
-    <section id="matchGroupSection" aria-label="Top matches by group" hidden>
-        <div class="explanation" id="matchGroupHelp"></div>
-        <div class="table-container">
-            <table class="scrollable-table" id="matchGroupTable" aria-label="Top matches by group">
-                <thead></thead>
-                <tbody></tbody>
+    <div>
+        <h2 class="panel-title" hidden><span>Group matches</span> <button type="button" class="panel-eye" id="groupMatchesEye" aria-controls="groupMatchesContainer">👁</button></h2>
+        <div id="groupMatchesContainer" class="table-container" deselect-trigger hidden>
+            <table class="scrollable-table" id="reportTable" aria-label="Matches">
+                <thead>
+                <tr>
+                <!-- Header will be populated here by JavaScript -->
+                </tr>
+                </thead>
+                <tbody>
+                <!-- Rows will be populated here by JavaScript -->
+                </tbody>
             </table>
         </div>
-    </section>
-
-    <button type="button" id="toggleGroupMatches" aria-controls="reportTable" aria-expanded="false" hidden>Hide group matches</button>
-    <div class="table-container" deselect-trigger hidden>
-        <table class="scrollable-table" id="reportTable" aria-label="Matches">
-            <thead>
-            <tr>
-            <!-- Header will be populated here by JavaScript -->
-            </tr>
-            </thead>
-            <tbody>
-            <!-- Rows will be populated here by JavaScript -->
-            </tbody>
-        </table>
     </div>
 
     <div id="rowCounter" style="font-weight: bold; margin-bottom: 10px; margin-top: 10px;" deselect-trigger></div>
@@ -518,18 +546,16 @@
             <h2 class="panel-title" hidden><span>BGC modules</span> <button type="button" class="panel-eye" id="moduleEye" aria-controls="moduleViewerContainer">👁</button></h2>
         </div>
 
-        <div id="moduleViewerContainer"  style="display: none" deselect-trigger>
-            
+        <div id="moduleViewerContainer" style="display: none" deselect-trigger>
+            <h3 class="orderLabel" hidden deselect-trigger><span deselect-trigger>Modules in the order of appearance in the genome</span> <button type="button" class="panel-eye" id="moduleBGCEye" aria-controls="moduleViewerBGCDiv">👁</button></h3>
             <div id="moduleViewerBGCDiv" class="viewer-scrollable" deselect-trigger>
-               <p class="orderLabel" deselect-trigger>Modules in the order of appearance in the genome</p>
                 <svg id="moduleViewerBGC"
                     style="display: block; background: #ffffff;" deselect-trigger>
                 </svg>
             </div>
-            
-            
+
+            <h3 class="orderLabel" hidden deselect-trigger><span deselect-trigger>Modules in inferred activation order</span> <button type="button" class="panel-eye" id="moduleAlignEye" aria-controls="moduleViewerAlignDiv">👁</button></h3>
             <div id="moduleViewerAlignDiv" class="viewer-scrollable" deselect-trigger>
-                <p class="orderLabel" deselect-trigger>Modules in inferred activation order</p>
                 <svg id="moduleViewerAlign"
                     style="background: #ffffff;" deselect-trigger>
                 </svg>
@@ -567,6 +593,8 @@
 <script src="{{HTML_AUX_DIR}}/report_data.js"></script>
 <script src="{{HTML_AUX_DIR}}/interaction.js"></script>
 <script src="{{HTML_AUX_DIR}}/match_list.js"></script>
+<script defer src="{{HTML_AUX_DIR}}/sql-wasm-inline.js"></script>
+<script defer src="{{HTML_AUX_DIR}}/sql_filter.js"></script>
 <!-- Keep graph interaction behavior reproducible across generated reports. -->
 <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
 <!-- chemdoodle -->
@@ -595,6 +623,8 @@
     // Column indices for main table (filled after headers exist)
     const columnIndices = {};
     let matchList;
+    let sqlFilter;
+    const sqlRowData = new WeakMap();
 
     // Mapping for alignment table column names (JSON values to HTML table header names)
     const alignment_column_names_mapping = {
@@ -897,6 +927,16 @@
             getBgcMetadata(bgc_id, bgc_variant_idx)
         );
 
+        sqlRowData.set(row, {
+            ...reportSqlRow({
+                item, nrpID: nrp_id, bgcID: row.dataset.bgc, genome: genome_id,
+                nrpMetadata: nrpMetaIndex.get(nrp_id), bgcMetadata: bgcMetaIndex.get(row.dataset.bgc),
+                uncertainty: bgcPredictionUncertaintyIndex.get(`${row.dataset.bgc}::${bgc_variant_idx}`),
+            }),
+            p_value: item.p_value,
+            match_classification: row.dataset.matchClassification === matchClassifications.unavailable
+                ? null : row.dataset.matchClassification,
+        });
         return row;
     }
 
@@ -1068,6 +1108,7 @@
         for (const [panel, content] of [
             ['match', 'matchViewerContainer'], ['alignment', 'alignmentViewerContainer'],
             ['genome', 'genomeViewer'], ['module', 'moduleViewerContainer'],
+            ['moduleBGC', 'moduleViewerBGCDiv'], ['moduleAlign', 'moduleViewerAlignDiv'],
             ['nrp', 'nrpViewerContainer'],
         ]) {
             document.getElementById(content).style.display = 'none';
@@ -1119,11 +1160,11 @@
 
         toggleAlignmentColumnVisibility();
         document.getElementById('matchViewerLabel').style.display = 'none';
-        setMatchDetailsHidden(false);
-        setAlignmentHidden(true);
-        showGenomeAnnotation(genome_folder, `r${bgc_id.contig_idx}c${bgc_id.bgc_idx}`, true);
-        showModuleAnnotation(nrp_id, bgc_id);
-        showNrpAnnotation(nrp_id);
+        setMatchDetailsHidden(isPanelHidden('match', false));
+        setAlignmentHidden(isPanelHidden('alignment', true));
+        showGenomeAnnotation(genome_folder, `r${bgc_id.contig_idx}c${bgc_id.bgc_idx}`, isPanelHidden('genome', true));
+        initModuleViewer(nrp_id, bgc_id);
+        showNrpAnnotation(nrp_id, getPanelView('nrp', 'With residue labels'));
     }
 
     function getNRPrelatedTable(nrp_id){
@@ -1266,34 +1307,7 @@
         setHidden(initiallyHidden);
     }
 
-    function showModuleAnnotation(nrpID, bgcID) {
-        const frame = document.getElementById('moduleViewerContainer');
-        const views = [
-            ['With specificity table', () => show('With specificity table')],
-            ['Without specificity table', () => show('Without specificity table')],
-            ['Hidden', () => show('Hidden')],
-        ];
-
-        function show(view) {
-            frame.style.display = view === 'Hidden' ? 'none' : 'block';
-            setPanelView('module', view, views);
-            if (view === 'Hidden') return;
-
-            try {
-                setSpecificityDistributionView(view === 'With specificity table' ? 'table' : 'hidden');
-                drawModulesBGC(bgcID, nrpID);
-                drawModulesAlign(bgcID, nrpID);
-            } catch (error) {
-                console.error('Failed to draw Module viewer', error);
-                frame.style.display = 'none';
-                setPanelView('module');
-            }
-        }
-
-        show('With specificity table');
-    }
-
-    function showNrpAnnotation(nrpID) {
+    function showNrpAnnotation(nrpID, initialView = 'With residue labels') {
         const frame = document.getElementById('nrpViewerContainer');
         const label = document.getElementById('nrpViewerLabel');
         const views = [
@@ -1323,7 +1337,7 @@
         try {
             drawGraph(nrpID);
             drawMolecule(molecule_image[nrpID]);
-            show('With residue labels');
+            show(initialView);
         } catch (error) {
             console.error('Failed to draw NRP viewer', error);
             window.removeEventListener('resize', resizeMol);
@@ -1428,6 +1442,7 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+        initReportControlPanels();
         // After DOM ready, populate table headers and rows, and apply visibility
         document.getElementById('version').innerHTML = `version ${version}`;
         buildMainTableHeader();
@@ -1451,6 +1466,12 @@
             defaultSortColumn: columnIndices.score,
             resetMatchViewer,
             openMatch,
+        });
+        sqlFilter = createReportSqlFilter({
+            table: document.getElementById('reportTable'), rowData: sqlRowData, onChange: filterTable,
+            columns: reportSqlColumns(nrpMetadataColumns, bgcMetadataColumns, [
+                ['p_value', 'REAL'], ['match_classification', 'TEXT'],
+            ]),
         });
         toggleMainColumnVisibility();
         filterTable();
@@ -1532,7 +1553,7 @@
                 if (!isNaN(scoreFilter) && v < scoreFilter) showRow = false;
             }
 
-            if (showRow) visibleRows.push(tr[i]);
+            if (showRow && sqlFilter.matches(tr[i])) visibleRows.push(tr[i]);
             totalRowCount++;
         }
 

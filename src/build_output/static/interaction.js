@@ -1,14 +1,22 @@
-// Keep the last visible view so the eye can reopen the panel without cycling it.
-const lastPanelViews = new WeakMap();
+// Keep panel settings separate from the match data. An unavailable panel keeps
+// its settings for the next match that can show it.
+const panelViews = new WeakMap();
+
+function getPanelView(panel, defaultView) {
+    return panelViews.get(document.getElementById(`${panel}Eye`))?.current ?? defaultView;
+}
+
+function isPanelHidden(panel, defaultHidden) {
+    return getPanelView(panel, defaultHidden ? 'Hidden' : 'Shown') === 'Hidden';
+}
 
 function setPanelView(panel, current, views = []) {
     const eye = document.getElementById(`${panel}Eye`);
     const heading = eye.parentElement;
-    let indexButton = heading.querySelector('.panel-view-index');
+    let viewSelect = heading.querySelector('.panel-view-select');
     heading.hidden = views.length === 0;
     if (!views.length) {
-        lastPanelViews.delete(eye);
-        indexButton?.remove();
+        viewSelect?.remove();
         eye.onclick = null;
         return;
     }
@@ -16,40 +24,97 @@ function setPanelView(panel, current, views = []) {
     const visibleViews = views.filter(([name]) => name !== 'Hidden');
     const expanded = current !== 'Hidden';
     const title = heading.firstElementChild.textContent;
-    if (expanded) lastPanelViews.set(eye, current);
-    const savedView = visibleViews.find(([name]) => name === lastPanelViews.get(eye)) ?? visibleViews[0];
+    const lastVisible = expanded ? current : panelViews.get(eye)?.lastVisible;
+    const savedView = visibleViews.find(([name]) => name === lastVisible) ?? visibleViews[0];
+    panelViews.set(eye, { current, lastVisible: savedView[0] });
     eye.title = expanded ? `Hide ${title}` : `Show ${title}`;
     eye.setAttribute('aria-label', eye.title);
     eye.setAttribute('aria-expanded', String(expanded));
     eye.onclick = expanded ? views.find(([name]) => name === 'Hidden')[1] : savedView[1];
 
-    if (!expanded || visibleViews.length < 2) {
-        indexButton?.remove();
+    if (visibleViews.length < 2) {
+        viewSelect?.remove();
         return;
     }
 
-    if (!indexButton) {
-        indexButton = document.createElement('button');
-        indexButton.type = 'button';
-        indexButton.className = 'panel-view-index';
-        indexButton.setAttribute('aria-controls', eye.getAttribute('aria-controls'));
-        eye.after(indexButton);
+    if (!viewSelect) {
+        viewSelect = document.createElement('select');
+        viewSelect.className = 'panel-view-select';
+        viewSelect.setAttribute('aria-label', `${title} view`);
+        viewSelect.setAttribute('aria-controls', eye.getAttribute('aria-controls'));
+        eye.after(viewSelect);
     }
-    const index = visibleViews.indexOf(savedView);
-    const [next, showNext] = visibleViews[(index + 1) % visibleViews.length];
-    indexButton.textContent = `${index + 1}/${visibleViews.length}`;
-    indexButton.title = `${title}: ${current} (view ${index + 1} of ${visibleViews.length}). Next: ${next}`;
-    indexButton.setAttribute('aria-label', indexButton.title);
-    indexButton.onclick = showNext;
+    const names = visibleViews.map(([name]) => name);
+    if (names.length !== viewSelect.options.length || names.some((name, index) => name !== viewSelect.options[index].value)) {
+        viewSelect.replaceChildren(...names.map(name => new Option(name, name)));
+    }
+    viewSelect.hidden = !expanded;
+    viewSelect.value = savedView[0];
+    viewSelect.onchange = () => visibleViews.find(([name]) => name === viewSelect.value)?.[1]();
 }
 
 function setPanelVisibility(panel, hidden, show, hide) {
     setPanelView(panel, hidden ? 'Hidden' : 'Shown', [['Shown', show], ['Hidden', hide]]);
 }
 
+function initReportControlPanels() {
+    for (const panel of ['sqlFilter', 'customFilters', 'matchListView']) {
+        const eye = document.getElementById(`${panel}Eye`);
+        const contents = eye.getAttribute('aria-controls').split(' ').map(id => document.getElementById(id));
+        function setHidden(hidden) {
+            for (const content of contents) content.hidden = hidden;
+            setPanelVisibility(panel, hidden, () => setHidden(false), () => setHidden(true));
+        }
+        setHidden(false);
+    }
+}
+
 // -- local variables --
 const svgns = "http://www.w3.org/2000/svg";
 // --- Module Viewer ---
+
+function initModuleViewer(nrpID, bgcID, alignment) {
+    const frame = document.getElementById('moduleViewerContainer');
+    const genome = document.getElementById('moduleViewerBGCDiv');
+    const activation = document.getElementById('moduleViewerAlignDiv');
+
+    function setParentHidden(hidden) {
+        frame.style.display = hidden ? 'none' : 'block';
+        setPanelVisibility('module', hidden, () => setParentHidden(false), () => setParentHidden(true));
+    }
+
+    const withTable = 'With specificity table';
+    const withoutTable = 'Without specificity table';
+
+    function initSubpanel(panel, content, render, initialView) {
+        const views = [withTable, withoutTable, 'Hidden'].map(view => [view, () => show(view)]);
+        let drawnView;
+
+        function show(view) {
+            content.style.display = view === 'Hidden' ? 'none' : 'block';
+            setPanelView(panel, view, views);
+            // Reopening the subpanel keeps the existing drawing and its highlights.
+            if (view === 'Hidden' || view === drawnView) return;
+            try {
+                render(bgcID, nrpID, alignment, view === withTable ? 'table' : 'hidden');
+                drawnView = view;
+            } catch (error) {
+                console.error('Failed to draw Module viewer', error);
+                frame.style.display = 'none';
+                setPanelView('module');
+            }
+        }
+
+        show(getPanelView(panel, initialView));
+    }
+
+    setParentHidden(isPanelHidden('module', false));
+    initSubpanel('moduleAlign', activation, drawModulesAlign, withoutTable);
+    // A collapsed parent still needs fresh subpanels; an unavailable one does not.
+    if (!document.getElementById('moduleEye').parentElement.hidden) {
+        initSubpanel('moduleBGC', genome, drawModulesBGC, withTable);
+    }
+}
 
 const specificityDistributionViews = new Map([
     ["hidden", {
@@ -61,15 +126,6 @@ const specificityDistributionViews = new Map([
         render: drawSpecificityDistributionTable,
     }],
 ]);
-
-let specificityDistributionView = "table";
-
-function setSpecificityDistributionView(viewName){
-    if(!specificityDistributionViews.has(viewName)){
-        throw new Error(`Unknown specificity distribution view: '${viewName}'.`);
-    }
-    specificityDistributionView = viewName;
-}
 
 function getSpecificityDistributionView(viewName){
     const view = specificityDistributionViews.get(viewName);
@@ -180,7 +236,7 @@ function drawSpecificityDistributionTable(
     return tableY + rows.length * rowHeight;
 }
 
-function drawModulesAlign(bgcID, nrpID, alignment){
+function drawModulesAlign(bgcID, nrpID, alignment, distributionView = "hidden"){
     const svg = document.getElementById("moduleViewerAlign");
 
     const bgcKey = bgcID.constructor == Object ? makeBgcKey(bgcID) : bgcID;
@@ -190,17 +246,17 @@ function drawModulesAlign(bgcID, nrpID, alignment){
     
     const genes = prepareGenesAlign(bgcKey, alignment ?? match.alignment);
 
-    const drawData = buildDrawData(genes);
+    const drawData = buildDrawData(genes, false, distributionView);
 
     const lastGene = drawData.at(-1);
     svg.setAttribute("width", lastGene ? lastGene.position.x + lastGene.length + 15 : 0);
     svg.innerHTML = "";
 
-    drawModuleViewer(drawData, svg);
+    drawModuleViewer(drawData, svg, distributionView);
     addClickHandler(svg);
 }
 
-function drawModulesBGC(bgcID, nrpID, alignment){
+function drawModulesBGC(bgcID, nrpID, alignment, distributionView = "table"){
     const svgBGC = document.getElementById("moduleViewerBGC");
 
     const bgcKey = bgcID.constructor == Object ? makeBgcKey(bgcID) : bgcID;
@@ -210,22 +266,14 @@ function drawModulesBGC(bgcID, nrpID, alignment){
      
     const genes = prepareGenesBGC(bgcKey, alignment ?? match.alignment);
 
-    const drawData = buildDrawData(
-        genes,
-        true,
-        specificityDistributionView,
-    );
+    const drawData = buildDrawData(genes, true, distributionView);
 
     const lastGene = drawData[drawData.length - 1];
     const viewerWidth = lastGene.position.x + lastGene.length + 15;
     svgBGC.setAttribute("width", viewerWidth);
     svgBGC.innerHTML = "";
 
-    drawModuleViewer(
-        drawData,
-        svgBGC,
-        specificityDistributionView,
-    );
+    drawModuleViewer(drawData, svgBGC, distributionView);
     addClickHandler(svgBGC);
 }
 function prepareGenesAlign(bgcKey, alignments){
@@ -751,7 +799,7 @@ const nodeIdLabel = new Map();
 function drawGraph(nrpID){
     const graphData = monomer_graph[nrpID];
   
-    const vis_network = buildVisGraph(graphData.nodes, graphData.edges, "graphImage", nrpID);
+    const vis_network = buildVisGraph(graphData.nodes, graphData.edges, "graphImage");
     network = vis_network;
 
     network.addEventListener('click',  e => {
@@ -768,11 +816,11 @@ function drawGraph(nrpID){
     // helps 'selectMol' functions 
     nodeIdLabel.clear();
     for(const entry of graphData.nodes){
-        nodeIdLabel.set(entry.id, entry.label);
+        nodeIdLabel.set(entry.id, entry.monomer_key ?? entry.label);
     }
 }
 
-function buildVisGraph(nodes_set, edges_set, graph_div_id, nrpID, alignment){
+function buildVisGraph(nodes_set, edges_set, graph_div_id){
     const vis_nodes = new vis.DataSet(
                  nodes_set.map(n => ({...n}))
             );
@@ -811,13 +859,6 @@ function buildVisGraph(nodes_set, edges_set, graph_div_id, nrpID, alignment){
             }
         }
     };
-    const idsToUpdate = alignment === undefined ? chiralityCheck(nrpID) :
-        alignment.filter(step => step.NRP_chirality === 'D').map(step => String(step.rBAN_idx));
-    for(const id of idsToUpdate){
-        const node = vis_nodes.get(id);
-        if (node && !node.label.startsWith('D-')) vis_nodes.update({id, label: `D-${node.label}`});
-    }
- 
     const vis_network = new vis.Network(graph_div, graph_data, graph_options);
 
     vis_network.nodes = vis_nodes;
@@ -856,11 +897,6 @@ function increaseTranparency(nodeIDs, networkNodes = network.nodes, networkEdges
         networkNodes.get().forEach(n => !nodeIDs.includes(n.id) && n.id >= 0 ? networkNodes.update({ id: n.id, opacity: 0.3, font: '26 arial #D3D3D3'}) : '');
         networkEdges.get().forEach(e => networkEdges.update({id: e.id, color: e.color === 'red' ? '#E0A59D' : '#94ACD4'}));
     }
-}
-
-function chiralityCheck(nrpID){
-    const { alignment } = data.find(item => item.nrp_variant_id.nrp_id === nrpID);
-    return alignment.filter(al => al.NRP_chirality === 'D').map(item => item.rBAN_idx.toString());
 }
 
 // --- Molecule ---

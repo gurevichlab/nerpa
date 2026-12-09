@@ -18,7 +18,7 @@ from rdkit import Chem
 from rdkit.Chem.rdchem import BondDir
 
 from src.rban_parsing.bond_types import MonomerBondType
-from src.monomer_names_helper.monomer_names_helper import MonomerNamesHelper
+from src.monomer_names_helper.monomer_names_helper import Chirality, MonomerNamesHelper
 from src.build_output.chem_helper import MolRecord
 from src.rban_parsing.rban_parser import (
     AtomId,
@@ -406,10 +406,15 @@ class GraphDrawingHelper:
         # make every edge use a 2‑point pen and 1.5× bigger arrowheads
         fig.attr('edge', penwidth='2', arrowsize='1.5')
 
-        for u in sorted(self.record.monomers.keys()):
+        for u, monomer in sorted(self.record.monomers.items()):
             color = rgb_to_hex(self.mon_colors[u])
+            monomer_key = self.mon_labels[u]
+            label = monomer_key
+            if monomer.chirality == Chirality.D and not label.startswith("D-"):
+                label = f"D-{label}"
             fig.node(str(u),
-                    label=self.mon_labels[u],
+                    label=label,
+                    monomer_key=monomer_key,
                     color=color,
                     style='filled',
                     fontsize='26')

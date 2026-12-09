@@ -60,7 +60,7 @@ def verify_interaction_data(graph_dict, mol_dict):
 
     for compID in graph_ids:
         graph_labels = [
-            node["label"]
+            node.get("monomer_key", node["label"])
             for node in graph_dict[compID]["nodes"]
         ]
 
@@ -108,7 +108,8 @@ def create_interaction_json(monomer_graph_data, molecule_data, output_cfg):
         for node in graphJson["objects"]:
             entry["nodes"].append({
                 "id": node["name"],
-                "label":node["label"],
+                "label": node["label"],
+                "monomer_key": node["monomer_key"],
                 "color" : node["color"],
                 "font" : node["fontsize"],
                 "borderWidthSelected": 4,

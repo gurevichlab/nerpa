@@ -497,6 +497,26 @@ The generated reports are:
 - =report.html= for ordinary Nerpa results;
 - =nerpa_ms_report.html= for combined Nerpa-MS results.
 
+**** SQL filter
+
+Both reports accept a SQLite =WHERE= condition (without the =WHERE= keyword).
+Open *SQL fields* for the column names and types, including columns hidden in
+the table. For example, in Nerpa:
+
+#+begin_src sql
+nerpa_score >= 20 AND (p_value < 0.05 OR p_value IS NULL)
+#+end_src
+
+Click *Apply SQL* (or press Enter). The condition narrows the results alongside
+the other filters and also applies to the Nerpa-MS score scatter plot. An
+invalid condition leaves the last valid one active. *Clear SQL* removes only
+this filter. The bundled SQLite engine runs locally in the browser.
+
+Text metadata is searchable as shown in the table, with lists joined by
+semicolon and space. Missing values use SQL =NULL= rather than the display
+label =n/a=. Scores and the variant's prediction uncertainty use unrounded
+values. Use quotes around text IDs, including padded match IDs.
+
 **** Nerpa report
 
 The Nerpa report starts with a table of BGC-NRP matches.  Clicking a Match ID
@@ -534,11 +554,12 @@ The interaction handler retrieves those identifiers and synchronizes the
 selection state of all active visualizations.
 
 ***** Match classification
-For each BGC =Nerpa= computes [[*BGC prediction quality][BGC prediction quality]], and for each match =Nerpa= computes [[*P-values][p-value]]. Then, each match is classified based on these two values, into the following categories:
+=Nerpa= uses the matched BGC variant's [[*BGC prediction quality][prediction uncertainty]] and the match's [[*P-values][p-value]] when available. Then, each match is classified based on these two values, into the following categories:
 - =Product= -- low =p-value=
 - =Product variant= -- medium =p-value=
 - =Unrelated= -- high =p-value=
 - =Low-confidence BGC prediction= -- low prediction quality. Overrides =p-value=-based classification.
+- =n/a= -- prediction uncertainty or p-value is unavailable, and the low-confidence override does not apply.
   
 In the report this classification is shown in a separate column, and one can filter based on it.
 
@@ -1254,7 +1275,7 @@ To fix this, Nerpa uses log-odds instead of log-probabilities for emission score
 *** BGCs
 
 **** BGC prediction quality
-For each BGC =Nerpa= computes a =prediction uncertainty= score -- a number between 0 and 1 showing how (un)confident the specificity predictions are. Zero means "as confident as it gets". Note that it's NOT some one residue with 100% probability. =Nerpa= enforces that each residue receives at least some fixed minimum amount of probability, and the score accounts for that. One means "all residues are equally likely". Specifically, the score is based on the mean prediction entropy across all the A domains in the BGC. Let \(H_{min}\) be the minimal possible mean entropy under Nerpa's constraints, \(H_{max}=\log \text{(num residues)}\) be the maximum possible mean entropy, and \(H\) be the actual mean entropy of the BGC A domain specificity predictions. Then the score is defined as \(\frac{H-H_{min}}{H_{max}-H_{min}} \).
+For each BGC variant =Nerpa= computes a =prediction uncertainty= score -- a number between 0 and 1 showing how (un)confident the specificity predictions are. Zero means "as confident as it gets". Note that it's NOT some one residue with 100% probability. =Nerpa= enforces that each residue receives at least some fixed minimum amount of probability, and the score accounts for that. One means "all residues are equally likely". Specifically, the score is based on the mean prediction entropy across all the A domains in the BGC. Let \(H_{min}\) be the minimal possible mean entropy under Nerpa's constraints, \(H_{max}=\log \text{(num residues)}\) be the maximum possible mean entropy, and \(H\) be the actual mean entropy of the BGC A domain specificity predictions. Then the score is defined as \(\frac{H-H_{min}}{H_{max}-H_{min}} \).
 
 *** Nerpa-MS candidate generation
 **** Modification graph

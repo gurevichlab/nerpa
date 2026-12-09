@@ -1,4 +1,4 @@
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 import graphviz
 import json
 from pathlib import Path
@@ -15,6 +15,22 @@ class GeneratedNRPs_DataForReport:
     generated_nrps_graph_data: dict[str, graphviz.Digraph]
     generated_nrps_molecule_data: dict[str, dict]
 
+    @classmethod
+    def identify_candidate_generation_mode(
+            cls,
+            items: dict[str, dict]
+    ) -> Literal["TemplateFree", "TemplateBased"]:
+        try:
+            some_item = next(iter(items.values()))
+        except StopIteration:
+            raise ValueError("No items found in the provided data")
+
+        nerpa_ms_mode: Literal["TemplateFree", "TemplateBased"] = next(iter(some_item))
+        if not all(item.keys() == {nerpa_ms_mode} for item in items.values()):
+            raise ValueError("Inconsistent candidate generation modes found in the provided data")
+
+        return nerpa_ms_mode
+
     def __init__(
             self,
             generated_nrps_path: Path,
@@ -24,11 +40,14 @@ class GeneratedNRPs_DataForReport:
         with generated_nrps_path.open(encoding="utf-8") as input_file:
             output_items = json.load(input_file)
 
+        nerpa_ms_mode: Literal["TemplateFree", "TemplateBased"] = (
+            self.identify_candidate_generation_mode(output_items)
+        )
+
         # Keep the report's flat group structure and filter out unmatched variants.
         self.raw_data_filtered = {}
         for item_id, output_item in output_items.items():
-            template_free = "TemplateFree" in output_item
-            item = output_item.get("TemplateFree", output_item.get("TemplateBased", output_item))
+            item = output_item[nerpa_ms_mode]
             filtered_nrps_for_match = {
                 variant_id: variant_data
                 for variant_id, variant_data in item["new_variants"].items()
@@ -36,7 +55,7 @@ class GeneratedNRPs_DataForReport:
             }
             new_item = item.copy()
             new_item["new_variants"] = filtered_nrps_for_match
-            if template_free:
+            if nerpa_ms_mode == "TemplateFree":
                 new_item["template_free"] = True
             if new_item["new_variants"]:
                 self.raw_data_filtered[item_id] = new_item

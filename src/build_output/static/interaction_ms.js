@@ -196,7 +196,6 @@ function getMatchObject(matchedPeaks, mz){
     return matchedPeaks.find(p => p.experimental_mz === mz);   
 }
 // -- Nerpa MS modification graph --
-let activeOriginalAlignment;
 let activeCandidateAlignment;
 let candidateNetwork;
 let candidateMolecule;
@@ -231,8 +230,8 @@ function selectCandidateMonomers(ids) {
 
 function drawCandidateNRP(variantID) {
     const {nodes, edges} = monomer_graph_variants[variantID];
-    candidateNetwork = buildVisGraph(nodes, edges, 'candidateGraph', undefined, activeCandidateAlignment);
-    candidateLabels = new Map(nodes.map(node => [String(node.id), node.label]));
+    candidateNetwork = buildVisGraph(nodes, edges, 'candidateGraph');
+    candidateLabels = new Map(nodes.map(node => [String(node.id), node.monomer_key ?? node.label]));
     candidateMolecule = drawMolecule(molecule_image_variants[variantID], 'candidateMoleculeCanvas');
     candidateNetwork.on('click', ({nodes: ids}) => {
         if (ids.length) select(ids);
@@ -250,7 +249,7 @@ function diffCounterparts(ids, edits, sourceSide, targetNodes) {
 
 function drawCandidateDiff(nrpID, variantID) {
     const edits = getVariantObject(variantID).old_to_new_mon_map;
-    diffNetworks = [drawOrigGraph(nrpID, variantID), drawModGraph(nrpID, variantID)];
+    diffNetworks = [drawOrigGraph(nrpID, variantID), drawModGraph(variantID)];
     diffNetworks.forEach((graph, side) => {
         const other = diffNetworks[1 - side];
         graph.on('click', ({nodes: ids}) => {
@@ -262,7 +261,7 @@ function drawCandidateDiff(nrpID, variantID) {
 function drawOrigGraph(nrpID, variant){
    
     const {nodes, edges} = monomer_graph[nrpID];
-    const originalGraph = buildVisGraph(nodes, edges, 'graphImage', nrpID, activeOriginalAlignment);
+    const originalGraph = buildVisGraph(nodes, edges, 'graphImage');
 
     const variantObj = getVariantObject(variant);
     const mod_map = variantObj.old_to_new_mon_map;
@@ -272,11 +271,9 @@ function drawOrigGraph(nrpID, variant){
     return originalGraph;
 }
 
-function drawModGraph(nrpID, variantID) {
-
+function drawModGraph(variantID) {
     const graphData = monomer_graph_variants[variantID];
-  
-    const vis_network = buildVisGraph(graphData.nodes, graphData.edges, "graphModNew", nrpID, activeCandidateAlignment);
+    const vis_network = buildVisGraph(graphData.nodes, graphData.edges, "graphModNew");
 
     const variantObj = getVariantObject(variantID);
     const mod_map = variantObj.old_to_new_mon_map;
@@ -337,10 +334,9 @@ function getVariantObject(variantID){
 
 // -- variant Graph ---
 let variantNetwork;
-function drawVariantGraph(nrpID, variantID, spectrumID){
+function drawVariantGraph(variantID, spectrumID){
     const graphData = monomer_graph_variants[variantID];
-  
-    const vis_network = buildVisGraph(graphData.nodes, graphData.edges, "variantGraphImage", nrpID);
+    const vis_network = buildVisGraph(graphData.nodes, graphData.edges, "variantGraphImage");
     variantNetwork = vis_network;
     
     variantNetwork.addEventListener('click',  e => {
@@ -354,7 +350,7 @@ function drawVariantGraph(nrpID, variantID, spectrumID){
 
     nodeIdLabel.clear();
     for(const entry of graphData.nodes){
-        nodeIdLabel.set(entry.id, entry.label);
+        nodeIdLabel.set(entry.id, entry.monomer_key ?? entry.label);
     }
 
     displayVarquestMod(spectrumID, variantID);

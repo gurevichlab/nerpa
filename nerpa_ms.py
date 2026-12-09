@@ -17,7 +17,7 @@ from src.rban_parsing.nrp_variant_types import (
     NRP_Variants_Info,
     NRP_Variant_ID,
 )
-from src.build_output.html_reporter import HTMLReportConfig, create_html_report
+from src.build_output.html_reporter import HTMLReportConfig, SpectraMatchesFilteringConfig, create_html_report
 from src.matching.match_type import Match
 from src.monomer_names_helper.monomer_names_helper import MonomerNamesHelper
 from src.config import load_monomer_names_helper, load_config
@@ -345,18 +345,18 @@ def build_html_report(
         nerpa_ms_core_results: Path,
         nerpa_ms_varquest_results: Path,
         monomer_names_helper: MonomerNamesHelper,
-        max_spectra_matches_per_nerpa_match: int,
+        spectra_matches_filterin_config: SpectraMatchesFilteringConfig | None = None,
         template_free: bool = False,
 ) -> None:
    cfg = HTMLReportConfig(
-        main_out_dir=nerpa_results,
-        nerpa_root=nerpa_root,
-        mode='nerpa-ms',
-        generated_candidate_nrps_path=nerpa_ms_core_results / "nerpa-ms-output.json",
-        mass_spec_matching_results_dir=nerpa_ms_varquest_results,
-        max_spectra_matches_per_nerpa_match=max_spectra_matches_per_nerpa_match,
-        template_free=template_free,
-    )
+       main_out_dir=nerpa_results,
+       nerpa_root=nerpa_root,
+       mode='nerpa-ms',
+       generated_candidate_nrps_path=nerpa_ms_core_results / "nerpa-ms-output.json",
+       mass_spec_matching_results_dir=nerpa_ms_varquest_results,
+       spectra_matches_filtering_config=spectra_matches_filterin_config,
+       template_free=template_free,
+   )
    bgc_variants_info = load_bgc_variants_info(nerpa_results)
    nrp_variants_info = load_nrp_variants_info(nerpa_results)
    matches = load_matches(nerpa_results)
@@ -436,13 +436,17 @@ def main() -> int:
         log.info(f"Nerpa-MS results written to: {nerpa_ms_varquest_out}")
 
         monomer_names_helper = get_monomer_names_helper()
+        spectra_matches_filtering_config = SpectraMatchesFilteringConfig(
+            max_spectra_matches_per_nerpa_match=None,
+            max_spectra_matches_per_nrp_candidate=1
+        )
         build_html_report(
             nerpa_root=nerpa_root,
             nerpa_results=args.output_dir,
             nerpa_ms_core_results=nerpa_ms_core_out,
             nerpa_ms_varquest_results=nerpa_ms_varquest_out,
             monomer_names_helper=monomer_names_helper,
-            max_spectra_matches_per_nerpa_match=args.max_spectra_matches_per_nerpa_match,
+            spectra_matches_filterin_config=spectra_matches_filtering_config,
             template_free=args.de_novo_mode,
         )
     except Exception:
