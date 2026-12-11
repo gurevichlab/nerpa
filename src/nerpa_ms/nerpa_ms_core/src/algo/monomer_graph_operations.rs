@@ -1,4 +1,4 @@
-use crate::data_types::bond_consts::{AMINO_BOND, AMINO_C_END_PROFILE, AMINO_MIDDLE_PROFILE, AMINO_N_END_PROFILE};
+use crate::data_types::bond_consts::{AMINO_BOND, AMINO_C_PROFILE, AMINO_CN_PROFILE, AMINO_N_PROFILE};
 use crate::data_types::graph_modifications::GraphModification;
 use crate::data_types::monomer_graph::{Monomer, MonomerGraph};
 use crate::data_types::monomers_db::{MonomersDB, MonomersDB_Entry, get_entry_by_profile_and_name};
@@ -13,7 +13,7 @@ pub fn get_entries_for_insertion_between<'a>(
 ) -> Vec<&'a MonomersDB_Entry> {
 
 	monomers_db
-		.get(&*AMINO_MIDDLE_PROFILE)
+		.get(&*AMINO_CN_PROFILE)
 		.unwrap_or_else(|| panic!("Expected the monomers DB to contain entries with the amino middle profile"))
 		.iter()
 		.collect()

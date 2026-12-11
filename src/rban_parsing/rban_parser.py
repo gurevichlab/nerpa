@@ -142,17 +142,57 @@ class Parsed_rBAN_Record:
     atomic_bonds: Dict[AtomicEdge, AtomicEdgeInfo]
     metadata: NRP_metadata
 
+    def _canonize(self):
+        """
+        Reorder the monomers by the index of their minimal atom.
+        Atom IDs correspond to the order of atoms in input SMILES, so this should be a canonical order.
+        """
+        min_atom_per_old_idx: dict[MonomerIdx, AtomId] = {
+            mon_idx: min(mon_info.atoms)
+            for mon_idx, mon_info in self.monomers.items()
+        }
+        sorted_old_indices: list[MonomerIdx] = sorted(
+            self.monomers.keys(),
+            key=lambda old_idx: min_atom_per_old_idx[old_idx]
+        )
+        old_idx_to_new_idx: dict[MonomerIdx, MonomerIdx] = {
+            old_idx: new_idx
+            for new_idx, old_idx in enumerate(sorted_old_indices)
+        }
+        self.monomers: dict[MonomerIdx, MonomerInfo] = {
+            old_idx_to_new_idx[old_idx]: mon_info
+            for old_idx, mon_info in self.monomers.items()
+        }
+
+        new_monomer_bonds: dict[MonomerEdge, MonomerEdgeInfo] = {}
+        for (old_idx1, old_idx2), edges_info in self.monomer_bonds.items():
+            new_idx1, new_idx2 = old_idx_to_new_idx[old_idx1], old_idx_to_new_idx[old_idx2]
+            if new_idx1 > new_idx2:
+                new_idx1, new_idx2 = new_idx2, new_idx1  # canonicalize order of monomers in the bond
+
+            new_edges_info: MonomerEdgeInfo = []
+            for edge_info in edges_info:
+                new_monomer_to_atom: dict[MonomerIdx, AtomId] = {
+                    old_idx_to_new_idx[old_idx]: atom_id
+                    for old_idx, atom_id in edge_info.monomer_to_atom.items()
+                }
+                new_edges_info.append(MonomerEdgeInfoSingle(
+                    monomer_to_atom=new_monomer_to_atom,
+                    atomic_edge=edge_info.atomic_edge
+                ))
+            new_monomer_bonds[(new_idx1, new_idx2)] = new_edges_info
+
+        self.monomer_bonds = new_monomer_bonds
+
+
     def __init__(
             self,
             rban_record: Raw_rBAN_Record,
             hybrid_monomers: Dict[MonomerIdx, NorineMonomerName],
             chiralities: Dict[MonomerIdx, Chirality],
             metadata: Dict[str, NRP_metadata],
-            monomer_names_helper: Optional[MonomerNamesHelper] = None
+            monomer_names_helper: MonomerNamesHelper
     ):
-        if monomer_names_helper is None:
-            raise ValueError("DEBUG: monomer_names_helper must be provided to Parsed_rBAN_Record.__init__")
-
         def get_monomer_name(idx: MonomerIdx) -> NorineMonomerName:
             if idx in hybrid_monomers:
                 name = hybrid_monomers[idx]
@@ -216,6 +256,8 @@ class Parsed_rBAN_Record:
                 MonomerEdgeInfoSingle(monomer_to_atom={mon1: atom1, mon2: atom2},
                                       atomic_edge=bond_info)
             )
+
+        self._canonize()  # reorder monomers by the index of their minimal atom
 
     def to_dict(self, monomer_names_helper: Optional[MonomerNamesHelper] = None) -> dict:
         return {'compound_id': self.compound_id,

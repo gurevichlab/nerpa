@@ -7,7 +7,7 @@ use crate::data_types::monomer_graph::{MonomerFeatures, MonomerGraph, Monomer};
 use crate::data_types::monomers_db::{MonomersDB, MonomersDB_Entry};
 use crate::data_types::bonds::{Bond, BindingSitesProfile};
 use crate::data_types::parsed_rban_record::{AtomId, NRP_Metadata};
-use crate::data_types::bond_consts::{AMINO_BINDING_SITE_C, AMINO_BINDING_SITE_N, AMINO_C_END_PROFILE, AMINO_CN_ESTER_O_PROFILE, AMINO_MIDDLE_PROFILE, AMINO_N_END_PROFILE, AMINO_N_ESTER_C_PROFILE, ESTER_BINDING_SITE_C, ESTER_BINDING_SITE_O};
+use crate::data_types::bond_consts::{AMINO_BINDING_SITE_C, AMINO_BINDING_SITE_N, AMINO_C_PROFILE, AMINO_CN_ESTER_O_PROFILE, AMINO_CN_PROFILE, AMINO_N_PROFILE, AMINO_N_ESTER_C_PROFILE, ESTER_BINDING_SITE_C, ESTER_BINDING_SITE_O};
 use crate::algo::monomer_graph_operations::splice_bonds;
 
 #[derive(Debug, Clone, Copy)]
@@ -178,27 +178,27 @@ impl MonomerGraph {
 	) -> (MonomerGraph, Vec<MonomerIdx>) {
 	    let entries_raw: Vec<&MonomersDB_Entry> = match *graph_type {
 	        GraphType::Linear => {
-	            let mut entries = vec![get_any_db_entry(&*AMINO_C_END_PROFILE, monomers_db)];
+	            let mut entries = vec![get_any_db_entry(&*AMINO_C_PROFILE, monomers_db)];
 	            for _ in 2..n {
-		            entries.push(get_any_db_entry(&*AMINO_MIDDLE_PROFILE, monomers_db));
+		            entries.push(get_any_db_entry(&*AMINO_CN_PROFILE, monomers_db));
 	            }
-	            entries.push(get_any_db_entry(&*AMINO_N_END_PROFILE, monomers_db));
+	            entries.push(get_any_db_entry(&*AMINO_N_PROFILE, monomers_db));
 	            entries
 	        },
 	        GraphType::Cyclic => (0..n)
-		        .map(|_| get_any_db_entry(&*AMINO_MIDDLE_PROFILE, monomers_db))
+		        .map(|_| get_any_db_entry(&*AMINO_CN_PROFILE, monomers_db))
 		        .collect(),
 	        GraphType::Rho(rho_idx) => {
 	            assert!(
 	                (2..n).contains(&rho_idx),
 	                "rho_idx must be a one-based position strictly between the first and last monomers"
 	            );
-	            let mut entries = vec![get_any_db_entry(&*AMINO_C_END_PROFILE, monomers_db)];
+	            let mut entries = vec![get_any_db_entry(&*AMINO_C_PROFILE, monomers_db)];
 	            for position in 2..n {
 		            let profile = if position == rho_idx {
 		                &*AMINO_CN_ESTER_O_PROFILE
 		            } else {
-		                &*AMINO_MIDDLE_PROFILE
+		                &*AMINO_CN_PROFILE
 		            };
 		            entries.push(get_any_db_entry(profile, monomers_db));
 	            }

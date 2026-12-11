@@ -91,7 +91,7 @@ class ModificationsProbs_df:
             MPS.PRESENT_IN_BGC,
             MPS.PRESENT_IN_NRP,
         ]).agg(
-            pl.count().alias("COUNT"),
+            pl.len().alias("COUNT"),
         )
 
         # P(PRESENT_IN_NRP | PRESENT_IN_BGC) per MODIFICATION

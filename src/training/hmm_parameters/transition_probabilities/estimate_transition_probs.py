@@ -92,7 +92,7 @@ def estimate_transition_probs_for_state(
         .group_by(SC.RELEVANT_GC)
         .agg(
             normal_flow_edge_chosen_count=pl.sum("normal_flow_edge_chosen"),
-            total_count=pl.count()
+            total_count=pl.len()
         )
         .with_columns(
             abnormal_flow_edge_chosen_count=pl.col("total_count") - pl.col("normal_flow_edge_chosen_count")

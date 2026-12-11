@@ -1,3 +1,4 @@
+from ast import literal_eval
 from collections import defaultdict
 import math
 from math import log
@@ -44,6 +45,8 @@ from src.training.hmm_parameters.emission_probabilities.modifications_schema imp
     MODIFICATION_TYPE,
     ModificationsProbsSchema
 )
+
+from src.training.hmm_parameters.training_types import Estimated_Transition_Probs_Schema
 
 ST = DetailedHMMStateType
 ET = DetailedHMMEdgeType
@@ -134,7 +137,7 @@ import math
 from src.generic.numeric import clamp
 
 def load_edge_weight_params(
-        cfg: dict,
+        path: Path,
 ) -> Dict[
     DetailedHMMStateType,
     Dict[
@@ -142,10 +145,8 @@ def load_edge_weight_params(
         Dict[DetailedHMMEdgeType, LogProb],
     ],
 ]:
-    edge_weights_cfg = pl.read_csv(
-        cfg["edge_weight_parameters"],
-        separator="\t",
-    )
+    edge_weights_cfg = pl.read_csv(path, separator="\t")
+    columns = Estimated_Transition_Probs_Schema
     min_allowed_log_prob = -3  # a quick fix because I am too lazy to update training right now
     max_allowed_log_prob = math.log(1 - math.e ** min_allowed_log_prob)
 
@@ -158,14 +159,14 @@ def load_edge_weight_params(
     ] = defaultdict(lambda: defaultdict(dict))
 
     for row in edge_weights_cfg.iter_rows(named=True):
-        state_type = DetailedHMMStateType[row["STATE"]]
-        edge_type = DetailedHMMEdgeType[row["EDGE_TYPE"]]
+        state_type = DetailedHMMStateType[row[columns.STATE_TYPE]]
+        edge_type = DetailedHMMEdgeType[row[columns.EDGE_TYPE]]
         gc = frozenset(
             ModuleGenomicContextFeature[feature_str]
-            for feature_str in eval(row["RELEVANT_GC"])
+            for feature_str in literal_eval(row[columns.RELEVANT_GC])
         )
 
-        prob: float = row["PROB"]
+        prob: float = row[columns.PROB]
         match prob:
             case 0.0:
                 log_prob = -math.inf
@@ -384,11 +385,11 @@ class HMMScoringConfig:
             specificity_prediction_helper: SpecificityPredictionHelper,
             norine_monomers_info: NorineMonomersInfo,
     ):
-        cfg = yaml.safe_load(path_to_config.open('r'))
+        cfg = yaml.safe_load(path_to_config.read_text())
         mod_freqs_df = ModificationsProbs_df(
             pl.read_csv(
-                cfg['emission_parameters']['modification_likelihoods'],
-                separator='\t'
+                path_to_config.parent / cfg["emission_parameters"]["modification_likelihoods"],
+                separator="\t",
             )
         )
 
@@ -469,7 +470,9 @@ class HMMScoringConfig:
             f"{monomer_residues - set(self.insert_residue_probabilities)}"
         )
 
-        self.edge_weight_parameters = load_edge_weight_params(cfg)
+        self.edge_weight_parameters = load_edge_weight_params(
+            path_to_config.parent / cfg["edge_weight_parameters"]
+        )
 
         # Fill in background probabilities for special monomers like PKS and NOT_NRPS from the insert log prob components, since they are not present in the average PARAS log probabilities.
         paras_derived_background_logprobs = deepcopy(average_paras_log_probs)

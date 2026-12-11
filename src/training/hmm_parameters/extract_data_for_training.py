@@ -156,10 +156,7 @@ def get_hmms_with_paths_with_emissions(
 
         alignment = all_alignments[0]
         try:
-            path_with_emissions = detailed_hmm.alignment_to_path_with_emisions(
-                alignment,
-                alignment_type='light'
-            )
+            path_with_emissions = detailed_hmm.alignment_to_path_with_emissions(alignment)
 
             if dir_for_hmm_figures is not None:
                 detailed_hmm.draw(

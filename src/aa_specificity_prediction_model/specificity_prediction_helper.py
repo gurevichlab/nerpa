@@ -153,10 +153,11 @@ class SpecificityPredictionHelper:
     def _predict_paras(self, a_domain: A_Domain) -> Dict[NerpaResidue, Prob]:
         return self._predict_paras_a34(a_domain.aa34)
 
-    def calibrate_scores(self,
-                         predictions: Dict[NerpaResidue, Prob],
-                         calibration_function: Callable[[Prob], Prob])\
-            -> Dict[NerpaResidue, Prob]:
+    def calibrate_scores(
+            self,
+            predictions: Dict[NerpaResidue, Prob],
+            calibration_function: Callable[[Prob], Prob]
+    ) -> Dict[NerpaResidue, Prob]:
         # calibrate scores to better represent the probability of residue incorporation
         cal_predictions = {res: calibration_function(score)
                          for res, score in predictions.items()}

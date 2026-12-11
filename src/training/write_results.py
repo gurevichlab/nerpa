@@ -1,12 +1,10 @@
 from pathlib import Path
-from typing import Dict
+import shutil
 
+import polars as pl
 import yaml
 
-from src.general_type_aliases import LogProb
-from src.hmm.hmm_auxiliary_types import DetailedHMMEdgeType
 from src.build_output.write_results import write_yaml
-from src.training.hmm_parameters.short_aliases import *
 from src.training.hmm_parameters.emission_probabilities.hmm_infer_emission_params import EmissionParams
 from src.training.hmm_parameters.training_types import (
     HMM_Chosen_Steps_df,
@@ -14,51 +12,27 @@ from src.training.hmm_parameters.training_types import (
 )
 
 
-def edge_params_to_yaml(
-        estimated_transition_probs: Estimated_Transition_Probs
-) -> dict:
-    edge_params: Dict[ST, Dict[GC, Dict[ET, LogProb]]] = (
-        estimated_transition_probs.to_dict(log_probs=True)
-    )
-    edge_params_yaml: Dict[str, Dict[str, Dict[str, float]]] = {}
+def create_new_configs(
+        old_configs_dir: Path,
+        config_updates_dir: Path,
+        new_configs_dir: Path,
+) -> None:
+    new_configs_dir.mkdir(exist_ok=True, parents=True)
+    for old_config in old_configs_dir.iterdir():
+        target = new_configs_dir / old_config.name
+        update = config_updates_dir / old_config.name
+        if not update.is_file():
+            shutil.copy2(old_config, target)
+        elif target.suffix in (".yml", ".yaml"):
+            config = yaml.safe_load(old_config.read_text())
+            config.update(yaml.safe_load(update.read_text()))
+            write_yaml(config, target)
+        else:
+            shutil.copy2(update, target)
 
-    for state_type, edges_by_gc in edge_params.items():
-        edge_params_yaml[state_type.name] = {}
-        for gc, edge_weights in edges_by_gc.items():
-            features = sorted(f'"{f.name}"' for f in gc)
-            gc_str = (
-                f'({features[0]},)'
-                if len(features) == 1 else
-                '(' + ', '.join(features) + ')'
-            )
-
-            edge_params_yaml[state_type.name][gc_str] = {
-                edge_type.name: weight
-                for edge_type, weight in edge_weights.items()
-            }
-
-
-    return edge_params_yaml
-
-
-def create_new_configs(old_configs_dir: Path,
-                       config_updates_dir: Path,
-                       new_configs_dir: Path):
-     for old_config_path in old_configs_dir.glob('*.yaml'):
-        old_config = yaml.safe_load(old_config_path.read_text())
-        new_config = old_config.copy()
-
-        update_path = config_updates_dir / old_config_path.name
-        updates = (
-            yaml.safe_load(update_path.read_text())
-            if update_path.exists()
-            else {}
-        )
-
-        new_config.update(updates)
-
-        new_config_path = new_configs_dir / old_config_path.name
-        write_yaml(new_config, new_config_path)
+    for update in config_updates_dir.iterdir():
+        if not (old_configs_dir / update.name).exists():
+            shutil.copy2(update, new_configs_dir / update.name)
 
 
 def write_params(
@@ -83,16 +57,27 @@ def write_params(
         },
         config_updates_dir / 'specificity_prediction_config.yaml'
     )
-    hmm_scoring_config = {
-        'emission_parameters': {
-            'modification_frequencies': emission_params.modifications_frequences
-        },
-        'edge_weight_parameters': edge_params_to_yaml(estimated_transition_probs)
-    }
-    write_yaml(hmm_scoring_config, config_updates_dir / 'hmm_scoring_config.yaml')
+    transition_table = "hmm_transition_weights.tsv"
+    modification_table = "modification_likelihoods.tsv"
+    estimated_transition_probs.write_tsv(config_updates_dir / transition_table)
+    pl.DataFrame(emission_params.modifications_frequences).write_csv(
+        config_updates_dir / modification_table, separator="\t"
+    )
 
-    new_configs_dir = output_dir / 'new_configs'
-    new_configs_dir.mkdir(exist_ok=True, parents=True)
+    scoring_config_name = "hmm_scoring_config.yaml"
+    scoring_config = yaml.safe_load((old_configs_dir / scoring_config_name).read_text())
+    emission_config = scoring_config["emission_parameters"]
+    emission_config.pop("modification_frequencies", None)
+    emission_config["modification_likelihoods"] = modification_table
+    write_yaml(
+        {
+            "edge_weight_parameters": transition_table,
+            "emission_parameters": emission_config,
+        },
+        config_updates_dir / scoring_config_name,
+    )
+
+    new_configs_dir = output_dir / "new_configs"
 
     create_new_configs(
         old_configs_dir,

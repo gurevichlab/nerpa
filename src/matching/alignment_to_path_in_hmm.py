@@ -1,6 +1,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+from src.hmm.hmm_scoring_types import ScoringSchemeName
 from src.matching.alignment_step_type import AlignmentStepLight
 from src.hmm.hmm_constructor.hmm_constructor_state_edge_context_relations import MATCHING_STATE_TYPES
 
@@ -14,7 +15,10 @@ from copy import deepcopy
 from pathlib import Path
 
 
-def _alignment_to_hmm_path(hmm: DetailedHMM, alignment: List[AlignmentStepLight]) -> List[Tuple[int, Optional[NRP_Monomer]]]:  # [(state_idx, emitted_monomer)]
+def _alignment_to_hmm_path(
+        hmm: DetailedHMM,
+        alignment: List[AlignmentStepLight],
+) -> List[Tuple[int, Optional[NRP_Monomer]]]:  # [(state_idx, emitted_monomer)]
 
     '''
     Given an alignment, return the path through the HMM that corresponds to it.
@@ -81,7 +85,14 @@ def _alignment_to_hmm_path(hmm: DetailedHMM, alignment: List[AlignmentStepLight]
             if state.state_type in MATCHING_STATE_TYPES and state_idx != start:
                 sub_hmm.transitions[state_idx] = {}  # by design there shouldn't be any matches in between so I make match states "deadends"
         try:
-            path_with_emissions.extend(sub_hmm.get_opt_path_with_emissions(start, finish, emitted_monomers))
+            path_with_emissions.extend(
+                sub_hmm.get_opt_path_with_emissions(
+                    start_state=start,
+                    finish_state=finish,
+                    emitted_monomers=emitted_monomers,
+                    scoring_scheme=ScoringSchemeName.NERPA  # any would do
+                )
+            )
             #print('sub_hmm path with emissions:\n', sub_hmm.get_opt_path_with_emissions(start, finish, emitted_monomers))
         except:
             print(f'start: {start}, finish: {finish}, emitted_monomers: {emitted_monomers}')

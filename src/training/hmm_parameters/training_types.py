@@ -366,7 +366,7 @@ class HMM_Chosen_Steps_df:
             self.df
             .select([SC.STATE_TYPE, SC.EDGE_TYPE, SC.RELEVANT_GC])
             .group_by([SC.STATE_TYPE, SC.EDGE_TYPE, SC.RELEVANT_GC])
-            .agg(pl.count().alias('count'))
+            .agg(pl.len().alias('count'))
         )
         return df
 
@@ -377,7 +377,7 @@ class HMM_Chosen_Steps_df:
             pl.DataFrame(rows)
             .select([SC.STATE_TYPE, SC.EDGE_TYPE, SC.RELEVANT_GC])
             .group_by([SC.STATE_TYPE, SC.EDGE_TYPE, SC.RELEVANT_GC])
-            .agg(pl.count().alias('count'))
+            .agg(pl.len().alias('count'))
             .sort([SC.STATE_TYPE, SC.EDGE_TYPE, SC.RELEVANT_GC])
         )
         
@@ -540,14 +540,14 @@ class Estimated_Transition_Probs:
 
         # Polars writes List columns in a non-TSV-friendly way; stringify them.
         df_to_write = self.df.with_columns(
-            pl.when(pl.col(SC.RELEVANT_GC).is_null())
-            .then(pl.lit(""))
+            pl.when(pl.col(SC.RELEVANT_GC).list.len().fill_null(0) == 0)
+            .then(pl.lit("[]"))
             .otherwise(
                 pl.concat_str(
                     [
-                        pl.lit("["),
-                        pl.col(SC.RELEVANT_GC).list.join(", "),
-                        pl.lit("]"),
+                        pl.lit("['"),
+                        pl.col(SC.RELEVANT_GC).list.join("', '"),
+                        pl.lit("']"),
                     ]
                 )
             )

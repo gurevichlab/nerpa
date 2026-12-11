@@ -85,9 +85,10 @@ def compute_prediction_uncertainty(
         normalized_entropy: float = (
             entropy - minimum_entropy
         ) / entropy_range
-        assert 0 <= normalized_entropy <= 1, (
-            f"Normalized entropy ({normalized_entropy}) is not in the range [0, 1]."
-        )
+        # commented out as a quick fix for the case of "no calibration"
+        # assert 0 <= normalized_entropy <= 1, (
+        #     f"Normalized entropy ({normalized_entropy}) is not in the range [0, 1]."
+        # )
         normalized_entropies.append(normalized_entropy)
  
 

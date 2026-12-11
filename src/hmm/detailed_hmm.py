@@ -5,7 +5,6 @@ from typing import (
     List,
     Tuple,
     Optional,
-    Literal,
     cast,
     overload,
 )
@@ -29,6 +28,7 @@ from src.hmm.hmm_auxiliary_types import (
 )
 from src.hmm.hmm import HMM, HMM_LPUC
 from src.matching.alignment_to_path_in_hmm import alignment_to_hmm_path
+from src.matching.alignment_step_type import AlignmentStep
 from src.matching.alignment_type import AlignmentLight, alignment_to_light_alignment
 # from src._not_used.p_values_estimation import PValueEstimator
 from src.monomer_names_helper.monomer_names_helper import Chirality
@@ -225,46 +225,30 @@ class DetailedHMM:
         #self.draw(Path(f'{self.bgc_variant.bgc_variant_id.bgc_id.genome_id}.png'), path)
         return hmm_path_to_alignment(self, path, nrp_monomers, scoring_scheme)
 
-    @overload
-    def alignment_to_path_with_emissions(
-            self,
-            alignment: Alignment,
-            alignment_type: Literal["full"] = "full",
-    ) -> List[Tuple[int, Optional[NRP_Monomer]]]:
-        ...
-
-    @overload
-    def alignment_to_path_with_emissions(
-            self,
-            alignment: AlignmentLight,
-            alignment_type: Literal["light"],
-    ) -> List[Tuple[int, Optional[NRP_Monomer]]]:
-        ...
-
     def alignment_to_path_with_emissions(
             self,
             alignment: Alignment | AlignmentLight,
-            alignment_type: Literal["full", "light"] = "full",
     ) -> List[Tuple[int, Optional[NRP_Monomer]]]:
-        if alignment_type == "full":
-            full_alignment = cast(Alignment, alignment)
-            return alignment_to_hmm_path(
-                self,
-                alignment_to_light_alignment(full_alignment),
-            )
+        if not alignment:
+            raise ValueError("Cannot reconstruct an HMM path from an empty alignment")
 
-        light_alignment = cast(AlignmentLight, alignment)
+        light_alignment: AlignmentLight = (
+            alignment_to_light_alignment(cast(Alignment, alignment))
+            if isinstance(alignment[0], AlignmentStep)
+            else cast(AlignmentLight, alignment)
+        )
+
         return alignment_to_hmm_path(self, light_alignment)
 
-    # Backward-compatible alias for the old misspelling.
-    alignment_to_path_with_emisions = alignment_to_path_with_emissions
-
-    def draw(self,
-             filename: Path,
-             highlight_path: Optional[List[int]] = None,
-             emission_names: Optional[List[str]] = None):
-        self.to_hmm().draw(
-            filename=filename,
-            highlight_path=highlight_path,
-            emission_names=emission_names
+    def draw(
+            self,
+            filename: Path,
+            highlight_path: Optional[List[int]] = None,
+            emission_names: Optional[List[str]] = None
+    ):
+        # Any scoring scheme can be used
+        self.to_hmm(scoring_scheme=ScoringSchemeName.NERPA).draw(
+             filename=filename,
+             highlight_path=highlight_path,
+             emission_names=emission_names
         )

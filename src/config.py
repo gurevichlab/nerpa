@@ -295,13 +295,24 @@ def load_monomer_names_helper(
 
 def load_config(args: Optional[CommandLineArgs] = None) -> Config:
     nerpa_dir = Path(__file__).parent.parent.resolve()
-    configs_dir = nerpa_dir / Path('configs')
-    cfg = yaml.safe_load((configs_dir / 'config.yaml').open('r'))
+    custom_configs_dir: Path | None = getattr(args, "configs_dir", None)
+    configs_dir = (
+        custom_configs_dir.resolve() if custom_configs_dir is not None else nerpa_dir / "configs"
+    )
+    cfg = yaml.safe_load((configs_dir / "config.yaml").read_text())
+
+    def config_path(key: str) -> Path:
+        path = Path(cfg[key])
+        # The bundled config.yaml uses a leading "configs/" for sibling files.
+        if path.is_relative_to("configs"):
+            path = path.relative_to("configs")
+        return configs_dir / path
+
     main_out_dir = args.output_dir.resolve() \
         if args is not None and args.output_dir is not None \
         else get_default_output_dir(cfg)
     monomer_names_helper = load_monomer_names_helper(
-        nerpa_dir / cfg['monomers_config'],
+        config_path("monomers_config"),
         nerpa_dir
     )
 
