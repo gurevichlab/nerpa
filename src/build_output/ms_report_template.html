@@ -939,6 +939,16 @@
             title: "MS Score?", // !!! was ist MS Score?
             hidden: false
         },
+        {
+            header: "Precursor Mass (m/z)",
+            title: "Experimental precursor mass-to-charge ratio from the MGF",
+            hidden: true
+        },
+        {
+            header: "Retention Time (s)",
+            title: "Chromatographic retention time from the MGF, in seconds",
+            hidden: true
+        },
     ];
 
     // === Handling of the NRP metadata === //
@@ -1266,6 +1276,9 @@
             <td>${item.spectrumID}</td>
             <td>${item.scoreMS}</td>
         `);
+        const { precursor_mass, retention_time_seconds } = spectra[item.spectrumID] ?? {};
+        row.insertCell().textContent = precursor_mass?.toFixed(3) ?? 'n/a';
+        row.insertCell().textContent = retention_time_seconds?.toFixed(3) ?? 'n/a';
 
         sqlRowData.set(row, {
             ...reportSqlRow({
@@ -1275,6 +1288,7 @@
             }),
             row_idx: item.matchExpandedID, nerpa_ms_score: item.scoreNerpaMS,
             spectrum_id: item.spectrumID, ms_score: item.scoreMS,
+            precursor_mass, retention_time_seconds,
             variant_rank: variantIDs.rank, scaffold_id: variantIDs.scaffoldID,
             num_mods: variantIDs.numMods,
         });
@@ -1877,6 +1891,7 @@
             columns: reportSqlColumns(nrpMetadataColumns, bgcMetadataColumns, [
                 ['row_idx', 'INTEGER'], ['nerpa_ms_score', 'REAL'], ['spectrum_id', 'TEXT'],
                 ['ms_score', 'REAL'], ['variant_rank', 'INTEGER'],
+                ['precursor_mass', 'REAL'], ['retention_time_seconds', 'REAL'],
                 template_free_report ? ['scaffold_id', 'TEXT'] : ['num_mods', 'INTEGER'],
             ]),
         });

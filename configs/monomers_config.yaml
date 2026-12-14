@@ -1,5 +1,3 @@
 monomer_names_table: data/nerpa_internal/monomer_names_table.tsv
 norine_monomers_info: data/nerpa_internal/norine_monomers_info.tsv
-supported_residues: [Aad, Aib, Ala, Arg, Asn, Asp, Bza, Cys, Dab, Dpr, Gln, Glu, Gly,
-  His, Hpg, Hse, Ile, Leu, Lys, Orn, Phe, Pip, Pro, Ser, Thr, Trp, Tyr, Val, bAla,
-  dHpg]
+supported_residues: ['Aad', 'Aib', 'Ala', 'Arg', 'Asn', 'Asp', 'Bza', 'Cys', 'Dab', 'Dhpg', 'Dpr', 'Gln', 'Glu', 'Gly', 'His', 'Hpg', 'Hpr', 'Hse', 'Ile', 'Leu', 'Lys', 'Orn', 'Phe', 'Pro', 'Ser', 'Thr', 'Trp', 'Tyr', 'Val', 'bAla']

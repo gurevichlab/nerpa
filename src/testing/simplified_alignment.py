@@ -13,8 +13,6 @@ from src.antismash_parsing.bgc_variant_types import A_Domain_ID, BGC_Variant
 from src.generic.combinatorics import split_into_iterations, is_subsequence, subseq_occurences, filter_unique
 from src.matching.alignment_step_type import AlignmentStepLight
 from src.matching.alignment_type import Alignment, AlignmentLight
-from src.hmm.detailed_hmm import DetailedHMM
-#from src.matching.detailed_hmm import DetailedHMM
 from src.matching.match_type import Match
 from src.monomer_names_helper.monomer_names_helper import NorineMonomerName
 from src.rban_parsing.get_linearizations import generate_linearizations_no_fragmentation

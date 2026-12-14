@@ -21,6 +21,7 @@ from src.rban_parsing.nrp_variant_types import NRP_Variants_Info
 from src.monomer_names_helper.monomer_names_helper import MonomerNamesHelper
 from src.build_output.extract_data_for_report import GeneratedNRPs_DataForReport
 from src.build_output.candidate_alignments import get_candidate_alignments
+from src.build_output.mgf_metadata import read_mgf_metadata
 from src.generic.combinatorics import sort_groupby
 from itertools import islice
 import polars as pl
@@ -296,6 +297,7 @@ class HTMLReportConfig:
             ] = None,
             match_classification_config: MatchClassificationConfig = MatchClassificationConfig(),
             template_free: bool = False,
+            spectra: Optional[Path] = None,
     ):
         self.mode = mode
         self.template_free = template_free
@@ -348,7 +350,7 @@ class HTMLReportConfig:
         self.generated_candidate_nrps_path = generated_candidate_nrps_path
         self.mass_spec_matching_results_dir = mass_spec_matching_results_dir
 
-        self.spectra = None
+        self.spectra = spectra
 
         self.report_ms_path = (
             main_out_dir / 'nerpa_ms_report.html'
@@ -551,6 +553,9 @@ def create_html_report_ms(
         for item_id, item in spectra_data_all.items()
         if item_id in spectra_with_results
     }
+    if cfg.spectra is not None and spectra_data:
+        for spectrum_id, metadata in read_mgf_metadata(cfg.spectra, spectra_data).items():
+            spectra_data[spectrum_id].update(metadata)
 
     generated_nrps_data = GeneratedNRPs_DataForReport(
         cfg.generated_candidate_nrps_path,

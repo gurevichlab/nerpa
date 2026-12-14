@@ -1,6 +1,8 @@
 // -- spectrum --
 let spectrum;
 let spectrumCanvas;
+const matchedPeakColor = 'blue';
+const selectedPeakColor = 'green';
 
 function drawSpectrum(spectrumID, variantID){
     document.getElementById('spectrumCanvas').innerHTML = "";
@@ -14,8 +16,8 @@ function drawSpectrum(spectrumID, variantID){
     spectrumCanvas.styles.text_font_size = 14;
     spectrumCanvas.styles.text_font_families = ["Arial", "Charcoal", "sans-serif"];
 
-    const peakArray = spectra[spectrumID].peaks;
-    const spectrumJcampFile = peakArrayToJcamp(peakArray);
+    const { peaks, precursor_mass, retention_time_seconds, charge } = spectra[spectrumID];
+    const spectrumJcampFile = peakArrayToJcamp(peaks);
     spectrum = ChemDoodle.readJCAMP(spectrumJcampFile); 
     spectrumCanvas.loadSpectrum(spectrum); 
     colorMatchedPeaks(spectrumID, variantID);
@@ -30,9 +32,7 @@ function drawSpectrum(spectrumID, variantID){
     svgSpectrum.childNodes.forEach(peakLine => {
         peakLine.addEventListener('click', e => {
             const nid = peakLine.getAttribute('nid').split(',');
-            // Important, because peaks are highlighted differently depending on whether they were selected directly from a peak/peak row or from a monomer.
-            peakLine.setAttribute("clicked", true);
-            selectMS(nid);
+            selectMS(nid, peakLine);
         });
     });
     
@@ -40,13 +40,15 @@ function drawSpectrum(spectrumID, variantID){
     const match = getSpectrumVariantMatch(spectrumID, variantID);
 
     let infoText = `<span style="color: #000000; line-height: 2;"><strong>Spectrum ID: ${spectrumID}</strong></span>
-                    <br> <span><strong>Precursor:</strong> ${spectra[spectrumID].precursor_mass.toFixed(3)} Da</span>
-                    <span style="margin: 0 10px; color: #bbb;">|</span> 
+                    <br> <span><strong>Precursor (m/z):</strong> ${precursor_mass?.toFixed(3) ?? 'n/a'}</span>
+                    <span style="margin: 0 10px; color: #bbb;">|</span>
+                    <span><strong>Retention Time (s):</strong> ${retention_time_seconds?.toFixed(3) ?? 'n/a'}</span>
+                    <span style="margin: 0 10px; color: #bbb;">|</span>
                     <span><strong>MS Score:</strong> ${match.score}</span>`;
-            
-    if(spectra[spectrumID].charge != null){
-        infoText += `<span style="margin: 0 10px; color: #bbb;">|</span> 
-                     <span><strong>Charge:</strong> +${spectra[spectrumID].charge}</span>`;
+
+    if(charge != null){
+        infoText += `<span style="margin: 0 10px; color: #bbb;">|</span>
+                     <span><strong>Charge:</strong> +${charge}</span>`;
     } 
     infoDiv.innerHTML = infoText;
 
@@ -71,11 +73,10 @@ function initPeakTable(svgSpectrum){
 
         const line = tbPeak.insertRow();
         line.setAttribute("nid", peak.getAttribute("nid"));
+        line.dataset.peakId = peak.id;
         line.addEventListener('click', e => {
             const nid = peak.getAttribute("nid").split(',');
-            // Important, because peaks are highlighted differently depending on whether they were selected directly from a peak/peak row or from a monomer.
-            peak.setAttribute("clicked", true);
-            selectMS(nid);
+            selectMS(nid, peak);
         });
         const peakMzCell = line.insertCell();
         peakMzCell.innerHTML = peak.getAttribute('mz');  
@@ -135,7 +136,6 @@ function colorMatchedPeaks(spectrumID, variantID){
         const peakLine = document.createElementNS(svgns, 'line');
         peakLine.setAttribute("id", `${peak.x}`);
         peakLine.setAttribute("nid", `${nid}`);
-        peakLine.setAttribute("clicked", false);
         // set peak info to prepare for initialization of peak table.
         peakLine.setAttribute("mz", `${mz.toFixed(3)}`);
         peakLine.setAttribute("intensity", `${intensity.toFixed(1)}`);
@@ -147,7 +147,7 @@ function colorMatchedPeaks(spectrumID, variantID){
         peakLine.setAttribute('y1', origY);
         peakLine.setAttribute('x2', coordx);
         peakLine.setAttribute('y2', coordy);
-        peakLine.setAttribute('stroke', '#2a6881');
+        peakLine.setAttribute('stroke', matchedPeakColor);
         peakLine.setAttribute('stroke-width', '4');
         svgSpectrum.appendChild(peakLine);
     }
@@ -416,7 +416,7 @@ function darkenColor(hex, percent = 10) {
   return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase()}`;
 }
 
-function selectMS(nid){
+function selectMS(nid, clickedPeak){
     let nidString = nid.map(String);
     let nidInt = nid.map(Number);
     const hasInvalidIdx = nidInt.some(Number.isNaN);
@@ -424,26 +424,19 @@ function selectMS(nid){
 
     // select peaks
     const svgSpectrum = document.getElementById('spectrumSvg');
-    const spectrumClick =  Array.from(svgSpectrum.childNodes).some(peakLine => peakLine.getAttribute('clicked') === 'true');
     for(const peak of svgSpectrum.childNodes){
         if(!peak.id) continue;
         const nidPeak = peak.getAttribute('nid').split(',');
         const sameNids = nidPeak.length === nidString.length && nidPeak.every(val => nidString.includes(val));
-        const containNids = nidPeak.some(val => nidString.includes(val));
-        if(sameNids){
-            // all nids are explained by this peak 
-            peak.setAttribute("opacity", "1");
-            peak.removeAttribute('stroke-dasharray');
-        } else if (containNids && !spectrumClick){
-            // not all nids are explained by this peak and peak was selected via variant graph
-            peak.setAttribute("opacity", "1");
+        // Only graph selections highlight partial fragment matches.
+        const partialMatch = !clickedPeak && !sameNids && nidPeak.some(val => nidString.includes(val));
+        const selected = clickedPeak ? peak === clickedPeak : sameNids || partialMatch;
+        peak.setAttribute('stroke', selected ? selectedPeakColor : matchedPeakColor);
+        if(partialMatch){
             peak.setAttribute('stroke-dasharray', '2 2');
         } else {
-            peak.setAttribute("opacity", "0.5");
             peak.removeAttribute('stroke-dasharray');
         }
-        // ensures that peak is reset to default when selected again 
-        peak.setAttribute('clicked', false);
     }
      
     // select peak Table
@@ -451,7 +444,7 @@ function selectMS(nid){
     [...peakTableBody['rows']].forEach(r => {
         const nidRow = r.getAttribute('nid').split(',');
         const sameNids = nidRow.length === nidString.length && nidRow.every(val => nidString.includes(val));
-        if (sameNids){
+        if (clickedPeak ? r.dataset.peakId === clickedPeak.id : sameNids){
             r.style.border = "2px solid #9EC37B";
             r.style.background = '#ddfcdb';
             r.scrollIntoView({
@@ -491,9 +484,8 @@ function deselectMS(){
     const svgSpectrum = document.getElementById('spectrumSvg');
     for(const peak of svgSpectrum.childNodes){
         if(!peak.id) continue;
-        peak.setAttribute("opacity", "1");
+        peak.setAttribute('stroke', matchedPeakColor);
         peak.removeAttribute('stroke-dasharray');
-        peak.setAttribute('clicked', false);
     }
 
     // deselect peak Table

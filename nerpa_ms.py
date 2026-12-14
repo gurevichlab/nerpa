@@ -347,6 +347,7 @@ def build_html_report(
         monomer_names_helper: MonomerNamesHelper,
         spectra_matches_filterin_config: SpectraMatchesFilteringConfig | None = None,
         template_free: bool = False,
+        spectra_path: Path | None = None,
 ) -> None:
    cfg = HTMLReportConfig(
        main_out_dir=nerpa_results,
@@ -354,6 +355,7 @@ def build_html_report(
        mode='nerpa-ms',
        generated_candidate_nrps_path=nerpa_ms_core_results / "nerpa-ms-output.json",
        mass_spec_matching_results_dir=nerpa_ms_varquest_results,
+       spectra=spectra_path,
        spectra_matches_filtering_config=spectra_matches_filterin_config,
        template_free=template_free,
    )
@@ -448,6 +450,7 @@ def main() -> int:
             monomer_names_helper=monomer_names_helper,
             spectra_matches_filterin_config=spectra_matches_filtering_config,
             template_free=args.de_novo_mode,
+            spectra_path=args.spectra,
         )
     except Exception:
         log.exception("Nerpa-MS failed")

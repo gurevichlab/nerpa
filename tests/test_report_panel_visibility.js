@@ -110,3 +110,30 @@ test('Nerpa-MS restores the diff preference after a match without a diff', () =>
     clickEye('candidate');
     assert.deepEqual(drawn, ['a', 'a', 'c', 'c']);
 });
+
+test('Nerpa-MS exposes MGF columns and renders retention time in the spectrum detail', () => {
+    const { run, element } = loadReport('ms_report_template.html', {
+        data,
+        spectra: {
+            measured: { peaks: [], precursor_mass: 456.78912, retention_time_seconds: 0 },
+            missing: { peaks: [], precursor_mass: null, retention_time_seconds: null },
+        },
+        ChemDoodle: {
+            PerspectiveCanvas: class { styles = {}; loadSpectrum() {} },
+            readJCAMP() {},
+        },
+    });
+    for (const header of ['Precursor Mass (m/z)', 'Retention Time (s)']) {
+        assert.equal(run(`mainColumns.find(col => col.header === ${JSON.stringify(header)}).hidden`), true);
+    }
+    element('spectrum').getBoundingClientRect = () => ({ width: 200, height: 100 });
+    element('spectrumSvg').childNodes = [];
+    run(readFileSync(join(reportDir, 'static/interaction_ms.js'), 'utf8'));
+    run(`peakArrayToJcamp = colorMatchedPeaks = initPeakTable = () => {};
+        getSpectrumVariantMatch = () => ({ score: 42 });
+        drawSpectrum('measured', 'variant');`);
+    assert.match(element('spectrumInfo').innerHTML, /Precursor \(m\/z\):<\/strong> 456\.789/);
+    assert.match(element('spectrumInfo').innerHTML, /Retention Time \(s\):<\/strong> 0\.000/);
+    run(`drawSpectrum('missing', 'variant');`);
+    assert.match(element('spectrumInfo').innerHTML, /Retention Time \(s\):<\/strong> n\/a/);
+});

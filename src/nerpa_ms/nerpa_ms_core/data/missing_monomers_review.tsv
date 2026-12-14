@@ -1,0 +1,129 @@
+residue	profile	methylated	status	smiles	rban_name	design	note
+Aad	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCC(=O)O)C(=O)NCC(=O)O	NMe-Aad	N-methyl	
+Aib	AMINO_CN_PROFILE	true	not_recognized				N-methyl-Aib probe gave an unknown monomer; this is not a claim of chemical impossibility.
+Bza	AMINO_CN_PROFILE	true	deferred				Plain benzoate has no amino site; no suitable bundled methylated amino derivative was selected.
+Dab	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCN)C(=O)NCC(=O)O	NMe-Dab	N-methyl	
+Dpr	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](CN)C(=O)NCC(=O)O	Dpr	unmodified	
+Dpr	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CN)C(=O)NCC(=O)O	NMe-Dpr	N-methyl	
+His	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1cnc[nH]1)C(=O)NCC(=O)O	NMe-His	N-methyl	
+Hse	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](CCO)C(=O)NCC(=O)O	Hse	unmodified	
+Hse	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCO)C(=O)NCC(=O)O	NMe-Hse	N-methyl	
+Lys	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCCN)C(=O)NCC(=O)O	NMe-Lys	N-methyl	
+Hpr	AMINO_CN_PROFILE	true	backbone_n_methyl_incompatible				Backbone N-methylpipecolate has no N-H for an incoming ordinary amide; alternative methylation sites were not pursued.
+Dhpg	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](c1cc(O)cc(O)c1)C(=O)NCC(=O)O	NMe-Dhpg	N-methyl	
+Aad	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CCCC(=O)O)C(=O)O	Aad	unmodified	
+Aad	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCC(=O)O)C(=O)O	NMe-Aad	N-methyl	
+Aib	AMINO_N_PROFILE	true	not_recognized				N-methyl-Aib probe gave an unknown monomer; this is not a claim of chemical impossibility.
+Arg	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCN=C(N)N)C(=O)O	NMe-Arg	N-methyl	
+Asn	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CC(N)=O)C(=O)O	NMe-Asn	N-methyl	
+Asp	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CC(=O)O)C(=O)O	NMe-Asp	N-methyl	
+Bza	AMINO_N_PROFILE	true	deferred				Plain benzoate has no amino site; no suitable bundled methylated amino derivative was selected.
+Cys	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CS)C(=O)O	NMe-Cys	N-methyl	
+Dab	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CCN)C(=O)O	Dab	unmodified	
+Dab	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCN)C(=O)O	NMe-Dab	N-methyl	
+Dpr	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CN)C(=O)O	Dpr	unmodified	
+Dpr	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CN)C(=O)O	NMe-Dpr	N-methyl	
+Gly	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)CC(=O)O	NMe-Gly	N-methyl	
+His	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1cnc[nH]1)C(=O)O	NMe-His	N-methyl	
+Hpg	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](c1ccc(O)cc1)C(=O)O	NMe-Hpg	N-methyl	
+Hse	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CCO)C(=O)O	Hse	unmodified	
+Hse	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCO)C(=O)O	NMe-Hse	N-methyl	
+Orn	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCN)C(=O)O	NMe-Orn	N-methyl	
+Hpr	AMINO_N_PROFILE	false	verified	NCC(=O)N1CCCC[C@H]1C(=O)O	Hpr	unmodified	
+Hpr	AMINO_N_PROFILE	true	backbone_n_methyl_incompatible				Backbone N-methylpipecolate has no N-H for an incoming ordinary amide; alternative methylation sites were not pursued.
+Thr	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H]([C@H](O)C)C(=O)O	NMe-Thr	N-methyl	
+Trp	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1c[nH]c2ccccc12)C(=O)O	NMe-Trp	N-methyl	
+Dhpg	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](c1cc(O)cc(O)c1)C(=O)O	NMe-Dhpg	N-methyl	
+Aad	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CCCC(=O)O)C(=O)NCC(=O)O	NMe-Aad	N-methyl	
+Aib	AMINO_C_PROFILE	true	not_recognized				N-methyl-Aib probe gave an unknown monomer; this is not a claim of chemical impossibility.
+Arg	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CCCN=C(N)N)C(=O)NCC(=O)O	NMe-Arg	N-methyl	
+Asn	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CC(N)=O)C(=O)NCC(=O)O	NMe-Asn	N-methyl	
+Asp	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CC(=O)O)C(=O)NCC(=O)O	NMe-Asp	N-methyl	
+Bza	AMINO_C_PROFILE	true	deferred				Plain benzoate has no amino site; no suitable bundled methylated amino derivative was selected.
+Cys	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CS)C(=O)NCC(=O)O	NMe-Cys	N-methyl	
+Dab	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CCN)C(=O)NCC(=O)O	NMe-Dab	N-methyl	
+Dpr	AMINO_C_PROFILE	false	verified	N[C@@H](CN)C(=O)NCC(=O)O	Dpr	unmodified	
+Dpr	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CN)C(=O)NCC(=O)O	NMe-Dpr	N-methyl	
+Gln	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CCC(N)=O)C(=O)NCC(=O)O	NMe-Gln	N-methyl	
+Hse	AMINO_C_PROFILE	false	verified	N[C@@H](CCO)C(=O)NCC(=O)O	Hse	unmodified	
+Hse	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CCO)C(=O)NCC(=O)O	NMe-Hse	N-methyl	
+Lys	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CCCCN)C(=O)NCC(=O)O	NMe-Lys	N-methyl	
+Hpr	AMINO_C_PROFILE	false	verified	N1CCCC[C@H]1C(=O)NCC(=O)O	Hpr	unmodified	
+Hpr	AMINO_C_PROFILE	true	verified	N(C)1CCCC[C@H]1C(=O)NCC(=O)O	NMe-Hpr	N-methyl	
+Thr	AMINO_C_PROFILE	true	verified	N(C)[C@@H]([C@H](O)C)C(=O)NCC(=O)O	NMe-Thr	N-methyl	
+bAla	AMINO_C_PROFILE	false	verified	NCCC(=O)NCC(=O)O	bAla	unmodified	
+bAla	AMINO_C_PROFILE	true	verified	N(C)CCC(=O)NCC(=O)O	NMe-bAla	N-methyl	
+Dhpg	AMINO_C_PROFILE	true	verified	N(C)[C@@H](c1cc(O)cc(O)c1)C(=O)NCC(=O)O	NMe-Dhpg	N-methyl	
+Aad	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCC(=O)O)C(=O)OCC(=O)O	NMe-Aad	N-methyl	
+Aib	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)NC(C)(C)C(=O)OCC(=O)O	Aib	unmodified	
+Aib	AMINO_N_ESTER_C_PROFILE	true	not_recognized				N-methyl-Aib probe gave an unknown monomer; this is not a claim of chemical impossibility.
+Arg	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCN=C(N)N)C(=O)OCC(=O)O	NMe-Arg	N-methyl	
+Asn	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CC(N)=O)C(=O)OCC(=O)O	NMe-Asn	N-methyl	
+Bza	AMINO_N_ESTER_C_PROFILE	false	verified_review	NCC(=O)Nc1ccc(C(=O)OCC(=O)O)cc1	pNH2-Bz	pNH2-Bz	Bundled aminobenzoate derivative; review use as Bza replacement.
+Bza	AMINO_N_ESTER_C_PROFILE	true	deferred				Plain benzoate has no amino site; no suitable bundled methylated amino derivative was selected.
+Cys	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CS)C(=O)OCC(=O)O	Cys	unmodified	
+Cys	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CS)C(=O)OCC(=O)O	NMe-Cys	N-methyl	
+Dab	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CCN)C(=O)OCC(=O)O	Dab	unmodified	
+Dab	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCN)C(=O)OCC(=O)O	NMe-Dab	N-methyl	
+Dpr	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CN)C(=O)OCC(=O)O	Dpr	unmodified	
+Dpr	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CN)C(=O)OCC(=O)O	NMe-Dpr	N-methyl	
+His	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1cnc[nH]1)C(=O)OCC(=O)O	NMe-His	N-methyl	
+Hpg	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](c1ccc(O)cc1)C(=O)OCC(=O)O	NMe-Hpg	N-methyl	
+Hse	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CCO)C(=O)OCC(=O)O	Hse	unmodified	
+Hse	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCO)C(=O)OCC(=O)O	NMe-Hse	N-methyl	
+Lys	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCCN)C(=O)OCC(=O)O	NMe-Lys	N-methyl	
+Orn	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCN)C(=O)OCC(=O)O	NMe-Orn	N-methyl	
+Hpr	AMINO_N_ESTER_C_PROFILE	true	backbone_n_methyl_incompatible				Backbone N-methylpipecolate has no N-H for an incoming ordinary amide; alternative methylation sites were not pursued.
+Ser	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CO)C(=O)OCC(=O)O	NMe-Ser	N-methyl	
+Trp	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1c[nH]c2ccccc12)C(=O)OCC(=O)O	NMe-Trp	N-methyl	
+bAla	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)CCC(=O)OCC(=O)O	NMe-bAla	N-methyl	
+Dhpg	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](c1cc(O)cc(O)c1)C(=O)OCC(=O)O	NMe-Dhpg	N-methyl	
+Aad	AMINO_CN_ESTER_O_PROFILE	false	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Aad	AMINO_CN_ESTER_O_PROFILE	true	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Aib	AMINO_CN_ESTER_O_PROFILE	false	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Aib	AMINO_CN_ESTER_O_PROFILE	true	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Ala	AMINO_CN_ESTER_O_PROFILE	false	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Ala	AMINO_CN_ESTER_O_PROFILE	true	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Arg	AMINO_CN_ESTER_O_PROFILE	false	verified_review	NCC(=O)N[C@@H](C(O)C(O9)CN=C(N)N)C(=O)NCC(=O)NCC9=O	diOH-Arg	diOH-Arg	Bundled hydroxylated derivative; review substitution mass, ester site, and stereochemistry before use.
+Arg	AMINO_CN_ESTER_O_PROFILE	true	verified_review	NCC(=O)N(C)[C@@H](C(O)C(O9)CN=C(N)N)C(=O)NCC(=O)NCC9=O	NMe-diOH-Arg	NMe-diOH-Arg	Bundled hydroxylated derivative; review substitution mass, ester site, and stereochemistry before use.
+Asn	AMINO_CN_ESTER_O_PROFILE	true	verified_review	NCC(=O)N(C)[C@@H](C(O9)C(N)=O)C(=O)NCC(=O)NCC9=O	NMe-OH-Asn	NMe-OH-Asn	Bundled hydroxylated derivative; review substitution mass, ester site, and stereochemistry before use.
+Asp	AMINO_CN_ESTER_O_PROFILE	false	verified_review	NCC(=O)N[C@@H](C(O9)C(=O)O)C(=O)NCC(=O)NCC9=O	OH-Asp	OH-Asp	Bundled hydroxylated derivative; review substitution mass, ester site, and stereochemistry before use.
+Asp	AMINO_CN_ESTER_O_PROFILE	true	verified_review	NCC(=O)N(C)[C@@H](C(O9)C(=O)O)C(=O)NCC(=O)NCC9=O	NMe-OH-Asp	NMe-OH-Asp	Bundled hydroxylated derivative; review substitution mass, ester site, and stereochemistry before use.
+Bza	AMINO_CN_ESTER_O_PROFILE	false	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Bza	AMINO_CN_ESTER_O_PROFILE	true	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Cys	AMINO_CN_ESTER_O_PROFILE	false	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Cys	AMINO_CN_ESTER_O_PROFILE	true	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Dab	AMINO_CN_ESTER_O_PROFILE	false	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Dab	AMINO_CN_ESTER_O_PROFILE	true	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Gln	AMINO_CN_ESTER_O_PROFILE	false	verified_review	NCC(=O)N[C@@H](C(O9)CC(N)=O)C(=O)NCC(=O)NCC9=O	bOH-Gln	bOH-Gln	Bundled hydroxylated derivative; review substitution mass, ester site, and stereochemistry before use.
+Gln	AMINO_CN_ESTER_O_PROFILE	true	verified_review	NCC(=O)N(C)[C@@H](C(O9)CC(N)=O)C(=O)NCC(=O)NCC9=O	NMe-bOH-Gln	NMe-bOH-Gln	Bundled hydroxylated derivative; review substitution mass, ester site, and stereochemistry before use.
+Glu	AMINO_CN_ESTER_O_PROFILE	false	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Glu	AMINO_CN_ESTER_O_PROFILE	true	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Gly	AMINO_CN_ESTER_O_PROFILE	false	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Gly	AMINO_CN_ESTER_O_PROFILE	true	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+His	AMINO_CN_ESTER_O_PROFILE	false	verified_review	NCC(=O)N[C@@H](C(O9)c1cnc[nH]1)C(=O)NCC(=O)NCC9=O	OH-His	OH-His	Bundled hydroxylated derivative; review substitution mass, ester site, and stereochemistry before use.
+His	AMINO_CN_ESTER_O_PROFILE	true	verified_review	NCC(=O)N(C)[C@@H](C(O9)c1cnc[nH]1)C(=O)NCC(=O)NCC9=O	NMe-OH-His	NMe-OH-His	Bundled hydroxylated derivative; review substitution mass, ester site, and stereochemistry before use.
+Hpg	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N[C@@H](c1ccc(O9)cc1)C(=O)NCC(=O)NCC9=O	Hpg	native phenol	Used a native side-chain hydroxyl in a cyclic test scaffold.
+Hpg	AMINO_CN_ESTER_O_PROFILE	true	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Ile	AMINO_CN_ESTER_O_PROFILE	false	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Ile	AMINO_CN_ESTER_O_PROFILE	true	verified_review	NCC(=O)N(C)[C@@H](C(C)CCO9)C(=O)NCC(=O)NCC9=O	NMe-OH-Ile	NMe-OH-Ile	Bundled hydroxylated derivative; review substitution mass, ester site, and stereochemistry before use.
+Leu	AMINO_CN_ESTER_O_PROFILE	true	verified_review	NCC(=O)N(C)[C@@H](C(O9)C(C)C)C(=O)NCC(=O)NCC9=O	NMe-3OH-Leu	NMe-3OH-Leu	Bundled hydroxylated derivative; review substitution mass, ester site, and stereochemistry before use.
+Lys	AMINO_CN_ESTER_O_PROFILE	false	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Lys	AMINO_CN_ESTER_O_PROFILE	true	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Orn	AMINO_CN_ESTER_O_PROFILE	false	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Orn	AMINO_CN_ESTER_O_PROFILE	true	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Phe	AMINO_CN_ESTER_O_PROFILE	true	verified_review	NCC(=O)N(C)[C@@H](C(O9)c1ccccc1)C(=O)NCC(=O)NCC9=O	bOH-NMe-Phe	bOH-NMe-Phe	Bundled hydroxylated derivative; review substitution mass, ester site, and stereochemistry before use.
+Hpr	AMINO_CN_ESTER_O_PROFILE	false	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Hpr	AMINO_CN_ESTER_O_PROFILE	true	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Pro	AMINO_CN_ESTER_O_PROFILE	false	verified_review	NCC(=O)N1CC(O9)C[C@H]1C(=O)NCC(=O)NCC9=O	4OH-Pro	4OH-Pro	Bundled hydroxylated derivative; review substitution mass, ester site, and stereochemistry before use.
+Pro	AMINO_CN_ESTER_O_PROFILE	true	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Ser	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CO9)C(=O)NCC(=O)NCC9=O	NMe-Ser	NMe-Ser	Used a native side-chain hydroxyl in a cyclic test scaffold.
+Trp	AMINO_CN_ESTER_O_PROFILE	false	verified_review	NCC(=O)N[C@@H](Cc1c[nH]c2ccc(O9)cc12)C(=O)NCC(=O)NCC9=O	OH-Trp	OH-Trp	Bundled hydroxylated derivative; review substitution mass, ester site, and stereochemistry before use.
+Trp	AMINO_CN_ESTER_O_PROFILE	true	verified_review	NCC(=O)N(C)[C@@H](Cc1c[nH]c2ccc(O9)cc12)C(=O)NCC(=O)NCC9=O	NMe-OH-Trp	NMe-OH-Trp	Bundled hydroxylated derivative; review substitution mass, ester site, and stereochemistry before use.
+Tyr	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1ccc(O9)cc1)C(=O)NCC(=O)NCC9=O	NMe-Tyr	NMe-Tyr	Used a native side-chain hydroxyl in a cyclic test scaffold.
+Val	AMINO_CN_ESTER_O_PROFILE	false	verified_review	NCC(=O)N[C@@H](C(C)(C)O9)C(=O)NCC(=O)NCC9=O	bOH-Val	bOH-Val	Bundled hydroxylated derivative; review substitution mass, ester site, and stereochemistry before use.
+Val	AMINO_CN_ESTER_O_PROFILE	true	verified_review	NCC(=O)N(C)[C@@H](C(C)CO9)C(=O)NCC(=O)NCC9=O	gOH-NMe-Val	gOH-NMe-Val	Bundled hydroxylated derivative; review substitution mass, ester site, and stereochemistry before use.
+bAla	AMINO_CN_ESTER_O_PROFILE	false	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+bAla	AMINO_CN_ESTER_O_PROFILE	true	deferred				No straightforward free side-chain alcohol or phenol selected. Do not use carboxyl or amide oxygens as substitutes.
+Dhpg	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N[C@@H](c1cc(O9)cc(O)c1)C(=O)NCC(=O)NCC9=O	Dhpg	native phenol	Used a native side-chain hydroxyl in a cyclic test scaffold.
+Dhpg	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](c1cc(O9)cc(O)c1)C(=O)NCC(=O)NCC9=O	NMe-Dhpg	N-methyl with native phenol	Used a native side-chain hydroxyl in a cyclic test scaffold.

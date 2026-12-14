@@ -1114,6 +1114,31 @@ PARAS substrates:
 Number of raw PARAS substrates: 37
 
 PARAS substrates converted to Nerpa core residues:
+ ['Aad', 'Aib', 'Ala', 'Ant', 'Arg', 'Asn', 'Asp', 'Bza', 'Cys', 'Dab', 'Dhpg', 'Dpr', 'Gln', 'Glu', 'Gly', 'His', 'Hpg', 'Hpr', 'Hse', 'Ile', 'Leu', 'Lys', 'Orn', 'Phe', 'Pro', 'Ser', 'Thr', 'Trp', 'Tyr', 'Val', 'bAla']
+Number of distinct Nerpa core residues among PARAS substrates: 31
+
+PARAS substrates collapsed to the same Nerpa core residue:
+Ala: D-alanine, alanine
+Orn: N5-acetyl-N5-hydroxyornithine, N5-formyl-N5-hydroxyornithine, N5-hydroxyornithine, ornithine
+Pro: 4R-hydroxyproline, proline
+Tyr: R-beta-hydroxytyrosine, tyrosine
+
+Norine database contains 296 distinct core residues.
+
+PARAS residues absent from the Norine database:
+['Ant']
+Number of PARAS residues absent from the Norine database: 1
+
+Supported core residues: ['Aad', 'Aib', 'Ala', 'Arg', 'Asn', 'Asp', 'Bza', 'Cys', 'Dab', 'Dhpg', 'Dpr', 'Gln', 'Glu', 'Gly', 'His', 'Hpg', 'Hpr', 'Hse', 'Ile', 'Leu', 'Lys', 'Orn', 'Phe', 'Pro', 'Ser', 'Thr', 'Trp', 'Tyr', 'Val', 'bAla']
+Number of supported core residues: 30
+#+end_example
+
+#+begin_example
+PARAS substrates:
+ ['2,3-diaminopropionic acid', '2,3-dihydroxybenzoic acid', '2,4-diaminobutyric acid', '2-aminoadipic acid', '2-aminoisobutyric acid', '3,5-dihydroxyphenylglycine', '4-hydroxyphenylglycine', '4R-hydroxyproline', 'D-alanine', 'N5-acetyl-N5-hydroxyornithine', 'N5-formyl-N5-hydroxyornithine', 'N5-hydroxyornithine', 'R-beta-hydroxytyrosine', 'alanine', 'anthranilic acid', 'arginine', 'asparagine', 'aspartic acid', 'beta-alanine', 'cysteine', 'glutamic acid', 'glutamine', 'glycine', 'histidine', 'homoserine', 'isoleucine', 'leucine', 'lysine', 'ornithine', 'phenylalanine', 'pipecolic acid', 'proline', 'serine', 'threonine', 'tryptophan', 'tyrosine', 'valine']
+Number of raw PARAS substrates: 37
+
+PARAS substrates converted to Nerpa core residues:
  ['Aad', 'Aib', 'Ala', 'Ant', 'Arg', 'Asn', 'Asp', 'Bza', 'Cys', 'Dab', 'Dpr', 'Gln', 'Glu', 'Gly', 'His', 'Hpg', 'Hse', 'Ile', 'Leu', 'Lys', 'Orn', 'Phe', 'Pip', 'Pro', 'Ser', 'Thr', 'Trp', 'Tyr', 'Val', 'bAla', 'dHpg']
 Number of distinct Nerpa core residues among PARAS substrates: 31
 
@@ -1152,7 +1177,7 @@ The columns of the table are:
   * =PARAS= -- the format used by PARAS;
   * =antiSMASH_short= -- from the times specificity prediction was done by antiSMASH. Probably will be removed in the future;
 - =MonomerName= -- the name of the monomer in the given format;
-- =NerpaResidue= -- the core residue corresponding to the monomer. The name follows the =rBAN/Norine= format;
+- =NerpaResidue= -- the core residue corresponding to the monomer. The name follows the =rBAN/Norine= spelling when possible but can deviate from it. E.g. =Hpg= is used for =rBAN='s =OH-dHpg= because =Hpg= is its [[https://escholarship.org/content/qt1s12s8t4/qt1s12s8t4_noSplash_5f67ecfe2818d3c84403facf64cb8be9.pdf?utm_source=openai#page=138][putative biosynthetic parent]];
 - =Modification= -- the modification(s) present in the monomer, if any. 
   Examples are:
   * =E= -- epimerization (D-configuration);
@@ -1325,4 +1350,78 @@ In *template-free* Nerpa-MS tries to predict the BGC product from scratch. Algor
 Since there's no limit on the number of modifications, the initial amino acid composition in the artificial templates is irrelevant.
 
 Note: =template-free= mode has not been fully implemented yet.
+**** Monomers database
+ =Nerpa-MS= relies on a database of monomers (see =MonomersDB= type in the code) apply modifications to NRPs. =Nerpa-MS= basically performs transplantations -- cut monomers out of existing NRPs and rewire them into the newly generated ones. The monomers are indexed by their =BindingSitesProfile= -- which bonds they had in the original NRP.
+ 
+This database is currently incomplete, and some candidate NRPs may not be generated because =Nerpa-MS= can't find the appropriate entry in the database.
+***** Monomers
+Each database monomer is characterized by three components:
+- =Core residue= -- as defined in the =Nerpa= model;
+- =Methylation= -- whether the monomer is methylated or not;
+- =Binding sites profile= -- which bonds the monomer had in the original NRP (see below).
+  
+=BindingSitesProfile= records which bonds were connected to the monomer and to which atoms. 
+   #+begin_src rust
+    pub static SUPPORTED_BS_PROFILES: LazyLock<Vec<&BindingSitesProfile>> = LazyLock::new(|| {
+        vec![
+            &AMINO_CN_PROFILE,
+            &AMINO_N_PROFILE,
+            &AMINO_C_PROFILE,
+            &AMINO_N_ESTER_C_PROFILE,
+            &AMINO_CN_ESTER_O_PROFILE,
+        ]
+    });
+    #+end_src
+ 
+ E.g. =AMINO_CN_ESTER_O_PROFILE= means that the monomer should have three bonds: two =AMINO= bonds attached to its =C= and =N= atoms and one =ESTER= bond attached to its =O= atom.
+
+***** Populating the monomers database
+Ideally, we would like the database to include every (=BindingSitesProfile=, =CoreResidue=, =Methylation=) combination except for the impossible ones, or improbable in the context of NRPs. However, we're not quite there yet.
+
+The script [[src/nerpa_ms/nerpa_ms_core/src/bin/check_monomers_db.rs][check_monomers_db.rs]] checks which combinations are missing from the database.
+
+First, the database was populated with the monomers from [[data/input/pnrpdb2.tsv][PNRPDB2]]. This left 128 combinations missing, as listed in [[src/nerpa_ms/nerpa_ms_core/data/missing_monomers.tsv][missing_monomers.tsv]].
+
+Then, I tried to fill in the missing combinations with the help of AI. The task was to create SMILES with a monomer with the specified features. It managed to handle about 84 cases. Other 44 require further inspection and making some decisions.
+
+****** Where things stand
+
+*38 of the 128 listed combinations still lack a verified SMILES.* The other 84 are in =missing_monomers_first_pass.tsv=: 72 straightforward matches and 18 flagged for review. None has been imported into =monomers_db.json=.
+
+
+****** DONE Six name-mapping fixes: methylated =dHpg= and =Pip=
+
+******* Last update
+Cleaned up the mess in the =monomer_names_table.tsv=. =Dhpg= is now mapped to =Dhpg=, =dHpg= is mapped to =Hpg=, and =Pip= is changed to =Hpr=.
+******* Descripton
+rBAN already finds the right structures and profiles: =NMe-Dhpg= for all five =dHpg= rows, and =NMe-Hpr= for the =Pip= row with =AMINO_C_PROFILE=. Nerpa rejects them because the mapped core labels are =Dhpg= and =Hpr=, not the supported =dHpg= and =Pip=.
+
+*Next:* Correct the two existing mapping rows and rerun the six probes. No new rBAN monomer definitions are needed.
+
+****** Four recognition failures: methylated =Aib=
+
+rBAN returned an unknown monomer for the N-methyl-Aib probes across the four profiles without a side-chain ester attachment. That’s a recognition failure, not evidence that the structure is impossible.
+
+*Next:* Check whether rBAN recognizes isolated N-methyl-Aib. If it doesn’t, inspect the bundled definitions before trying more peptide scaffolds. If the definition is missing, defer these four to the custom-definition pass.
+
+****** Three incompatible N-methyl designs: =Pip= with an incoming amide
+
+Putting a methyl group on pipecolate’s ring nitrogen leaves no N–H for the ordinary incoming amide required by these profiles. This rules out the *N-methyl design*, not every structure that Nerpa might label =methylated=.
+
+*Next:* Check for a bundled, ring-carbon-methylated pipecolate with credible NRP precedent. If there isn’t one, leave these rows out rather than invent a default.
+
+****** Four methylated =Bza= rows: no suitable bundled candidate selected
+
+Plain benzoate has no amino group, so it can’t serve in profiles that require an incoming amide. A bundled aminobenzoate passed one *unmethylated* profile, but we haven’t selected a methylated counterpart.
+
+*Next:* Treat the profiles separately. =AMINO_C_PROFILE= doesn’t require an amino group, so check for a credible methylated benzoate there first. For the other three, require a plausible methylated derivative that still has a usable amino site; otherwise leave them unfilled.
+
+****** Twenty-seven side-chain ester rows: attachment site or plausibility
+
+=AMINO_CN_ESTER_O_PROFILE= needs two amide connections *and* a separate ester attachment through oxygen. Many of these residues lack a side-chain alcohol or phenol. Others, such as methylated =Hpg=, already have a plausible attachment site and are better candidates for another pass.
+
+*Next:* Test native hydroxyls first, then consider bundled hydroxylated derivatives with NRP precedent. For each derivative, record the mass change and attachment site before deciding whether to import it. Don’t add an =–OH= just to fill a row. Also test both methylation states of =Hse=: its side-chain hydroxyl makes it a good candidate, but the inventory checker omitted those two combinations because it only looks for oxygen in existing database entries. They’re *outside the 44*.
+
+*Suggested order:* Fix the two mappings, test =Hse= and methylated =Hpg=, then review the 18 flagged matches before importing them. Leave speculative chemistry for last.
+
 

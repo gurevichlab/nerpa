@@ -70,6 +70,11 @@ PNRPDB2_MIBIG_NORINE = NERPA_ROOT / 'data' / 'input' / 'pnrpdb2_mibig_norine_ded
 MIBIG_NORINE_PREPROCESSED = NERPA_ROOT / 'data' / 'input' / 'preprocessed' / 'pnrpdb2_mibig_norine_deduplicated_parsed_rban_records.yaml'
 MIBIG_NORINE_PREPROCESSED_NO_DEDUP = NERPA_ROOT / 'data' / 'input' / 'preprocessed' / 'pnrpdb2_mibig_norine_parsed_rban_records.yaml'
 
+# Inputs and output for the Nerpa-MS candidate-generation monomer database.
+NERPA_MS_CORE = NERPA_ROOT / 'src' / 'nerpa_ms' / 'nerpa_ms_core'
+PNRPDB2_PREPROCESSED = PNRPDB2.parent / 'preprocessed' / f'{PNRPDB2.stem}_parsed_rban_records.yaml'
+MISSING_MONOMERS_PREPROCESSED = PNRPDB2_PREPROCESSED.with_name('missing_monomers_review_parsed_rban_records.yaml')
+
 # Clustering and stats on PNRPDB2 compounds
 PNRPDB2_INFO = NERPA_ROOT / 'data' / 'for_training_and_testing' / 'pnrpdb2_info.tsv'
 PNRPDB2_COMPOUND_SIMILARITY = (
@@ -409,7 +414,7 @@ rule preprocess_pnrpdb2:
 
         # filter out compounds for which Nerpa is unable build NRP variants
         PNRPDB2,
-        NRP_PREPROCESSED_DIR / f'{PNRPDB2.stem}_parsed_rban_records.yaml',
+        PNRPDB2_PREPROCESSED,
 
         # only one compound per isomorphic NRP_Variant group (deduplicated)
         SMILES_DIR / 'pnrpdb2_deduplicated.tsv',
@@ -665,3 +670,36 @@ rule compute_norine_monomers_info:
             --out {output.norine_info}
         """
     
+
+rule parse_missing_monomers_review:
+    input:
+        review=NERPA_MS_CORE / 'data' / 'missing_monomers_review.tsv',
+        script=NERPA_ROOT / 'scripts' / 'for_rust_core' / 'missing_monomers_to_parsed_rban_records.py',
+        parser=NERPA_ROOT / 'scripts' / 'for_rust_core' / 'smiles_to_parsed_rban_records.py',
+        configs=expand(str(NERPA_ROOT / 'configs' / '{name}.yaml'),
+                       name=['config', 'rban_config', 'output_config', 'monomers_config']),
+        names=MONOMER_NAMES_TABLE,
+        jar=NERPA_ROOT / 'external_tools' / 'rBAN' / 'rBAN-1.0.jar',
+        custom_monomers=NERPA_ROOT / 'data' / 'nerpa_internal' / 'monomersdb_nerpa.json',
+    output:
+        MISSING_MONOMERS_PREPROCESSED,
+    shell:
+        r"""
+        python {input.script:q} --input {input.review:q} --out {output:q}
+        """
+
+
+rule create_monomers_db:
+    input:
+        records=[PNRPDB2_PREPROCESSED, MISSING_MONOMERS_PREPROCESSED],
+        manifest=NERPA_MS_CORE / 'Cargo.toml',
+        lockfile=NERPA_MS_CORE / 'Cargo.lock',
+        builder=NERPA_MS_CORE / 'src' / 'bin' / 'create_monomers_db.rs',
+        db_logic=NERPA_MS_CORE / 'src' / 'data_types' / 'monomers_db.rs',
+    output:
+        NERPA_MS_CORE / 'data' / 'monomers_db.json',
+    shell:
+        r"""
+        cargo run --release --manifest-path {input.manifest:q} --bin create_monomers_db -- \
+          --parsed-rban-records {input.records:q} --out {output:q}
+        """
