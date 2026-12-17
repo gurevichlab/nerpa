@@ -26,7 +26,7 @@ from src.hmm.hmm_auxiliary_types import (
     DetailedHMMEdge,
     StateIdx,
 )
-from src.hmm.hmm import HMM, HMM_LPUC
+from src.hmm.hmm import HMM
 from src.matching.alignment_to_path_in_hmm import alignment_to_hmm_path
 from src.matching.alignment_step_type import AlignmentStep
 from src.matching.alignment_type import AlignmentLight, alignment_to_light_alignment
@@ -160,9 +160,20 @@ class DetailedHMM:
             return self._hmms[scoring_scheme]
         num_states = len(self.states)
 
-        adj_list = [[(edge_to, edge_data.weight)
-                     for edge_to, edge_data in self.transitions[edge_from].items()]
-                    for edge_from in range(num_states)]
+        adj_list = [
+            [
+                (edge_to, edge_data.weight)
+                for edge_to, edge_data in self.transitions[edge_from].items()
+            ]
+            for edge_from in range(num_states)
+        ]
+        edge_types = [
+            [
+                edge_data.edge_type
+                for edge_to, edge_data in self.transitions[edge_from].items()
+            ]
+            for edge_from in range(num_states)
+        ]
 
 
         emission_scores: list[list[LogOdds]] = [
@@ -188,6 +199,8 @@ class DetailedHMM:
             state_types=[
                 state.state_type for state in self.states
             ],
+            edge_types=edge_types,
+            state_module_idxs=[state.related_module_idx for state in self.states],
             module_names=module_names,
             scoring_scheme=scoring_scheme,
             emission_log_probs_for_p_values=emission_scores_for_p_values

@@ -20,6 +20,7 @@ from src.antismash_parsing.bgc_variant_types import (
     GeneId,
 )
 from src.hmm.hmm_auxiliary_types import (
+    DetailedHMMEdgeType,
     DetailedHMMStateType,
     StateIdx,
 )
@@ -42,6 +43,8 @@ class HMM(NamedTuple):
     emissions: List[List[LogOdds]]  # u -> [log_prob(u -> emission)]
 
     state_types: List[DetailedHMMStateType]
+    edge_types: List[List[DetailedHMMEdgeType]]  # parallel to transitions
+    state_module_idxs: List[Optional[int]]
     module_match_states: List[StateIdx]
     module_start_states: List[StateIdx]
     module_names: List[str]
@@ -68,6 +71,14 @@ class HMM(NamedTuple):
                 self.state_types[state_idx].name
                 for state_idx in range(len(self.state_types))
             ],
+            'edge_types': [
+                [
+                    self.edge_types[state_idx][edge_idx].name
+                    for edge_idx in range(len(self.edge_types[state_idx]))
+                ]
+                for state_idx in range(len(self.edge_types))
+            ],
+            'state_module_idxs': self.state_module_idxs,
             'module_match_states': self.module_match_states,
             'module_start_states': self.module_start_states,
             'module_names': self.module_names,
@@ -95,6 +106,11 @@ class HMM(NamedTuple):
                 DetailedHMMStateType[state_type]
                 for state_type in json_data['state_types']
             ],
+            edge_types=[
+                [DetailedHMMEdgeType[edge_type] for edge_type in row]
+                for row in json_data.get("edge_types", [])
+            ],
+            state_module_idxs=json_data.get("state_module_idxs", []),
             module_start_states=json_data['module_start_states'],
             module_match_states=json_data['module_match_states'],
             module_names=json_data['module_names'],

@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use crate::algo::graph_to_dag::create_mod_graph;
 use crate::algo::template_free_modgraph::create_template_free_modgraph;
 use crate::cli;
-use crate::algo::gen_new_variants::{Altered_rBAN_Record, NewVariantWithOptPaths, generate_new_variants_with_opt_paths};
+use crate::algo::gen_new_variants::{Altered_rBAN_Record, NRPCandidateWithOptPaths, generate_new_variants_with_opt_paths};
 use crate::data_types::common_types::MonomerIdx;
 use crate::data_types::config::{CandidateGenerationConfig, DebugConfig, TemplateBasedConfig, TemplateFreeConfig};
 use anyhow::{Context, Result};
@@ -21,7 +21,7 @@ use crate::io::draw_nerpa_hmm::draw_nerpa_hmm_with_linearization;
 use crate::data_types::alignment::Alignment;
 
 fn draw_hmm_dags_optimal_paths(
-	new_variants_with_opt_paths: &[NewVariantWithOptPaths],
+	new_variants_with_opt_paths: &[NRPCandidateWithOptPaths],
 	item: &InputItem,
 	mod_graph: &ModGraph<'_>,
 	figs_dir: &Path,
@@ -53,7 +53,7 @@ BGC {bgc_id_short}, compound {}: {error:#}",
 }
 
 fn draw_hmms_optimal_paths(
-	new_variants_with_opt_paths: &[NewVariantWithOptPaths],
+	new_variants_with_opt_paths: &[NRPCandidateWithOptPaths],
 	item: &InputItem,
 	figs_dir: &Path,
 	nerpa_root: &Path
@@ -84,7 +84,7 @@ BGC {bgc_id_short}, compound {}: {error:#}",
 }
 
 fn write_alignments(
-	new_variants_with_opt_paths: &[NewVariantWithOptPaths],
+	new_variants_with_opt_paths: &[NRPCandidateWithOptPaths],
 	item: &InputItem,
 	alignments_dir: &PathBuf
 ) -> anyhow::Result<()> {
@@ -139,7 +139,7 @@ pub fn process_input_item_template_based(
 
 	log::debug!("Creating new variants with optimal paths...");
 
-	let new_variants_with_opt_paths: Vec<NewVariantWithOptPaths> = {
+	let new_variants_with_opt_paths: Vec<NRPCandidateWithOptPaths> = {
 		let cfg = CandidateGenerationConfig::TemplateBased(cfg.clone());
 		generate_new_variants_with_opt_paths(
 			&item.hmm,
@@ -282,7 +282,7 @@ pub fn process_input_item_template_free(
 
 	log::debug!("Creating new variants with optimal paths...");
 
-	let new_variants_with_opt_paths: Vec<NewVariantWithOptPaths> = {
+	let new_variants_with_opt_paths: Vec<NRPCandidateWithOptPaths> = {
 		let cfg = CandidateGenerationConfig::TemplateFree(cfg.clone());
 		scaffolds.iter()
 			.zip(mod_graphs.iter())

@@ -51,9 +51,18 @@ const data = [1, 2].map(idx => ({
 
 test('Nerpa keeps open and closed panels and the selected NRP view across matches', () => {
     const drawn = [];
-    const { run, element, clickEye } = loadReport('main_report_template.html', { data, drawn, molecule_image: {} });
-    run(`drawGraph = id => drawn.push(id); showMatchViewer('0');`);
+    const moduleViews = [];
+    const { run, element, clickEye } = loadReport('main_report_template.html', { data, drawn, moduleViews, molecule_image: {} });
+    run(`drawGraph = id => drawn.push(id);
+        drawModulesAlign = (...args) => moduleViews.push('activation:' + args[3]);
+        drawModulesBGC = (...args) => moduleViews.push('genome:' + args[3]);
+        showMatchViewer('0');`);
     assert.equal(element('alignmentViewerContainer').style.display, 'none');
+    assert.equal(element('moduleViewerAlignDiv').style.display, 'block');
+    assert.equal(element('moduleViewerBGCDiv').style.display, 'none');
+    assert.deepEqual(moduleViews, ['activation:table']);
+    clickEye('moduleBGC');
+    assert.deepEqual(moduleViews, ['activation:table', 'genome:table']);
     clickEye('alignment');
     clickEye('genome');
     clickEye('match');
@@ -77,6 +86,26 @@ test('Nerpa keeps open and closed panels and the selected NRP view across matche
     assert.equal(element('moduleViewerBGCDiv').style.display, 'block');
     clickEye('nrp');
     assert.equal(nrpView.value, 'Without residue labels');
+});
+
+test('Nerpa shows P-value after Score for representative and duplicate rows', () => {
+    const { run } = loadReport('main_report_template.html', { data, reportSqlRow: () => ({}) });
+    const scoreIndex = run(`mainColumns.findIndex(col => col.header === 'Score')`);
+    assert.equal(run(`mainColumns[${scoreIndex + 1}].header`), 'P-value');
+    assert.equal(run(`mainColumns[${scoreIndex + 1}].hidden`), false);
+
+    run(`document.createElement = () => ({ dataset: {}, classList: { add() {} }, insertAdjacentHTML() {} });
+        appendMetadataCells = () => {};
+        const renderRow = (pValue, isRepresentative) => buildMainTableRow({
+            item: { Match_ID: '000', score: 20, p_value: pValue },
+            nrp_id: 'nrp1', bgc_id: data[0].bgc_variant_id.bgc_id, bgc_variant_idx: 0, isRepresentative,
+        }).innerHTML;`);
+    for (const isRepresentative of [true, false]) {
+        for (const [value, expected] of [['0.0000001234', '1.23e-7'], ['0', '0.00'], ['null', 'n/a']]) {
+            const cells = [...run(`renderRow(${value}, ${isRepresentative})`).matchAll(/<td[^>]*>(.*?)<\/td>/g)];
+            assert.equal(cells[scoreIndex + 1][1], expected);
+        }
+    }
 });
 
 test('Nerpa-MS restores the diff preference after a match without a diff', () => {

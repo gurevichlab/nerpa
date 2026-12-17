@@ -50,6 +50,10 @@ struct HMM {
     std::string scoring_scheme;
     // Empty for legacy input that does not request p-value estimation.
     std::vector<std::vector<LogProb>> emission_log_probs_for_p_values;
+    // Optional alignment metadata; edge types are parallel to transitions.
+    std::vector<std::vector<std::string>> edge_types;
+    std::vector<std::string> state_types;
+    std::vector<std::optional<int>> state_module_idxs;
 };
 
 struct MatchingConfig {

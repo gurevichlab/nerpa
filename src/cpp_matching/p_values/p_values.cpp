@@ -3,6 +3,7 @@
 #include <exception>
 #include <stdexcept>
 #include "p_values/p_values.h"
+#include "p_values/iteration_score.h"
 
 using namespace std;
 
@@ -115,7 +116,8 @@ vector<double> compute_hmm_p_values(const HMM& hmm) {
 
 void estimate_p_values(vector<MatchInfo>& matches,
                        const unordered_map<BGC_Variant_ID, HMM>& hmms,
-                       int num_threads) {
+                       int num_threads,
+                       bool average_iterations) {
     unordered_map<BGC_Variant_ID, vector<MatchInfo*>> by_variant;
     for (auto& match : matches) {
         if (!hmms.at(match.bgc_variant_id).emission_log_probs_for_p_values.empty()) {
@@ -133,7 +135,8 @@ void estimate_p_values(vector<MatchInfo>& matches,
             const auto& [hmm, group] = groups[i];
             const auto p_values = compute_hmm_p_values(*hmm);
             for (auto* match : *group) {
-                match->p_value = p_values[to_discrete_log_odds(match->score)];
+                const auto score = average_iterations ? average_module_scores(*hmm, *match) : match->score;
+                match->p_value = p_values[to_discrete_log_odds(score)];
             }
         } catch (...) {
 #pragma omp critical

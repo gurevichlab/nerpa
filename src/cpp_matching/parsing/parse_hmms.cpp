@@ -78,6 +78,29 @@ HMM parse_hmm(const nlohmann::json& entry)
         }
     }
 
+    if (entry.contains("edge_types")) {
+        hmm.edge_types = entry.at("edge_types").get<decltype(hmm.edge_types)>();
+        if (!hmm.edge_types.empty()) {
+            if (hmm.edge_types.size() != hmm.transitions.size()) {
+                throw std::runtime_error("Edge types must have one row per HMM state");
+            }
+            for (size_t state = 0; state < hmm.transitions.size(); ++state) {
+                if (hmm.edge_types[state].size() != hmm.transitions[state].size()) {
+                    throw std::runtime_error("Edge types must match the transition rows");
+                }
+            }
+        }
+    }
+    if (entry.contains("state_types")) {
+        hmm.state_types = entry.at("state_types").get<decltype(hmm.state_types)>();
+    }
+    if (entry.contains("state_module_idxs")) {
+        for (const auto& value : entry.at("state_module_idxs")) {
+            if (value.is_null()) hmm.state_module_idxs.emplace_back(std::nullopt);
+            else hmm.state_module_idxs.emplace_back(value.get<int>());
+        }
+    }
+
     hmm.scoring_scheme = entry.value("scoring_scheme", std::string("LOG_PROBS"));
 
     return hmm;

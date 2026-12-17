@@ -24,6 +24,9 @@ int main(int argc, char** argv)
     int min_num_matches_per_bgc, min_num_matches_per_nrp;
     int max_num_matches;
     std::string output_json_path;
+    bool average_iterations = false;
+    app.add_flag("--average-iterations", average_iterations,
+                 "Average repeated module contributions for p-values only");
 
     // Create command line options (very similar to argparse in Python)
     app.add_option("-H,--hmms_json", hmms_json_path,
@@ -96,7 +99,7 @@ int main(int argc, char** argv)
 
         // 5. Estimate p-values after score-based filtering.
         start = std::chrono::high_resolution_clock::now();
-        estimate_p_values(matches, hmms_for_matching, num_threads);
+        estimate_p_values(matches, hmms_for_matching, num_threads, average_iterations);
         end = std::chrono::high_resolution_clock::now();
         duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
         std::cout << "P-value estimation took " << duration.count() / 1000.0 << " s" << std::endl;

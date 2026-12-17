@@ -11,7 +11,7 @@ use crate::data_types::parsed_rban_record::{MonomerInfo, NorineMonomerName};
 use crate::data_types::{monomers_db::MonomersDB, parsed_rban_record::Parsed_rBAN_Record};
 use crate::data_types::hmm::HMM;
 
-use super::gen_new_variants::{NewVariantWithOptPaths, generate_new_variants_with_opt_paths};
+use super::gen_new_variants::{NRPCandidateWithOptPaths, generate_new_variants_with_opt_paths};
 
 impl ModGraph<'_> {
     pub fn trivial(nrp_id: String, monomers: &[&Monomer]) -> Self {
@@ -64,7 +64,7 @@ impl HMM {
 	&monomers
     );
 
-    let new_variants_with_opt_paths: Vec<NewVariantWithOptPaths> = {
+    let new_variants_with_opt_paths: Vec<NRPCandidateWithOptPaths> = {
 	let cfg = CandidateGenerationConfig::TemplateBased(
 	    TemplateBasedConfig {
 		max_edits: 0,

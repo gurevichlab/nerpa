@@ -241,9 +241,9 @@ class SpecifityPredictionsViewConfig:
 
 @dataclass(frozen=True)
 class MatchClassificationConfig:
-    likely_product_p_value: float = 0.05
-    likely_unrelated_p_value: float = 0.5
-    max_prediction_uncertainty: float = 0.5
+    likely_product_p_value: float = 0.01
+    likely_unrelated_p_value: float = 0.05
+    max_prediction_uncertainty: float = 0.7
 
 class SpectraMatchesFilteringConfig(NamedTuple):
     max_spectra_matches_per_nrp_candidate: Optional[int] = None

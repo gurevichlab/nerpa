@@ -108,7 +108,8 @@ class PipelineHelperCpp:
                               '--min_num_matches_per_nrp', str(self.config.matching_config.min_num_matches_per_nrp),
                               '--max_num_matches', str(self.config.matching_config.max_num_matches),
                               '--threads', str(self.args.threads),
-                              '--output', self.config.output_config.cpp_io_config.cpp_output_json
+                              '--output', self.config.output_config.cpp_io_config.cpp_output_json,
+                              '--average-iterations'
                           ]))
         self.log.info(f"Running C++ matcher with command: {' '.join(cmd)}")
         # q: print current time

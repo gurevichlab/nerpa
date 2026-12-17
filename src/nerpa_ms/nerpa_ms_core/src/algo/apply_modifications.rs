@@ -216,14 +216,14 @@ pub fn apply_modifications(
 	log::debug!("New monomer graph created.");
 
 
-	if let Err(error) = new_monomer_graph.canonize() {
-		log::warn!(
-			"Failed to canonize candidate derived from compound {}: {error:#}",
-			monomer_graph.compound_id
-		);
-		return None;
-	}
-	new_monomer_graph.metadata.smiles = new_monomer_graph.to_smiles().ok();
+	// if let Err(error) = new_monomer_graph.canonize() {
+	// 	log::warn!(
+	// 		"Failed to canonize candidate derived from compound {}: {error:#}",
+	// 		monomer_graph.compound_id
+	// 	);
+	// 	return None;
+	// }
+	// new_monomer_graph.metadata.smiles = new_monomer_graph.to_smiles().ok();
 
 	Some(AlteredMonomerGraph {
 			new_monomer_graph,

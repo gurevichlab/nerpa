@@ -64,7 +64,7 @@ impl Altered_rBAN_Record {
 	}
 }
 
-pub struct NewVariantWithOptPaths {
+pub struct NRPCandidateWithOptPaths {
 	pub new_variant: Altered_rBAN_Record,
 	pub linearization: Vec<MonomerIdx>,
 
@@ -72,6 +72,27 @@ pub struct NewVariantWithOptPaths {
 	pub hmm_path: Vec<StateIdx>,
 	pub modgraph_path: Vec<VertexId>,
 }
+
+// an intermediate struct before NRPCandidateWithOptPaths is constructed
+// because I want to construct NRPCandidateWithOptPaths in batch, as it involved SMILES canonization
+pub struct GeneratedMonomerGraph {
+	pub new_monomer_graph: MonomerGraph,
+	pub linearization: Vec<MonomerIdx>,
+
+	// paths are for debugging and visualization purposes
+	pub hmm_path: Vec<StateIdx>,
+	pub modgraph_path: Vec<VertexId>,
+}
+
+impl GeneratedMonomerGraph {
+	pub fn to_nrp_candidates_with_opt_paths(
+		generated_graphs: &[GeneratedMonomerGraph],
+	) -> Vec<NRPCandidateWithOptPaths> {
+		Vec::new()
+	}
+}
+
+
 
 pub fn generate_new_variants_with_opt_paths<'mon_db>(
 	hmm: &HMM,
@@ -83,7 +104,7 @@ pub fn generate_new_variants_with_opt_paths<'mon_db>(
 	// for template-based variants, this is None.
 	// For template-free variants, this is the scaffold used to generate the variant.
 	scaffold_id: Option<&str>,
-) -> Vec<NewVariantWithOptPaths> {
+) -> Vec<NRPCandidateWithOptPaths> {
 	log::debug!("Computing DP table...");
 	let max_weight: usize = match cfg {
 		CandidateGenerationConfig::TemplateBased(template_cfg) => template_cfg.max_edits,
@@ -95,7 +116,7 @@ pub fn generate_new_variants_with_opt_paths<'mon_db>(
 		"DP table computed. Retrieving new variants with optimal paths..."
 	);
 
-	let mut new_variants_with_opt_paths: Vec<NewVariantWithOptPaths> = Vec::new();
+	let mut nrp_candidates_with_opt_paths: Vec<NRPCandidateWithOptPaths> = Vec::new();
 
 
 	for weight in 0..=max_weight {
@@ -135,10 +156,10 @@ pub fn generate_new_variants_with_opt_paths<'mon_db>(
 				
 		// rank is different from solutions_fetched because we skip some solutions if they are inconsistent (e.g. remove + insert on the same monomer)
 		let mut rank = 0;
-		for (solutions_fetched, (sol, mods)) in solutions_with_mods_unique.enumerate() {
+		for (sol, mods) in solutions_with_mods_unique {
 
-			let new_variant: AlteredMonomerGraph;
-			let apply_res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+			let new_mon_graph: AlteredMonomerGraph;
+			let apply_mods_result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
 				apply_modifications(
 					monomer_graph,
 					&mods,
@@ -146,7 +167,7 @@ pub fn generate_new_variants_with_opt_paths<'mon_db>(
 				)
 			}));
 
-			let maybe_variant = match apply_res {
+			let maybe_new_mon_graph = match apply_mods_result {
 				Ok(v) => v,
 				Err(_panic) => {
 					log::error!(
@@ -158,14 +179,14 @@ pub fn generate_new_variants_with_opt_paths<'mon_db>(
 				}
 			};
 
-			if let Some(variant) = maybe_variant {
-				new_variant = variant;
+			if let Some(mon_graph) = maybe_new_mon_graph {
+				new_mon_graph = mon_graph;
 			} else {
 				continue; // skip this solution if modifications are inconsistent
 			}
 
 			debug_assert!(
-				new_variant.old_to_new_mon_map.len() == weight
+				new_mon_graph.old_to_new_mon_map.len() == weight
 				|| matches!(cfg, CandidateGenerationConfig::TemplateFree(_)),
 				"Number of modifications in old_to_new_mon_map does not match weight"
 			);
@@ -193,16 +214,16 @@ pub fn generate_new_variants_with_opt_paths<'mon_db>(
 
 			log::debug!("Constructing Altered_rBAN_Record");
 
-			let variant = {
+			let nrp_candidate = {
 				// not ideal: new_record id should be updated inside Altered_rBAN_Record::new
 				let mut variant = Altered_rBAN_Record {
 					bgc_variant_id: hmm.bgc_variant_id.clone(),
 					score: sol.dlo.to_logodds(),
 					rank: rank,
 					original_id: monomer_graph.compound_id.clone(),
-					new_record: Parsed_rBAN_Record::from(&new_variant.new_monomer_graph),
-					linearization: new_variant.linearization.clone(),
-					old_to_new_mon_map: new_variant.old_to_new_mon_map.clone(),
+					new_record: Parsed_rBAN_Record::from(&new_mon_graph.new_monomer_graph),
+					linearization: new_mon_graph.linearization.clone(),
+					old_to_new_mon_map: new_mon_graph.old_to_new_mon_map.clone(),
 					hmm_path: sol.states.clone(),
 					scaffold_id: scaffold_id.map(|s| s.to_string()),
 					monomer_origins,
@@ -213,14 +234,14 @@ pub fn generate_new_variants_with_opt_paths<'mon_db>(
 
 			log::debug!(
 				"Constructed Altered_rBAN_Record for rank {rank} with score {} and linearization {:?}.",
-				variant.score,
-				variant.linearization
+				nrp_candidate.score,
+				nrp_candidate.linearization
 			);
 
-			new_variants_with_opt_paths.push(
-				NewVariantWithOptPaths {
-					new_variant: variant,
-					linearization: new_variant.linearization.clone(),
+			nrp_candidates_with_opt_paths.push(
+				NRPCandidateWithOptPaths {
+					new_variant: nrp_candidate,
+					linearization: new_mon_graph.linearization.clone(),
 					hmm_path: sol.states.clone(),
 					modgraph_path: {
 						let mut path = vec![mod_graph.start];
@@ -237,6 +258,6 @@ pub fn generate_new_variants_with_opt_paths<'mon_db>(
 		}
 	}
 
-	new_variants_with_opt_paths
+	nrp_candidates_with_opt_paths
 }
 

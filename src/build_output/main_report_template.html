@@ -660,6 +660,16 @@
         hidden: false
     };
 
+    const pValueColumn = {
+        header: "P-value",
+        title: "Approximate tail probability under the non-iterating HMM",
+        hidden: false
+    };
+
+    function formatPValue(pValue) {
+        return Number.isFinite(pValue) ? pValue.toPrecision(3) : 'n/a';
+    }
+
     // List of column names and visibility for the main report table and the corresponding checkboxes
     const mainColumns = [
         {
@@ -672,6 +682,7 @@
             title: "Nerpa match score",
             hidden: false
         },
+        pValueColumn,
         matchClassificationColumn,
         {
             header: "NRP ID",
@@ -905,6 +916,7 @@
         row.innerHTML = `
             <td class="match-id">${matchCell}</td>
             <td class="score">${fmtNum(item.score)}</td>
+            <td>${formatPValue(item.p_value)}</td>
             <td>${row.dataset.matchClassification}</td>
             <td type="selectableNRP"><a href="#" class="nrp-link" data-nrp="${nrp_id}">${nrp_id}</a></td>
         `;
@@ -1163,7 +1175,7 @@
         setMatchDetailsHidden(isPanelHidden('match', false));
         setAlignmentHidden(isPanelHidden('alignment', true));
         showGenomeAnnotation(genome_folder, `r${bgc_id.contig_idx}c${bgc_id.bgc_idx}`, isPanelHidden('genome', true));
-        initModuleViewer(nrp_id, bgc_id);
+        initModuleViewer(nrp_id, bgc_id, item.alignment);
         showNrpAnnotation(nrp_id, getPanelView('nrp', 'With residue labels'));
     }
 
@@ -1237,14 +1249,13 @@
 
     function getGeneralTabel(item){
         // --- General info (everything before NRP ID)
-        const generalHeaders = ["Match ID", "Score", "P-value"];
-        const generalCells = [item.Match_ID, fmtNum(item.score),
-            Number.isFinite(item.p_value) ? item.p_value.toPrecision(3) : 'n/a'];
+        const generalHeaders = ["Match ID", "Score", pValueColumn.header];
+        const generalCells = [item.Match_ID, fmtNum(item.score), formatPValue(item.p_value)];
         const generalTable = buildSingleRowTable({
             id: 'matchTableGeneral',
             headers: generalHeaders,
             headerTitles: ["Unique identifier of the match", "Nerpa match score",
-                "Approximate tail probability under the non-iterating HMM"],
+                pValueColumn.title],
             cells: generalCells
         });
         return generalTable

@@ -109,10 +109,10 @@ function initModuleViewer(nrpID, bgcID, alignment) {
     }
 
     setParentHidden(isPanelHidden('module', false));
-    initSubpanel('moduleAlign', activation, drawModulesAlign, withoutTable);
+    initSubpanel('moduleAlign', activation, drawModulesAlign, withTable);
     // A collapsed parent still needs fresh subpanels; an unavailable one does not.
     if (!document.getElementById('moduleEye').parentElement.hidden) {
-        initSubpanel('moduleBGC', genome, drawModulesBGC, withTable);
+        initSubpanel('moduleBGC', genome, drawModulesBGC, 'Hidden');
     }
 }
 
@@ -124,6 +124,10 @@ const specificityDistributionViews = new Map([
     ["table", {
         minimumWidth: 92,
         render: drawSpecificityDistributionTable,
+    }],
+    ["aligned-table", {
+        minimumWidth: 92,
+        render: drawAlignedSpecificityDistributionTable,
     }],
 ]);
 
@@ -167,22 +171,43 @@ function simplifyDistribution(
     return displayedEvents;
 }
 
-function drawSpecificityDistributionTable(
-    module,
-    distribution,
-    geometry,
-){
-    if(distribution === null || Object.keys(distribution).length === 0){
+function drawSpecificityDistributionTable(module, distribution, geometry){
+    if(!distribution || Object.keys(distribution).length === 0){
         return undefined;
     }
-
-    // Match draw_specificity_distributions.py: keep the configured number
-    // of sufficiently probable events and combine everything else as "rest".
     const rows = simplifyDistribution(
         distribution,
         specificity_predictions_view_config.max_events,
         specificity_predictions_view_config.min_probability,
     );
+    return drawSpecificityRows(module, rows, geometry);
+}
+
+function drawAlignedSpecificityDistributionTable(module, distribution, geometry, matchedResidue){
+    const entries = Object.entries(distribution ?? {});
+    if(entries.length === 0 && !matchedResidue){
+        return undefined;
+    }
+
+    const ranked = entries.sort((left, right) => right[1] - left[1]);
+    const rows = ranked.filter(([residue, probability]) =>
+        residue !== matchedResidue && probability >= 0.05
+    ).slice(0, 3);
+    if(matchedResidue){
+        const probability = ranked.find(([residue]) => residue === matchedResidue)?.[1];
+        rows.push([matchedResidue, probability]);
+        rows.sort((left, right) => (right[1] ?? -1) - (left[1] ?? -1));
+    }
+
+    const shown = new Set(rows.map(([residue]) => residue));
+    const rest = ranked.reduce((sum, [residue, probability]) =>
+        shown.has(residue) ? sum : sum + probability, 0
+    );
+    rows.push(["rest", entries.length > 0 ? rest : undefined]);
+    return drawSpecificityRows(module, rows, geometry, matchedResidue);
+}
+
+function drawSpecificityRows(module, rows, geometry, matchedResidue){
     if(rows.length === 0){
         return undefined;
     }
@@ -194,6 +219,7 @@ function drawSpecificityDistributionTable(
 
     rows.forEach(([residue, probability], rowIndex) => {
         const rowY = tableY + rowIndex * rowHeight;
+        const textColor = residue === matchedResidue ? "#b00000" : "#333333";
         const background = document.createElementNS(svgns, "rect");
         background.setAttribute("x", geometry.x);
         background.setAttribute("y", rowY);
@@ -212,7 +238,7 @@ function drawSpecificityDistributionTable(
         residueText.setAttribute("y", rowY + rowHeight / 2);
         residueText.setAttribute("font-family", "Arial");
         residueText.setAttribute("font-size", "10");
-        residueText.setAttribute("fill", "#333333");
+        residueText.setAttribute("fill", textColor);
         residueText.setAttribute("dominant-baseline", "central");
         residueText.textContent = residue;
         table.appendChild(residueText);
@@ -225,10 +251,10 @@ function drawSpecificityDistributionTable(
         probabilityText.setAttribute("y", rowY + rowHeight / 2);
         probabilityText.setAttribute("font-family", "Arial");
         probabilityText.setAttribute("font-size", "10");
-        probabilityText.setAttribute("fill", "#333333");
+        probabilityText.setAttribute("fill", textColor);
         probabilityText.setAttribute("text-anchor", "end");
         probabilityText.setAttribute("dominant-baseline", "central");
-        probabilityText.textContent = probability.toFixed(2);
+        probabilityText.textContent = probability?.toFixed(2) ?? "—";
         table.appendChild(probabilityText);
     });
 
@@ -245,14 +271,14 @@ function drawModulesAlign(bgcID, nrpID, alignment, distributionView = "hidden"){
                             item["nrp_variant_id"]["nrp_id"] === nrpID);
     
     const genes = prepareGenesAlign(bgcKey, alignment ?? match.alignment);
-
-    const drawData = buildDrawData(genes, false, distributionView);
+    const view = distributionView === "table" ? "aligned-table" : distributionView;
+    const drawData = buildDrawData(genes, false, view);
 
     const lastGene = drawData.at(-1);
     svg.setAttribute("width", lastGene ? lastGene.position.x + lastGene.length + 15 : 0);
     svg.innerHTML = "";
 
-    drawModuleViewer(drawData, svg, distributionView);
+    drawModuleViewer(drawData, svg, view);
     addClickHandler(svg);
 }
 
@@ -414,6 +440,7 @@ function buildDrawData(
                     domains: m.domains_sequence, 
                     residue: selectResidue(m, r),
                     specificityDistribution: m.specificity_distribution,
+                    matchedResidue: r || m.alignment?.NRP_residue === '---' ? undefined : m.alignment?.NRP_residue,
                     displayed: m["a_domain"] != null,        
                     position: {x: undefined, y: yFixed}, 
                     length: Math.max(
@@ -477,6 +504,7 @@ function drawModuleViewer(
                 m.rad,
                 svg,
                 distributionView,
+                m.matchedResidue,
             );
             viewerBottom = Math.max(viewerBottom, moduleBottom);
         }
@@ -501,6 +529,7 @@ function drawModule(
     rad,
     svg,
     distributionView,
+    matchedResidue,
 ){
         
     const module = document.createElementNS(svgns, 'g');
@@ -660,6 +689,7 @@ function drawModule(
         module,
         specificityDistribution,
         {x, y, length},
+        matchedResidue,
     );
 
     if(!displayed) {

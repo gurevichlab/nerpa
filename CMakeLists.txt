@@ -17,6 +17,7 @@ add_executable(hmm_nrp_matcher
         src/cpp_matching/matching/matcher.cpp
         src/cpp_matching/matching/viterbi_algorithm.cpp
         src/cpp_matching/p_values/p_values.cpp
+        src/cpp_matching/p_values/iteration_score.cpp
         src/cpp_matching/write_matches.cpp
         )
 
@@ -33,7 +34,11 @@ endif()
 
 include(CTest)
 if (BUILD_TESTING)
-    add_executable(test_p_values tests/test_p_values.cpp src/cpp_matching/p_values/p_values.cpp)
+    add_executable(test_p_values
+        tests/test_p_values.cpp
+        src/cpp_matching/p_values/p_values.cpp
+        src/cpp_matching/p_values/iteration_score.cpp
+    )
     target_include_directories(test_p_values PRIVATE src/cpp_matching)
     if (OPENMP_FOUND)
         target_link_libraries(test_p_values PRIVATE OpenMP::OpenMP_CXX)
