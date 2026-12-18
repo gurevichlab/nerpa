@@ -1277,8 +1277,8 @@ function select(nid){
     const hasInvalidIdx = nidInt.some(Number.isNaN);
 
     // select module viewer
-    const bgcMG = Array.from(svgBGC.childNodes).find(m => m.getAttribute('clicked') === 'true');
-    const alignMG = Array.from(svgAlign.childNodes).find(m => m.getAttribute('clicked') === 'true');
+    const bgcMG = Array.from(svgBGC.children).find(m => m.getAttribute('clicked') === 'true');
+    const alignMG = Array.from(svgAlign.children).find(m => m.getAttribute('clicked') === 'true');
     const mvClicked = bgcMG != undefined || alignMG != undefined;
     const clickedGene = bgcMG != undefined ? splitId(bgcMG.id).gid : (alignMG != undefined ? splitId(alignMG.id).gid : '');
     const noNid = nid.includes('---');
