@@ -3,6 +3,9 @@ let spectrum;
 let spectrumCanvas;
 const matchedPeakColor = 'blue';
 const selectedPeakColor = 'green';
+// Peaks whose fragment only partly overlaps the selected monomers
+const partialPeakColor = 'limegreen';
+const partialPeakDash = '6 4';
 
 function drawSpectrum(spectrumID, variantID){
     document.getElementById('spectrumCanvas').innerHTML = "";
@@ -431,9 +434,9 @@ function selectMS(nid, clickedPeak){
         // Only graph selections highlight partial fragment matches.
         const partialMatch = !clickedPeak && !sameNids && nidPeak.some(val => nidString.includes(val));
         const selected = clickedPeak ? peak === clickedPeak : sameNids || partialMatch;
-        peak.setAttribute('stroke', selected ? selectedPeakColor : matchedPeakColor);
+        peak.setAttribute('stroke', partialMatch ? partialPeakColor : (selected ? selectedPeakColor : matchedPeakColor));
         if(partialMatch){
-            peak.setAttribute('stroke-dasharray', '2 2');
+            peak.setAttribute('stroke-dasharray', partialPeakDash);
         } else {
             peak.removeAttribute('stroke-dasharray');
         }
