@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use crate::algo::graph_to_dag::create_mod_graph;
 use crate::algo::template_free_modgraph::create_template_free_modgraph;
 use crate::cli;
-use crate::algo::gen_new_variants::{Altered_rBAN_Record, NRPCandidateWithOptPaths, generate_new_variants_with_opt_paths};
+use crate::algo::gen_new_variants::{Altered_rBAN_Record, GeneratedMonomerGraph, NRPCandidateWithOptPaths, generate_new_variants_with_opt_paths};
 use crate::data_types::common_types::MonomerIdx;
 use crate::data_types::config::{CandidateGenerationConfig, DebugConfig, TemplateBasedConfig, TemplateFreeConfig};
 use anyhow::{Context, Result};
@@ -111,7 +111,7 @@ pub fn process_input_item_template_based(
 	monomers_db: &MonomersDB,
 	cfg: &TemplateBasedConfig,
 	debug_cfg: &DebugConfig,
-) -> OutputItemTemplateBased {
+) -> Result<OutputItemTemplateBased> {
 	log::debug!(
 			"Processing BGC {} and compound {}...",
 			item.hmm.bgc_variant_id.bgc_id.to_str_short(),
@@ -141,14 +141,20 @@ pub fn process_input_item_template_based(
 
 	let new_variants_with_opt_paths: Vec<NRPCandidateWithOptPaths> = {
 		let cfg = CandidateGenerationConfig::TemplateBased(cfg.clone());
-		generate_new_variants_with_opt_paths(
+		let generated = generate_new_variants_with_opt_paths(
 			&item.hmm,
 			&monomer_graph,
 			&mod_graph,
 			monomers_db,
 			&cfg,
 			None, // no scaffold ID for template-based variants
-		)
+		);
+		GeneratedMonomerGraph::into_nrp_candidates(generated)
+			.with_context(|| format!(
+				"Failed to build candidates for BGC {} and compound {}",
+				item.hmm.bgc_variant_id,
+				item.rban_record.compound_id
+			))?
 	};
 
 	let bgc_id_short = {
@@ -216,13 +222,13 @@ pub fn process_input_item_template_based(
 			.map(|v| v.new_variant)
 			.collect()
 	};
-	OutputItemTemplateBased {
+	Ok(OutputItemTemplateBased {
 		bgc_variant_id: item.hmm.bgc_variant_id.clone(),
 		compound_id: item.rban_record.compound_id.clone(),
 		original_score: item.score,
 		original_record: item.rban_record.clone(),
 		new_variants,
-	}
+	})
 }
 
 pub fn process_input_item_template_free(
@@ -230,7 +236,7 @@ pub fn process_input_item_template_free(
 	monomers_db: &MonomersDB,
 	cfg: &TemplateFreeConfig,
 	debug_cfg: &DebugConfig,
-) -> OutputItemTemplateFree {
+) -> Result<OutputItemTemplateFree> {
 	log::debug!(
 			"Processing BGC {}...",
 			item.hmm.bgc_variant_id.bgc_id.to_str_short(),
@@ -284,7 +290,7 @@ pub fn process_input_item_template_free(
 
 	let new_variants_with_opt_paths: Vec<NRPCandidateWithOptPaths> = {
 		let cfg = CandidateGenerationConfig::TemplateFree(cfg.clone());
-		scaffolds.iter()
+		let generated: Vec<GeneratedMonomerGraph> = scaffolds.iter()
 			.zip(mod_graphs.iter())
 			.flat_map(|((scaffold_id, monomer_graph, linearization), mod_graph)| {
 				generate_new_variants_with_opt_paths(
@@ -296,7 +302,13 @@ pub fn process_input_item_template_free(
 					Some(&scaffold_id)
 				)
 			})
-			.collect()
+			.collect();
+		// one batch for all scaffolds
+		GeneratedMonomerGraph::into_nrp_candidates(generated)
+			.with_context(|| format!(
+				"Failed to build template-free candidates for BGC {}",
+				item.hmm.bgc_variant_id
+			))?
 	};
 
 
@@ -306,11 +318,11 @@ pub fn process_input_item_template_free(
 			.map(|v| v.new_variant)
 			.collect()
 	};
-	OutputItemTemplateFree {
+	Ok(OutputItemTemplateFree {
 		bgc_variant_id: item.hmm.bgc_variant_id.clone(),
 		compound_id: item.rban_record.compound_id.clone(),
 		new_variants,
-	}
+	})
 }
 
 pub fn process_input_item(
@@ -318,21 +330,21 @@ pub fn process_input_item(
 	monomers_db: &MonomersDB,
 	cfg: &CandidateGenerationConfig,
 	debug_cfg: &DebugConfig,
-) -> OutputItem {
-	match cfg {
+) -> Result<OutputItem> {
+	Ok(match cfg {
 		CandidateGenerationConfig::TemplateBased(template_cfg) => {
 			OutputItem::TemplateBased(
 				process_input_item_template_based(
 					item, monomers_db, template_cfg, debug_cfg
-				)
+				)?
 			)
 		}
 		CandidateGenerationConfig::TemplateFree(template_free_cfg) => {
 			OutputItem::TemplateFree(
 				process_input_item_template_free(
 					item, monomers_db, template_free_cfg, debug_cfg
-				)
+				)?
 			)
 		}
-	}
+	})
 }

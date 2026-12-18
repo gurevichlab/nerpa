@@ -1,9 +1,8 @@
-use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use anyhow::{bail, Context, Result};
+use anyhow::{anyhow, bail, Context, Result};
 use serde::Deserialize;
 use tempfile::NamedTempFile;
 
@@ -23,19 +22,36 @@ pub struct CanonicalSmilesData {
 pub fn canonical_smiles_data(
     record: &Parsed_rBAN_Record,
 ) -> Result<CanonicalSmilesData> {
+    canonical_smiles_data_batch(std::slice::from_ref(record))?
+        .pop()
+        .expect("batch result length is checked to match input length")
+}
+
+/// Analyze several records with a single RDKit invocation.
+///
+/// The outer error reports a failure of the bridge as a whole. Inner results
+/// are positional (compound IDs need not be unique) and report per-record
+/// failures.
+pub fn canonical_smiles_data_batch(
+    records: &[Parsed_rBAN_Record],
+) -> Result<Vec<Result<CanonicalSmilesData>>> {
+    if records.is_empty() {
+        return Ok(Vec::new());
+    }
+
     let repo_root = repo_root();
     let script_path = repo_root
         .join("scripts")
         .join("for_rust_core")
         .join("rban_records_to_molecule_analysis.py");
 
-    let records_yaml = serde_yaml::to_string(&[record])
-        .context("failed to serialize rBAN record for RDKit")?;
+    let records_json = serde_json::to_string(records)
+        .context("failed to serialize rBAN records for RDKit")?;
 
     let mut input_file = NamedTempFile::new()
         .context("failed to create temporary RDKit input file")?;
     input_file
-        .write_all(records_yaml.as_bytes())
+        .write_all(records_json.as_bytes())
         .context("failed to write temporary RDKit input file")?;
     input_file
         .flush()
@@ -71,18 +87,34 @@ pub fn canonical_smiles_data(
         );
     }
 
-    let output_yaml = std::fs::read_to_string(output_file.path())
+    let output_json = std::fs::read_to_string(output_file.path())
         .context("failed to read RDKit bridge output")?;
-    let mut analyses: HashMap<String, CanonicalSmilesData> =
-        serde_yaml::from_str(&output_yaml)
+
+    // The bridge writes serde's encoding of `Result`: {"Ok": ...} / {"Err": ...}.
+    let analyses: Vec<std::result::Result<CanonicalSmilesData, String>> =
+        serde_json::from_str(&output_json)
             .context("failed to parse RDKit bridge output")?;
 
-    analyses.remove(&record.compound_id).with_context(|| {
-        format!(
-            "RDKit bridge returned no result for compound {}",
-            record.compound_id
-        )
-    })
+    if analyses.len() != records.len() {
+        bail!(
+            "RDKit bridge returned {} results for {} records",
+            analyses.len(),
+            records.len(),
+        );
+    }
+
+    Ok(analyses
+        .into_iter()
+        .zip(records)
+        .map(|(analysis, record)| {
+            analysis.map_err(|message| {
+                anyhow!(
+                    "RDKit analysis failed for compound {}: {message}",
+                    record.compound_id
+                )
+            })
+        })
+        .collect())
 }
 
 // Temporary: Python helper scripts currently live relative to the source tree.
@@ -94,6 +126,8 @@ fn repo_root() -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    use std::collections::HashMap;
 
     use crate::data_types::parsed_rban_record::{
         AtomInfo,

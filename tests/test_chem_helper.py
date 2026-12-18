@@ -10,7 +10,7 @@ import yaml
 from rdkit import Chem
 
 from scripts.for_rust_core.rban_records_to_molecule_analysis import (
-    build_id_to_analysis,
+    build_canonical_smiles_data,
 )
 from src.build_output.chem_helper import MolRecord
 from src.rban_parsing.rban_parser import Parsed_rBAN_Record
@@ -100,15 +100,38 @@ class MolRecordTest(unittest.TestCase):
     def test_molecule_analysis_has_stable_result_schema(self) -> None:
         record = make_ethanol_record(smiles=None)
 
-        result = build_id_to_analysis([record.to_dict()])
-        analysis = result["ethanol"]
+        results = build_canonical_smiles_data([record.to_dict()])
 
+        self.assertEqual(len(results), 1)
+        self.assertEqual(set(results[0]), {"Ok"})
+        analysis = results[0]["Ok"]
         self.assertEqual(
             set(analysis),
-            {"smiles", "atom_order"},
+            {"smiles", "atom_ids_in_smiles_order"},
         )
         self.assertEqual(analysis["smiles"], "CCO")
-        self.assertEqual(set(analysis["atom_order"]), {10, 20, 30})
+        self.assertEqual(
+            set(analysis["atom_ids_in_smiles_order"]),
+            {10, 20, 30},
+        )
+
+    def test_molecule_analysis_batch_is_positional_and_isolates_errors(
+        self,
+    ) -> None:
+        record = make_ethanol_record(smiles=None).to_dict()
+        duplicate_id_record = copy.deepcopy(record)
+        broken_record = copy.deepcopy(record)
+        broken_record["atoms"] = "not a mapping of atoms"
+
+        results = build_canonical_smiles_data(
+            [record, broken_record, duplicate_id_record]
+        )
+
+        self.assertEqual(len(results), 3)
+        self.assertEqual(set(results[0]), {"Ok"})
+        self.assertEqual(set(results[1]), {"Err"})
+        self.assertIsInstance(results[1]["Err"], str)
+        self.assertEqual(results[2], results[0])
 
     def test_canonical_atom_order_matches_canonical_smiles_order(self) -> None:
         mol_record = MolRecord.from_rban_record(

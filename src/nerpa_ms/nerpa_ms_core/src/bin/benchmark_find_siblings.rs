@@ -202,7 +202,8 @@ fn compute_nerpa_ms_results_by_bgc_nrp(
 						&monomers_db,
 						&nerpa_ms_cfg,
 						&debug_cfg,
-					);
+					)
+						.expect("Failed to generate Nerpa-MS candidates");
 					(nrp_id.clone(), nerpa_ms_variants)
 				})
 				.collect()

@@ -168,6 +168,7 @@ pub fn tweak_and_reconstruct(
 			&config,
 			debug_cfg
 		)
+			.expect("Failed to generate candidates for the tweaked graph")
 	};
 		
 	let template = MonomerGraph::from(&new_input_item.rban_record);

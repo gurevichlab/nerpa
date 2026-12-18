@@ -11,7 +11,7 @@ use crate::data_types::parsed_rban_record::{MonomerInfo, NorineMonomerName};
 use crate::data_types::{monomers_db::MonomersDB, parsed_rban_record::Parsed_rBAN_Record};
 use crate::data_types::hmm::HMM;
 
-use super::gen_new_variants::{NRPCandidateWithOptPaths, generate_new_variants_with_opt_paths};
+use super::gen_new_variants::generate_new_variants_with_opt_paths;
 
 impl ModGraph<'_> {
     pub fn trivial(nrp_id: String, monomers: &[&Monomer]) -> Self {
@@ -64,28 +64,24 @@ impl HMM {
 	&monomers
     );
 
-    let new_variants_with_opt_paths: Vec<NRPCandidateWithOptPaths> = {
-	let cfg = CandidateGenerationConfig::TemplateBased(
+    // Only the score is needed, so the generated graph is not canonized.
+    let cfg = CandidateGenerationConfig::TemplateBased(
 	    TemplateBasedConfig {
 		max_edits: 0,
 		num_variants_per_num_edits: 1,
 	    }
 	);
-	generate_new_variants_with_opt_paths(
-	    &self,
-	    monomer_graph,
-	    &mod_graph,
-	    &HashMap::new(), // monomers_db (not needed since we are not applying any modifications)
-	    &cfg,
-        None
-	)
-    };
-
-    new_variants_with_opt_paths
+    generate_new_variants_with_opt_paths(
+	&self,
+	monomer_graph,
+	&mod_graph,
+	&HashMap::new(), // monomers_db (not needed since we are not applying any modifications)
+	&cfg,
+	None
+    )
 	.into_iter()
 	.next()
 	.expect("Variant generation failed to produce any variants")
-	.new_variant
 	.score
     }
 }

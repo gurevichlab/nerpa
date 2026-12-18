@@ -216,14 +216,8 @@ pub fn apply_modifications(
 	log::debug!("New monomer graph created.");
 
 
-	// if let Err(error) = new_monomer_graph.canonize() {
-	// 	log::warn!(
-	// 		"Failed to canonize candidate derived from compound {}: {error:#}",
-	// 		monomer_graph.compound_id
-	// 	);
-	// 	return None;
-	// }
-	// new_monomer_graph.metadata.smiles = new_monomer_graph.to_smiles().ok();
+	// Atom canonization and SMILES regeneration happen later, in batch
+	// (see GeneratedMonomerGraph::into_nrp_candidates).
 
 	Some(AlteredMonomerGraph {
 			new_monomer_graph,

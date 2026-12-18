@@ -7,6 +7,8 @@ use crate::algo::dp::compute_dp_table;
 
 use super::dp_backtrack::Solution;
 use itertools::Itertools;
+use std::collections::HashMap;
+use anyhow::{Context, Result};
 
 // TODO: make this an enum with TemplateBased and TemplateFree variants
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -73,11 +75,18 @@ pub struct NRPCandidateWithOptPaths {
 	pub modgraph_path: Vec<VertexId>,
 }
 
-// an intermediate struct before NRPCandidateWithOptPaths is constructed
-// because I want to construct NRPCandidateWithOptPaths in batch, as it involved SMILES canonization
+/// A generated candidate before SMILES canonization.
+///
+/// Canonization calls RDKit, so candidates are first collected and then
+/// canonized in one batch by [`GeneratedMonomerGraph::into_nrp_candidates`].
 pub struct GeneratedMonomerGraph {
-	pub new_monomer_graph: MonomerGraph,
-	pub linearization: Vec<MonomerIdx>,
+	pub altered_graph: AlteredMonomerGraph,
+	pub score: LogOdds,
+	pub bgc_variant_id: BGC_Variant_ID,
+	pub original_id: String,
+	pub scaffold_id: Option<String>,
+	pub num_edits: usize,
+	pub monomer_origins: Vec<MonomerOrigin>,
 
 	// paths are for debugging and visualization purposes
 	pub hmm_path: Vec<StateIdx>,
@@ -85,13 +94,94 @@ pub struct GeneratedMonomerGraph {
 }
 
 impl GeneratedMonomerGraph {
-	pub fn to_nrp_candidates_with_opt_paths(
-		generated_graphs: &[GeneratedMonomerGraph],
-	) -> Vec<NRPCandidateWithOptPaths> {
-		Vec::new()
+	/// Canonize all graphs with a single RDKit invocation and build the
+	/// final candidates.
+	///
+	/// Candidates that fail canonization are dropped with a warning. Ranks
+	/// are assigned afterwards, consecutively from 1 within each
+	/// (template or scaffold, number of edits) group, preserving input order.
+	pub fn into_nrp_candidates(
+		mut generated: Vec<GeneratedMonomerGraph>,
+	) -> Result<Vec<NRPCandidateWithOptPaths>> {
+		let canonization_results = MonomerGraph::batch_canonize(
+			generated
+				.iter_mut()
+				.map(|g| &mut g.altered_graph.new_monomer_graph)
+		)
+			.context("Batch SMILES canonization of generated candidates failed")?;
+
+		let mut next_rank: HashMap<(BGC_Variant_ID, String, Option<String>, usize), usize> =
+			HashMap::new();
+
+		let candidates = generated
+			.into_iter()
+			.zip(canonization_results)
+			.filter_map(|(g, canonization_result)| {
+				if let Err(error) = canonization_result {
+					log::warn!(
+						"Dropping candidate derived from compound {} \
+						 ({} edits): canonization failed: {error:#}",
+						g.original_id,
+						g.num_edits,
+					);
+					return None;
+				}
+
+				let rank = {
+					let group = (
+						g.bgc_variant_id.clone(),
+						g.original_id.clone(),
+						g.scaffold_id.clone(),
+						g.num_edits,
+					);
+					let counter = next_rank.entry(group).or_insert(0);
+					*counter += 1;
+					*counter
+				};
+
+				Some(g.into_nrp_candidate(rank))
+			})
+			.collect();
+
+		Ok(candidates)
+	}
+
+	fn into_nrp_candidate(self, rank: usize) -> NRPCandidateWithOptPaths {
+		let AlteredMonomerGraph {
+			new_monomer_graph,
+			linearization,
+			old_to_new_mon_map,
+		} = self.altered_graph;
+
+		let mut new_variant = Altered_rBAN_Record {
+			bgc_variant_id: self.bgc_variant_id,
+			score: self.score,
+			rank,
+			original_id: self.original_id,
+			new_record: Parsed_rBAN_Record::from(&new_monomer_graph),
+			linearization: linearization.clone(),
+			old_to_new_mon_map,
+			hmm_path: self.hmm_path.clone(),
+			scaffold_id: self.scaffold_id,
+			monomer_origins: self.monomer_origins,
+		};
+		// not ideal: new_record id should be updated inside Altered_rBAN_Record::new
+		new_variant.new_record.compound_id = new_variant.id();
+
+		log::debug!(
+			"Constructed Altered_rBAN_Record for rank {rank} with score {} and linearization {:?}.",
+			new_variant.score,
+			new_variant.linearization
+		);
+
+		NRPCandidateWithOptPaths {
+			new_variant,
+			linearization,
+			hmm_path: self.hmm_path,
+			modgraph_path: self.modgraph_path,
+		}
 	}
 }
-
 
 
 pub fn generate_new_variants_with_opt_paths<'mon_db>(
@@ -104,7 +194,7 @@ pub fn generate_new_variants_with_opt_paths<'mon_db>(
 	// for template-based variants, this is None.
 	// For template-free variants, this is the scaffold used to generate the variant.
 	scaffold_id: Option<&str>,
-) -> Vec<NRPCandidateWithOptPaths> {
+) -> Vec<GeneratedMonomerGraph> {
 	log::debug!("Computing DP table...");
 	let max_weight: usize = match cfg {
 		CandidateGenerationConfig::TemplateBased(template_cfg) => template_cfg.max_edits,
@@ -116,7 +206,7 @@ pub fn generate_new_variants_with_opt_paths<'mon_db>(
 		"DP table computed. Retrieving new variants with optimal paths..."
 	);
 
-	let mut nrp_candidates_with_opt_paths: Vec<NRPCandidateWithOptPaths> = Vec::new();
+	let mut generated_graphs: Vec<GeneratedMonomerGraph> = Vec::new();
 
 
 	for weight in 0..=max_weight {
@@ -154,8 +244,9 @@ pub fn generate_new_variants_with_opt_paths<'mon_db>(
 				})
 		};
 				
-		// rank is different from solutions_fetched because we skip some solutions if they are inconsistent (e.g. remove + insert on the same monomer)
-		let mut rank = 0;
+		// Not all fetched solutions are kept: we skip inconsistent ones (e.g. remove + insert on the same monomer).
+		// Ranks are assigned later, after canonization, in GeneratedMonomerGraph::into_nrp_candidates.
+		let mut num_kept = 0;
 		for (sol, mods) in solutions_with_mods_unique {
 
 			let new_mon_graph: AlteredMonomerGraph;
@@ -210,54 +301,32 @@ pub fn generate_new_variants_with_opt_paths<'mon_db>(
 					.collect()
 			};
 
-			rank += 1;
+			num_kept += 1;
 
-			log::debug!("Constructing Altered_rBAN_Record");
-
-			let nrp_candidate = {
-				// not ideal: new_record id should be updated inside Altered_rBAN_Record::new
-				let mut variant = Altered_rBAN_Record {
-					bgc_variant_id: hmm.bgc_variant_id.clone(),
-					score: sol.dlo.to_logodds(),
-					rank: rank,
-					original_id: monomer_graph.compound_id.clone(),
-					new_record: Parsed_rBAN_Record::from(&new_mon_graph.new_monomer_graph),
-					linearization: new_mon_graph.linearization.clone(),
-					old_to_new_mon_map: new_mon_graph.old_to_new_mon_map.clone(),
-					hmm_path: sol.states.clone(),
-					scaffold_id: scaffold_id.map(|s| s.to_string()),
-					monomer_origins,
-				};
-				variant.new_record.compound_id = variant.id();
-				variant
-			};
-
-			log::debug!(
-				"Constructed Altered_rBAN_Record for rank {rank} with score {} and linearization {:?}.",
-				nrp_candidate.score,
-				nrp_candidate.linearization
-			);
-
-			nrp_candidates_with_opt_paths.push(
-				NRPCandidateWithOptPaths {
-					new_variant: nrp_candidate,
-					linearization: new_mon_graph.linearization.clone(),
-					hmm_path: sol.states.clone(),
-					modgraph_path: {
-						let mut path = vec![mod_graph.start];
-						for edge in &sol.dag_edges {
-							path.push(edge.to);
-						}
-						path
+			generated_graphs.push(GeneratedMonomerGraph {
+				altered_graph: new_mon_graph,
+				score: sol.dlo.to_logodds(),
+				bgc_variant_id: hmm.bgc_variant_id.clone(),
+				original_id: monomer_graph.compound_id.clone(),
+				scaffold_id: scaffold_id.map(|s| s.to_string()),
+				num_edits: weight,
+				monomer_origins,
+				hmm_path: sol.states.clone(),
+				modgraph_path: {
+					let mut path = vec![mod_graph.start];
+					for edge in &sol.dag_edges {
+						path.push(edge.to);
 					}
-				});
+					path
+				},
+			});
 
-			if rank >= max_solutions {
+			if num_kept >= max_solutions {
 				break;
 			}
 		}
 	}
 
-	nrp_candidates_with_opt_paths
+	generated_graphs
 }
 

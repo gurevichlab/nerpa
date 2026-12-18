@@ -285,7 +285,7 @@ mod tests {
 	#[test]
 	fn reads_legacy_fixture() {
 		let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/nerpa_results_example");
-		let matches = get_input_from_nerpa_results(&fixture, &[0]).unwrap();
+		let matches = get_input_from_nerpa_results(&fixture, Some(&[0])).unwrap();
 		assert_eq!(matches.len(), 1);
 	}
 

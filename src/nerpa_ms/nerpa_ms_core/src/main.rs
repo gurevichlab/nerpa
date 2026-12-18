@@ -102,7 +102,7 @@ fn run(
 		            debug_config
 		        )
 	        })
-	        .collect()
+	        .collect::<Result<_>>()?
     };
 
     let output_path = cli.out.join("nerpa-ms-output.json");

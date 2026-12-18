@@ -3,9 +3,9 @@ use std::fmt::Write as FmtWrite;
 use std::io::Write as IoWrite;
 use std::process::{Command, Stdio};
 
-use anyhow::{bail, Context, Result};
+use anyhow::{anyhow, bail, Context, Result};
 
-use crate::algo::rdkit_bridge::canonical_smiles_data;
+use crate::algo::rdkit_bridge::{canonical_smiles_data_batch, CanonicalSmilesData};
 use crate::data_types::monomer_graph::{AtomData, AtomicEdgeData, MonomerGraph};
 use crate::data_types::parsed_rban_record::{
     AtomId,
@@ -13,30 +13,97 @@ use crate::data_types::parsed_rban_record::{
 };
 
 impl MonomerGraph {
-    /// Renumber atoms according to their order in Open Babel's canonical
-    /// SMILES representation.
+    /// Renumber atoms according to their order in RDKit's canonical SMILES
+    /// and store that SMILES in `metadata.smiles`.
     ///
-    /// New atom IDs start at zero. All references to atom IDs are updated.
-    /// Stereochemistry is ignored when calculating the canonical order.
+    /// See [`MonomerGraph::batch_canonize`].
     pub fn canonize(&mut self) -> Result<()> {
-	    let atom_ids_in_canonical_order = self.canonical_atom_order()?;
-	    let old_to_new_atom_id =
-	        build_atom_id_mapping(&atom_ids_in_canonical_order)?;
-
-	    self.apply_atom_id_mapping(&old_to_new_atom_id)
+        Self::batch_canonize([self])?
+            .pop()
+            .expect("batch_canonize returns one result per graph")
     }
 
-    fn canonical_atom_order(&self) -> Result<Vec<AtomId>> {
-        if self.sorted_atoms_for_canonization().is_empty() {
-            bail!("cannot canonize an empty monomer graph");
+    /// Canonize several graphs with a single RDKit invocation.
+    ///
+    /// For each graph, atoms are renumbered according to their order in
+    /// RDKit's canonical SMILES: new atom IDs start at zero, and all
+    /// references to atom IDs are updated. The canonical SMILES is stored in
+    /// `metadata.smiles`, so atom `i` of that SMILES has atom ID `i`.
+    /// Stereochemistry is ignored when calculating the canonical order.
+    ///
+    /// The outer error reports a failure of the RDKit bridge as a whole.
+    /// Inner results are positional; a graph whose canonization failed is
+    /// left unchanged.
+    pub fn batch_canonize<'a>(
+        graphs: impl IntoIterator<Item = &'a mut MonomerGraph>,
+    ) -> Result<Vec<Result<()>>> {
+        let mut graphs: Vec<&'a mut MonomerGraph> = graphs.into_iter().collect();
+
+        let mut results: Vec<Option<Result<()>>> = graphs
+            .iter()
+            .map(|graph| {
+                graph.sorted_atoms_for_canonization().is_empty().then(|| {
+                    Err(anyhow!(
+                        "cannot canonize an empty monomer graph (compound {})",
+                        graph.compound_id
+                    ))
+                })
+            })
+            .collect();
+
+        let pending: Vec<usize> = (0..graphs.len())
+            .filter(|&i| results[i].is_none())
+            .collect();
+
+        let records: Vec<Parsed_rBAN_Record> = pending
+            .iter()
+            .map(|&i| {
+                let mut record = Parsed_rBAN_Record::from(&*graphs[i]);
+                // Canonization must reflect the current graph, not cached metadata.
+                record.metadata.smiles = None;
+                record
+            })
+            .collect();
+
+        let analyses = canonical_smiles_data_batch(&records)?;
+
+        for (i, analysis) in pending.into_iter().zip(analyses) {
+            results[i] = Some(
+                analysis.and_then(|data| graphs[i].apply_canonical_smiles_data(data))
+            );
         }
 
-        let mut record = Parsed_rBAN_Record::from(self);
+        Ok(results
+            .into_iter()
+            .map(|result| result.expect("every graph has a result"))
+            .collect())
+    }
 
-        // Canonization must reflect the current graph, not cached metadata.
-        record.metadata.smiles = None;
+    /// Apply RDKit's canonical atom order and SMILES. Leaves `self`
+    /// unchanged on error.
+    fn apply_canonical_smiles_data(
+        &mut self,
+        data: CanonicalSmilesData,
+    ) -> Result<()> {
+        let num_atoms = self.sorted_atoms_for_canonization().len();
+        if data.atom_ids_in_smiles_order.len() != num_atoms {
+            bail!(
+                "canonical atom order has {} atoms, but compound {} has {}",
+                data.atom_ids_in_smiles_order.len(),
+                self.compound_id,
+                num_atoms,
+            );
+        }
 
-        Ok(canonical_smiles_data(&record)?.atom_ids_in_smiles_order)
+        let old_to_new_atom_id =
+            build_atom_id_mapping(&data.atom_ids_in_smiles_order)?;
+
+        let mut canonized = self.clone();
+        canonized.apply_atom_id_mapping(&old_to_new_atom_id)?;
+        canonized.metadata.smiles = Some(data.smiles);
+
+        *self = canonized;
+        Ok(())
     }
 
     fn sorted_atoms_for_canonization(&self) -> Vec<&AtomData> {
@@ -484,4 +551,72 @@ fn escape_xml_attribute(value: &str) -> String {
 	    .replace('>', "&gt;")
 	    .replace('"', "&quot;")
 	    .replace('\'', "&apos;")
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::*;
+    use crate::io::input::get_input_from_nerpa_results;
+
+    fn fixture_graph() -> MonomerGraph {
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("fixtures/nerpa_results_example");
+        let item = get_input_from_nerpa_results(&fixture, Some(&[0]))
+            .unwrap()
+            .into_iter()
+            .next()
+            .unwrap();
+        MonomerGraph::from(&item.rban_record)
+    }
+
+    fn atom_ids(graph: &MonomerGraph) -> Vec<u32> {
+        graph.sorted_atoms_for_canonization()
+            .iter()
+            .map(|atom| atom.id.0)
+            .collect()
+    }
+
+    #[test]
+    fn batch_canonize_is_positional_and_isolates_failures() -> Result<()> {
+        let original = fixture_graph();
+
+        // Same compound ID twice: results must not be keyed by ID.
+        let mut first = original.clone();
+        let mut second = original.clone();
+        let mut empty = original.clone();
+        empty.monomers.clear();
+        let empty_before = empty.clone();
+
+        let results = MonomerGraph::batch_canonize(
+            [&mut first, &mut empty, &mut second]
+        )?;
+
+        assert_eq!(results.len(), 3);
+        assert!(results[0].is_ok(), "{:?}", results[0]);
+        assert!(results[1].is_err());
+        assert!(results[2].is_ok(), "{:?}", results[2]);
+
+        assert_eq!(empty, empty_before, "failed graph must be left unchanged");
+        assert_eq!(first, second);
+
+        let num_atoms = original.sorted_atoms_for_canonization().len() as u32;
+        assert_eq!(atom_ids(&first), (0..num_atoms).collect::<Vec<_>>());
+        assert!(first.metadata.smiles.is_some());
+
+        Ok(())
+    }
+
+    #[test]
+    fn canonize_is_idempotent() -> Result<()> {
+        let mut once = fixture_graph();
+        once.canonize()?;
+        let mut twice = once.clone();
+        twice.canonize()?;
+
+        assert_eq!(once, twice);
+
+        Ok(())
+    }
 }
