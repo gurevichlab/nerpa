@@ -62,7 +62,7 @@ def parse_args() -> argparse.Namespace:
         '--spectra',
         type=Path,
         required=True,
-        help="Path to the spectra file in MGF format"
+        help="Path to an MGF spectra file or a directory of MGF files"
     )
     nerpa_ms_parser.add_argument(
         "--nerpa-results",

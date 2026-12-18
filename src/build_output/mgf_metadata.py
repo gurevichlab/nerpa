@@ -16,7 +16,20 @@ _PRECURSOR_FIELDS = ("PEPMASS", "PRECURSOR_MZ", "PRECURSORMZ", "PMASS")
 _METADATA_FIELDS = {*_ID_FIELDS, *_PRECURSOR_FIELDS, "RTINSECONDS"}
 
 
+def _mgf_files(path: Path) -> list[Path]:
+    """A single MGF file, or every MGF file in a directory (like Kakapo does)."""
+    if not path.is_dir():
+        return [path]
+    return sorted(file for file in path.iterdir()
+                  if file.is_file() and file.suffix.lower() == ".mgf")
+
+
 def _spectrum_headers(path: Path) -> Iterator[dict[str, str]]:
+    for mgf_file in _mgf_files(path):
+        yield from _spectrum_headers_in_file(mgf_file)
+
+
+def _spectrum_headers_in_file(path: Path) -> Iterator[dict[str, str]]:
     header: dict[str, str] | None = None
     with path.open(encoding="utf-8", errors="replace") as mgf:
         for line in mgf:
