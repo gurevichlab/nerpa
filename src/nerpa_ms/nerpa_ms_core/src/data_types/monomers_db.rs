@@ -91,10 +91,13 @@ fn filter_db_entries(entries: &[MonomersDB_Entry]) -> Vec<MonomersDB_Entry> {
 	result
 }
 
-pub fn create_monomers_db(
-	rban_records: &[Parsed_rBAN_Record],
+/// Builds the broad base layer of the database from a structure collection such
+/// as PNRPDB2. Curated replacements are laid over it separately, see
+/// `monomers_overrides`.
+pub fn create_base_monomers_db(
+	base_rban_records: &[Parsed_rBAN_Record],
 ) -> HashMap<BindingSitesProfile, Vec<MonomersDB_Entry>> {
-	let unfiltered_db = create_monomers_db_unfiltered(rban_records);
+	let unfiltered_db = create_monomers_db_unfiltered(base_rban_records);
 	unfiltered_db
 		.into_iter()
 		.map(|(bs_profile, entries)| (bs_profile, filter_db_entries(&entries)))

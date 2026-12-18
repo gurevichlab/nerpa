@@ -1,17 +1,32 @@
 #![allow(non_snake_case, non_camel_case_types, non_upper_case_globals)]
 
-use nerpa_ms_core::data_types::monomers_db::{create_monomers_db, MonomersDB_Entry};
+//! Builds the monomers database from two asymmetric sources:
+//! a broad base collection (PNRPDB2) and a curated overrides table that wins
+//! wherever it has a verified row.
+
+use nerpa_ms_core::data_types::monomers_db::{MonomersDB_Entry, create_base_monomers_db};
+use nerpa_ms_core::data_types::monomers_overrides::{
+    apply_monomer_overrides, load_monomer_overrides,
+};
 use nerpa_ms_core::data_types::parsed_rban_record::Parsed_rBAN_Record;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use clap::Parser;
 
 #[derive(Debug, Parser)]
 #[command(name = "create_monomers_db")]
 pub struct Cli {
-    /// One or more YAML or JSON files containing lists of Parsed_rBAN_Record objects
+    /// Base structure collection: YAML or JSON files with lists of Parsed_rBAN_Record objects
     #[arg(long, required = true, num_args = 1..)]
-    pub parsed_rban_records: Vec<PathBuf>,
+    pub base_rban_records: Vec<PathBuf>,
+
+    /// Curated overrides table (monomers_overrides.tsv)
+    #[arg(long)]
+    pub overrides_table: PathBuf,
+
+    /// Parsed rBAN records for the structures in the overrides table
+    #[arg(long)]
+    pub override_rban_records: PathBuf,
 
     /// Path to the output JSON with the monomers database
     #[arg(long)]
@@ -22,28 +37,37 @@ use anyhow::{Context, Result};
 
 use std::collections::HashMap;
 
+fn load_records(path: &Path) -> Result<Vec<Parsed_rBAN_Record>> {
+    let filename = path.display();
+    let file = std::fs::File::open(path).with_context(|| format!("Failed to open {filename}"))?;
+    if path
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
+    {
+        serde_json::from_reader(std::io::BufReader::new(file))
+            .with_context(|| format!("Failed to parse JSON in {filename}"))
+    } else {
+        serde_yaml::from_reader(file).with_context(|| format!("Failed to parse YAML in {filename}"))
+    }
+}
+
 fn main() -> Result<()> {
     let cli = Cli::parse();
 
-    let mut parsed_rban_records: Vec<Parsed_rBAN_Record> = Vec::new();
-    for path in &cli.parsed_rban_records {
-        let filename = path.display();
-        let file =
-            std::fs::File::open(path).with_context(|| format!("Failed to open {filename}"))?;
-        let records: Vec<Parsed_rBAN_Record> = if path
-            .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
-        {
-            serde_json::from_reader(std::io::BufReader::new(file))
-                .with_context(|| format!("Failed to parse JSON in {filename}"))?
-        } else {
-            serde_yaml::from_reader(file)
-                .with_context(|| format!("Failed to parse YAML in {filename}"))?
-        };
-        parsed_rban_records.extend(records);
+    let mut base_rban_records: Vec<Parsed_rBAN_Record> = Vec::new();
+    for path in &cli.base_rban_records {
+        base_rban_records.extend(load_records(path)?);
     }
+    let override_records = load_records(&cli.override_rban_records)?;
+    let override_rows = load_monomer_overrides(&cli.overrides_table)?;
 
-    let monomers_db = create_monomers_db(&parsed_rban_records);
+    let mut monomers_db = create_base_monomers_db(&base_rban_records);
+    let applied = apply_monomer_overrides(&mut monomers_db, &override_rows, &override_records)?;
+    eprintln!(
+        "Applied {applied} curated overrides on top of {} base structures.",
+        base_rban_records.len()
+    );
+
     let mon_db_str_keys: HashMap<String, Vec<MonomersDB_Entry>> = monomers_db
         .into_iter()
         .map(|(bs_profile, entries)| (bs_profile.to_string_key(), entries))

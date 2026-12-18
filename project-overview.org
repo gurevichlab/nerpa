@@ -1376,52 +1376,36 @@ Each database monomer is characterized by three components:
  E.g. =AMINO_CN_ESTER_O_PROFILE= means that the monomer should have three bonds: two =AMINO= bonds attached to its =C= and =N= atoms and one =ESTER= bond attached to its =O= atom.
 
 ***** Populating the monomers database
-Ideally, we would like the database to include every (=BindingSitesProfile=, =CoreResidue=, =Methylation=) combination except for the impossible ones, or improbable in the context of NRPs. However, we're not quite there yet.
+Ideally, we would like the database to include every (=BindingSitesProfile=, =CoreResidue=, =Methylation=) combination except for the impossible ones, or improbable in the context of NRPs.
 
-The script [[src/nerpa_ms/nerpa_ms_core/src/bin/check_monomers_db.rs][check_monomers_db.rs]] checks which combinations are missing from the database.
+The database is built from *two asymmetric sources*:
 
-First, the database was populated with the monomers from [[data/input/pnrpdb2.tsv][PNRPDB2]]. This left 128 combinations missing, as listed in [[src/nerpa_ms/nerpa_ms_core/data/missing_monomers.tsv][missing_monomers.tsv]].
+1. [[data/input/pnrpdb2.tsv][PNRPDB2]] is the *base layer*. It's broad -- it covers all the odd binding-site profiles that turn up in real NRPs -- but sloppy. For each (profile, core residue, methylation) it keeps whatever monomer it happens to have, picked by shortest rBAN name.
+2. [[src/nerpa_ms/nerpa_ms_core/data/monomers_overrides.tsv][monomers_overrides.tsv]] is the *curated layer on top*. Wherever it has a =verified= row, that monomer REPLACES the PNRPDB2 one. Where it doesn't, PNRPDB2 still applies.
 
-Then, I tried to fill in the missing combinations with the help of AI. The task was to create SMILES with a monomer with the specified features. It managed to handle about 84 cases. Other 44 require further inspection and making some decisions.
+The table has one row per combination of the 30 supported core residues, the two methylation states, and the five supported profiles -- 300 rows. See [[src/nerpa_ms/nerpa_ms_core/data/monomers_overrides.tsv.readme][monomers_overrides.tsv.readme]] for the columns and the workflow.
+
+The script [[src/nerpa_ms/nerpa_ms_core/src/bin/check_monomers_db.rs][check_monomers_db.rs]] checks which combinations are still missing from the built database; [[src/nerpa_ms/nerpa_ms_core/src/bin/verify_monomer_smiles.rs][verify_monomer_smiles.rs]] checks a candidate SMILES, one row or a whole table, against rBAN.
+
+****** Why the override layer exists
+Picking the base entry by shortest rBAN name is a lottery, and it lost often enough to matter. It had =bbMe-NMe-Trp= standing in for plain =NMe-Trp= (+28 Da), =NFo-Ile= for =Ile= (+28 Da), =NMe-Fo-OH-Orn= for =NMe-Orn= (+44 Da), =OMe-bAla-Thz= for =NMe-bAla=, chlorinated =4Cl-Thr= and =Cl-Ile= for the plain residues (+34 Da), and =NMe-pGlu= -- cyclized pyroglutamate -- for =NMe-Glu= (-18 Da). Those masses feed straight into Kakapo's spectrum matching.
+
+A second class was right-mass but wrong methyl position: =bMe-Asn=, =bMe-Asp=, =bMe-Ile=, =MeO-Glu=, =OMe-Trp=, =OMe-Thr=. Harmless for MS, but a C- or O-methyl isn't what an MT domain does.
+
+Some decorations are *necessary*, though, and are deliberately kept:
+- =4Me-Pro= for every methylated =Pro= entry except =AMINO_C_PROFILE=: the ring nitrogen is already acylated, so an N-methyl is impossible.
+- =pNH2-Bz= for =Bza= in profiles needing an incoming amide: plain benzoate has no amino group.
+- The hydroxylated forms in =AMINO_CN_ESTER_O_PROFILE=: that profile *requires* a side-chain oxygen.
 
 ****** Where things stand
 
-*38 of the 128 listed combinations still lack a verified SMILES.* The other 84 are in =missing_monomers_first_pass.tsv=: 72 straightforward matches and 18 flagged for review. None has been imported into =monomers_db.json=.
+*261 of the 300 combinations are verified; 39 remain unresolved.* Each unresolved row carries its reason in the table's =note= column. They group as:
 
+- *Four methylated =Aib= rows.* rBAN reports an unknown monomer for N-methyl-Aib across all four non-ester profiles, and for an isolated probe. A recognition failure, not a claim of impossibility -- would need a custom rBAN monomer definition.
+- *Five methylated =Bza= rows, plus unmethylated =Bza= with a side-chain ester.* No credible methylated aminobenzoate has been selected; the ester row would need both an amino group and a hydroxyl.
+- *Four methylated =Hpr= rows.* The ring nitrogen is acylated, so an N-methyl can't form, and no ring C-methyl pipecolate with NRP precedent has been selected.
+- *Twenty-six side-chain ester rows.* =AMINO_CN_ESTER_O_PROFILE= needs an oxygen the residue doesn't natively have. For =Ala= and =Gly= hydroxylation changes the residue identity outright; for the rest no hydroxylated derivative with NRP precedent has been picked. Two oddities: rBAN recognizes =NMe-OH-Ile= but not its unmethylated counterpart, and only the *di*-hydroxy form of =Arg= -- three mono-hydroxy probes came back unknown.
 
-****** DONE Six name-mapping fixes: methylated =dHpg= and =Pip=
-
-******* Last update
-Cleaned up the mess in the =monomer_names_table.tsv=. =Dhpg= is now mapped to =Dhpg=, =dHpg= is mapped to =Hpg=, and =Pip= is changed to =Hpr=.
-******* Descripton
-rBAN already finds the right structures and profiles: =NMe-Dhpg= for all five =dHpg= rows, and =NMe-Hpr= for the =Pip= row with =AMINO_C_PROFILE=. Nerpa rejects them because the mapped core labels are =Dhpg= and =Hpr=, not the supported =dHpg= and =Pip=.
-
-*Next:* Correct the two existing mapping rows and rerun the six probes. No new rBAN monomer definitions are needed.
-
-****** Four recognition failures: methylated =Aib=
-
-rBAN returned an unknown monomer for the N-methyl-Aib probes across the four profiles without a side-chain ester attachment. That’s a recognition failure, not evidence that the structure is impossible.
-
-*Next:* Check whether rBAN recognizes isolated N-methyl-Aib. If it doesn’t, inspect the bundled definitions before trying more peptide scaffolds. If the definition is missing, defer these four to the custom-definition pass.
-
-****** Three incompatible N-methyl designs: =Pip= with an incoming amide
-
-Putting a methyl group on pipecolate’s ring nitrogen leaves no N–H for the ordinary incoming amide required by these profiles. This rules out the *N-methyl design*, not every structure that Nerpa might label =methylated=.
-
-*Next:* Check for a bundled, ring-carbon-methylated pipecolate with credible NRP precedent. If there isn’t one, leave these rows out rather than invent a default.
-
-****** Four methylated =Bza= rows: no suitable bundled candidate selected
-
-Plain benzoate has no amino group, so it can’t serve in profiles that require an incoming amide. A bundled aminobenzoate passed one *unmethylated* profile, but we haven’t selected a methylated counterpart.
-
-*Next:* Treat the profiles separately. =AMINO_C_PROFILE= doesn’t require an amino group, so check for a credible methylated benzoate there first. For the other three, require a plausible methylated derivative that still has a usable amino site; otherwise leave them unfilled.
-
-****** Twenty-seven side-chain ester rows: attachment site or plausibility
-
-=AMINO_CN_ESTER_O_PROFILE= needs two amide connections *and* a separate ester attachment through oxygen. Many of these residues lack a side-chain alcohol or phenol. Others, such as methylated =Hpg=, already have a plausible attachment site and are better candidates for another pass.
-
-*Next:* Test native hydroxyls first, then consider bundled hydroxylated derivatives with NRP precedent. For each derivative, record the mass change and attachment site before deciding whether to import it. Don’t add an =–OH= just to fill a row. Also test both methylation states of =Hse=: its side-chain hydroxyl makes it a good candidate, but the inventory checker omitted those two combinations because it only looks for oxygen in existing database entries. They’re *outside the 44*.
-
-*Suggested order:* Fix the two mappings, test =Hse= and methylated =Hpg=, then review the 18 flagged matches before importing them. Leave speculative chemistry for last.
+Caveat on what *is* filled: every ester row for a residue without a native hydroxyl carries an invented one. The mass change is real and is flagged per row.
 
 

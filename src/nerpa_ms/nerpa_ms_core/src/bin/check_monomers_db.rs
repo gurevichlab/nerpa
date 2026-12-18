@@ -1,23 +1,34 @@
 // From the repository root:
 // cargo run --quiet --manifest-path src/nerpa_ms/nerpa_ms_core/Cargo.toml --bin check_monomers_db
 // Append `-- path/to/monomers_db.json` to check a different file.
+// Core residues are read from configs/monomers_config.yaml.
 
 use anyhow::{Context, Result};
 use nerpa_ms_core::data_types::{
     bond_consts::{
-        AMINO_C_PROFILE, AMINO_CN_ESTER_O_PROFILE, AMINO_CN_PROFILE, AMINO_N_PROFILE,
-        AMINO_N_ESTER_C_PROFILE,
+        AMINO_C_PROFILE, AMINO_CN_ESTER_O_PROFILE, AMINO_CN_PROFILE, AMINO_N_ESTER_C_PROFILE,
+        AMINO_N_PROFILE,
     },
     bonds::BindingSitesProfile,
     monomers_db::MonomersDB,
 };
-use std::{collections::HashSet, path::PathBuf};
+use serde::Deserialize;
+use std::{collections::HashSet, fs::File, path::PathBuf};
 
-const CORE_RESIDUES: [&str; 30] = [
-    "Aad", "Aib", "Ala", "Arg", "Asn", "Asp", "Bza", "Cys", "Dab", "Dpr", "Gln", "Glu", "Gly",
-    "His", "Hpg", "Hse", "Ile", "Leu", "Lys", "Orn", "Phe", "Pip", "Pro", "Ser", "Thr", "Trp",
-    "Tyr", "Val", "bAla", "dHpg",
-];
+#[derive(Deserialize)]
+struct MonomersConfig {
+    supported_residues: Vec<String>,
+}
+
+fn load_core_residues() -> Result<Vec<String>> {
+    let config_path =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../configs/monomers_config.yaml");
+    let config_file = File::open(&config_path)
+        .with_context(|| format!("Could not open {}", config_path.display()))?;
+    let config: MonomersConfig = serde_yaml::from_reader(config_file)
+        .with_context(|| format!("Could not parse {}", config_path.display()))?;
+    Ok(config.supported_residues)
+}
 
 fn residues_with_oxygen(db: &MonomersDB) -> HashSet<&str> {
     let mut residues = HashSet::new();
@@ -30,7 +41,7 @@ fn residues_with_oxygen(db: &MonomersDB) -> HashSet<&str> {
     residues
 }
 
-fn report_missing_combinations(db: &MonomersDB) {
+fn report_missing_combinations(db: &MonomersDB, core_residues: &[String]) {
     let profiles: [(&str, &BindingSitesProfile, bool); 5] = [
         ("AMINO_MIDDLE_PROFILE", &AMINO_CN_PROFILE, false),
         ("AMINO_N_END_PROFILE", &AMINO_N_PROFILE, false),
@@ -40,8 +51,9 @@ fn report_missing_combinations(db: &MonomersDB) {
     ];
     let oxygen_residues = residues_with_oxygen(db);
     let skipped_residues: Vec<_> = {
-        CORE_RESIDUES
-            .into_iter()
+        core_residues
+            .iter()
+            .map(String::as_str)
             .filter(|residue| !oxygen_residues.contains(residue))
             .collect()
     };
@@ -51,7 +63,7 @@ fn report_missing_combinations(db: &MonomersDB) {
     println!("residue\tprofile\tmethylated");
     for (profile_name, profile, needs_oxygen) in profiles {
         let entries = db.get(profile).map_or(&[][..], Vec::as_slice);
-        for residue in CORE_RESIDUES {
+        for residue in core_residues.iter().map(String::as_str) {
             if needs_oxygen && !oxygen_residues.contains(residue) {
                 continue;
             }
@@ -87,6 +99,7 @@ fn main() -> Result<()> {
         .with_context(|| format!("Could not read {}", path.display()))?;
     let db = serde_json::from_str(&json)
         .with_context(|| format!("Could not parse {}", path.display()))?;
-    report_missing_combinations(&db);
+    let core_residues = load_core_residues()?;
+    report_missing_combinations(&db, &core_residues);
     Ok(())
 }

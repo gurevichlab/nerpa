@@ -1,0 +1,102 @@
+Legend for monomers_overrides.tsv
+=================================
+
+What this table is
+------------------
+
+The monomers database has two sources, and they are NOT symmetrical:
+
+- PNRPDB2 is the base layer. It is broad -- it covers all the odd binding-site
+  profiles that show up in real NRPs -- but it is sloppy. Whatever monomer it
+  happens to contain for a given combination wins, decorations and all.
+- This table is the curated layer on top. Wherever it has a `verified` row,
+  that monomer REPLACES the PNRPDB2 one. Where it does not, PNRPDB2 still
+  applies.
+
+So the table is a list of overrides, not a complete database. Rows that are not
+`verified` document a gap: they carry no structure, and the combination falls
+back to PNRPDB2 (or is simply absent if PNRPDB2 has nothing either).
+
+Why it exists: the base layer picks one entry per (residue, methylation) pair
+by shortest rBAN name, which is a lottery. It gave us things like
+`bbMe-NMe-Trp` standing in for plain `NMe-Trp` (+28 Da) and `NFo-Ile` standing
+in for `Ile` (+28 Da). Those masses go straight into Kakapo's spectrum
+matching, so they matter.
+
+Scope
+-----
+
+One row for every combination of the 30 supported core residues, the two
+methylation states, and the five supported binding-site profiles -- 300 rows.
+The residue set is the one printed by `scripts/derive_supported_core_residues`.
+
+Columns
+-------
+- residue: expected Nerpa core residue, not necessarily the literal rBAN name.
+- profile: expected pattern of bonds connecting the target to other monomers.
+  AMINO_N and AMINO_C mean an amide on the nitrogen and carbonyl side,
+  respectively; AMINO_CN requires both. N_ESTER_C means an amide at N and an
+  ester at the carbonyl. CN_ESTER_O means both amides plus a separate ester
+  through an oxygen on the target.
+- methylated: expected Nerpa methylation flag (true/false). It does not
+  specify where the methyl group is attached.
+- status: see below.
+- smiles: whole test structure, including any neighboring monomers needed to
+  demonstrate the profile. Empty unless the status is `verified`.
+- rban_name: name rBAN reported for the target monomer.
+- design: how the target was built, e.g. unmodified, N-methyl, ring C-methyl,
+  side-chain ester via native hydroxyl.
+- note: row-specific caveats -- which PNRPDB2 entry the row displaces, why a
+  combination is still unfilled, or what to double-check before trusting it.
+
+Status values
+-------------
+- verified: rBAN parsed the SMILES and reported a monomer with exactly the
+  expected core, methylation flag, and profile. This row overrides PNRPDB2.
+- unresolved: no usable structure yet, for the reason given in `note`. This is
+  never a claim that the structure is chemically impossible -- some of these
+  are recognition failures in rBAN, others are combinations nobody has picked
+  a sensible default for. The row has no effect on the database.
+
+The fine distinctions that older tables encoded as separate statuses (rBAN not
+recognising the probe, an N-methyl design that cannot form the required amide,
+a bundled derivative that needs a second look) now live in `note`.
+
+Caveats
+-------
+
+An exact verifier match does not establish that the whole test structure occurs
+naturally, or that its monomer is the right default for candidate generation.
+In particular, every AMINO_CN_ESTER_O row for a residue without a native
+hydroxyl carries an invented one; its mass change is real and is flagged in
+`note`.
+
+Workflow
+--------
+
+Checking one row by hand:
+
+    cargo run --manifest-path src/nerpa_ms/nerpa_ms_core/Cargo.toml \
+      --bin verify_monomer_smiles -- \
+      Trp true AMINO_C_PROFILE 'N(C)[C@@H](Cc1c[nH]c2ccccc12)C(=O)NCC(=O)O' \
+      --python ./envs/nerpa/bin/python
+
+Checking a whole table: same binary with `--batch FILE`, where FILE has the
+columns residue, methylated, profile, smiles.
+
+Rebuilding the database after editing this table:
+
+    snakemake src/nerpa_ms/nerpa_ms_core/data/monomers_db.json
+
+which runs `parse_monomers_overrides` (SMILES -> parsed rBAN records) and then
+`create_monomers_db` (PNRPDB2 base + these overrides).
+
+Compound IDs are `monomer_override_<row>`, where `<row>` is the 1-based data
+row number here. Reordering rows therefore renumbers them; that is harmless, as
+both sides derive the IDs from the same file, but do not hand-edit the parsed
+records.
+
+To see what is still missing after the overrides are applied:
+
+    cargo run --manifest-path src/nerpa_ms/nerpa_ms_core/Cargo.toml \
+      --bin check_monomers_db

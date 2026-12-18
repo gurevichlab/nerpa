@@ -73,7 +73,8 @@ MIBIG_NORINE_PREPROCESSED_NO_DEDUP = NERPA_ROOT / 'data' / 'input' / 'preprocess
 # Inputs and output for the Nerpa-MS candidate-generation monomer database.
 NERPA_MS_CORE = NERPA_ROOT / 'src' / 'nerpa_ms' / 'nerpa_ms_core'
 PNRPDB2_PREPROCESSED = PNRPDB2.parent / 'preprocessed' / f'{PNRPDB2.stem}_parsed_rban_records.yaml'
-MISSING_MONOMERS_PREPROCESSED = PNRPDB2_PREPROCESSED.with_name('missing_monomers_review_parsed_rban_records.yaml')
+MONOMERS_OVERRIDES = NERPA_MS_CORE / 'data' / 'monomers_overrides.tsv'
+MONOMERS_OVERRIDES_PREPROCESSED = PNRPDB2_PREPROCESSED.with_name('monomers_overrides_parsed_rban_records.yaml')
 
 # Clustering and stats on PNRPDB2 compounds
 PNRPDB2_INFO = NERPA_ROOT / 'data' / 'for_training_and_testing' / 'pnrpdb2_info.tsv'
@@ -671,10 +672,10 @@ rule compute_norine_monomers_info:
         """
     
 
-rule parse_missing_monomers_review:
+rule parse_monomers_overrides:
     input:
-        review=NERPA_MS_CORE / 'data' / 'missing_monomers_review.tsv',
-        script=NERPA_ROOT / 'scripts' / 'for_rust_core' / 'missing_monomers_to_parsed_rban_records.py',
+        overrides=MONOMERS_OVERRIDES,
+        script=NERPA_ROOT / 'scripts' / 'for_rust_core' / 'monomers_overrides_to_parsed_rban_records.py',
         parser=NERPA_ROOT / 'scripts' / 'for_rust_core' / 'smiles_to_parsed_rban_records.py',
         configs=expand(str(NERPA_ROOT / 'configs' / '{name}.yaml'),
                        name=['config', 'rban_config', 'output_config', 'monomers_config']),
@@ -682,24 +683,30 @@ rule parse_missing_monomers_review:
         jar=NERPA_ROOT / 'external_tools' / 'rBAN' / 'rBAN-1.0.jar',
         custom_monomers=NERPA_ROOT / 'data' / 'nerpa_internal' / 'monomersdb_nerpa.json',
     output:
-        MISSING_MONOMERS_PREPROCESSED,
+        MONOMERS_OVERRIDES_PREPROCESSED,
     shell:
         r"""
-        python {input.script:q} --input {input.review:q} --out {output:q}
+        python {input.script:q} --input {input.overrides:q} --out {output:q}
         """
 
 
 rule create_monomers_db:
     input:
-        records=[PNRPDB2_PREPROCESSED, MISSING_MONOMERS_PREPROCESSED],
+        base_records=[PNRPDB2_PREPROCESSED],
+        overrides=MONOMERS_OVERRIDES,
+        override_records=MONOMERS_OVERRIDES_PREPROCESSED,
         manifest=NERPA_MS_CORE / 'Cargo.toml',
         lockfile=NERPA_MS_CORE / 'Cargo.lock',
         builder=NERPA_MS_CORE / 'src' / 'bin' / 'create_monomers_db.rs',
         db_logic=NERPA_MS_CORE / 'src' / 'data_types' / 'monomers_db.rs',
+        overrides_logic=NERPA_MS_CORE / 'src' / 'data_types' / 'monomers_overrides.rs',
     output:
         NERPA_MS_CORE / 'data' / 'monomers_db.json',
     shell:
         r"""
         cargo run --release --manifest-path {input.manifest:q} --bin create_monomers_db -- \
-          --parsed-rban-records {input.records:q} --out {output:q}
+          --base-rban-records {input.base_records:q} \
+          --overrides-table {input.overrides:q} \
+          --override-rban-records {input.override_records:q} \
+          --out {output:q}
         """

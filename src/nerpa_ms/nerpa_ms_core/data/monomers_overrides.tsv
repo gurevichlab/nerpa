@@ -1,0 +1,301 @@
+residue	profile	methylated	status	smiles	rban_name	design	note
+Aad	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](CCCC(=O)O)C(=O)NCC(=O)O	Aad	unmodified	
+Aad	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CCCC(=O)O)C(=O)O	Aad	unmodified	
+Aad	AMINO_C_PROFILE	false	verified	N[C@@H](CCCC(=O)O)C(=O)NCC(=O)O	Aad	unmodified	
+Aad	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CCCC(=O)O)C(=O)OCC(=O)O	Aad	unmodified	
+Aad	AMINO_CN_ESTER_O_PROFILE	false	unresolved				No native hydroxyl; no hydroxylated 2-aminoadipate with NRP precedent selected.
+Aad	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCC(=O)O)C(=O)NCC(=O)O	NMe-Aad	N-methyl	
+Aad	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCC(=O)O)C(=O)O	NMe-Aad	N-methyl	
+Aad	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CCCC(=O)O)C(=O)NCC(=O)O	NMe-Aad	N-methyl	
+Aad	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCC(=O)O)C(=O)OCC(=O)O	NMe-Aad	N-methyl	
+Aad	AMINO_CN_ESTER_O_PROFILE	true	unresolved				No native hydroxyl; no hydroxylated 2-aminoadipate with NRP precedent selected.
+Aib	AMINO_CN_PROFILE	false	verified	NCC(=O)NC(C)(C)C(=O)NCC(=O)O	Aib	unmodified	
+Aib	AMINO_N_PROFILE	false	verified	NCC(=O)NC(C)(C)C(=O)O	Aib	unmodified	
+Aib	AMINO_C_PROFILE	false	verified	NC(C)(C)C(=O)NCC(=O)O	Aib	unmodified	
+Aib	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)NC(C)(C)C(=O)OCC(=O)O	Aib	unmodified	
+Aib	AMINO_CN_ESTER_O_PROFILE	false	unresolved				Hydroxylating either methyl changes what rBAN calls the monomer.
+Aib	AMINO_CN_PROFILE	true	unresolved				rBAN does not recognise N-methyl-Aib; four backbone variants and an isolated probe were all reported as unknown monomers.
+Aib	AMINO_N_PROFILE	true	unresolved				rBAN does not recognise N-methyl-Aib; four backbone variants and an isolated probe were all reported as unknown monomers.
+Aib	AMINO_C_PROFILE	true	unresolved				rBAN does not recognise N-methyl-Aib; four backbone variants and an isolated probe were all reported as unknown monomers.
+Aib	AMINO_N_ESTER_C_PROFILE	true	unresolved				rBAN does not recognise N-methyl-Aib; four backbone variants and an isolated probe were all reported as unknown monomers.
+Aib	AMINO_CN_ESTER_O_PROFILE	true	unresolved				Hydroxylating either methyl changes what rBAN calls the monomer.
+Ala	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](C)C(=O)NCC(=O)O	Ala	unmodified	
+Ala	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](C)C(=O)O	Ala	unmodified	
+Ala	AMINO_C_PROFILE	false	verified	N[C@@H](C)C(=O)NCC(=O)O	Ala	unmodified	
+Ala	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](C)C(=O)OCC(=O)O	Ala	unmodified	
+Ala	AMINO_CN_ESTER_O_PROFILE	false	unresolved				Hydroxylating the side chain turns Ala into Ser.
+Ala	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](C)C(=O)NCC(=O)O	NMe-Ala	N-methyl	
+Ala	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](C)C(=O)O	NMe-Ala	N-methyl	
+Ala	AMINO_C_PROFILE	true	verified	N(C)[C@@H](C)C(=O)NCC(=O)O	NMe-Ala	N-methyl	
+Ala	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](C)C(=O)OCC(=O)O	NMe-Ala	N-methyl	
+Ala	AMINO_CN_ESTER_O_PROFILE	true	unresolved				Hydroxylating the side chain turns Ala into Ser.
+Arg	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](CCCN=C(N)N)C(=O)NCC(=O)O	Arg	unmodified	
+Arg	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CCCN=C(N)N)C(=O)O	Arg	unmodified	
+Arg	AMINO_C_PROFILE	false	verified	N[C@@H](CCCN=C(N)N)C(=O)NCC(=O)O	Arg	unmodified	
+Arg	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CCCN=C(N)N)C(=O)OCC(=O)O	Arg	unmodified	
+Arg	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N[C@@H](C(O)C(O9)CN=C(N)N)C(=O)NCC(=O)NCC9=O	diOH-Arg	side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry. rBAN recognises only the di-hydroxy form; three mono-hydroxy probes were reported as unknown monomers.
+Arg	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCN=C(N)N)C(=O)NCC(=O)O	NMe-Arg	N-methyl	
+Arg	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCN=C(N)N)C(=O)O	NMe-Arg	N-methyl	
+Arg	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CCCN=C(N)N)C(=O)NCC(=O)O	NMe-Arg	N-methyl	
+Arg	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCN=C(N)N)C(=O)OCC(=O)O	NMe-Arg	N-methyl	
+Arg	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](C(O)C(O9)CN=C(N)N)C(=O)NCC(=O)NCC9=O	NMe-diOH-Arg	N-methyl; side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry. rBAN recognises only the di-hydroxy form; three mono-hydroxy probes were reported as unknown monomers.
+Asn	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](CC(N)=O)C(=O)NCC(=O)O	Asn	unmodified	
+Asn	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CC(N)=O)C(=O)O	Asn	unmodified	
+Asn	AMINO_C_PROFILE	false	verified	N[C@@H](CC(N)=O)C(=O)NCC(=O)O	Asn	unmodified	
+Asn	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CC(N)=O)C(=O)OCC(=O)O	Asn	unmodified	
+Asn	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N[C@@H](C(O9)C(N)=O)C(=O)NCC(=O)NCC9=O	OH-Asn	side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry.
+Asn	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CC(N)=O)C(=O)NCC(=O)O	NMe-Asn	N-methyl	Overrides the PNRPDB2-derived bMe-Asn (same mass, different methyl site).
+Asn	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CC(N)=O)C(=O)O	NMe-Asn	N-methyl	
+Asn	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CC(N)=O)C(=O)NCC(=O)O	NMe-Asn	N-methyl	
+Asn	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CC(N)=O)C(=O)OCC(=O)O	NMe-Asn	N-methyl	
+Asn	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](C(O9)C(N)=O)C(=O)NCC(=O)NCC9=O	NMe-OH-Asn	N-methyl; side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry.
+Asp	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](CC(=O)O)C(=O)NCC(=O)O	Asp	unmodified	
+Asp	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CC(=O)O)C(=O)O	Asp	unmodified	
+Asp	AMINO_C_PROFILE	false	verified	N[C@@H](CC(=O)O)C(=O)NCC(=O)O	Asp	unmodified	
+Asp	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CC(=O)O)C(=O)OCC(=O)O	Asp	unmodified	
+Asp	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N[C@@H](C(O9)C(=O)O)C(=O)NCC(=O)NCC9=O	OH-Asp	side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry.
+Asp	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CC(=O)O)C(=O)NCC(=O)O	NMe-Asp	N-methyl	Overrides the PNRPDB2-derived bMe-Asp (same mass, different methyl site).
+Asp	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CC(=O)O)C(=O)O	NMe-Asp	N-methyl	
+Asp	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CC(=O)O)C(=O)NCC(=O)O	NMe-Asp	N-methyl	
+Asp	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CC(=O)O)C(=O)OCC(=O)O	NMe-Asp	N-methyl	Overrides the PNRPDB2-derived NMe-bMe-Asp (+14 Da).
+Asp	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](C(O9)C(=O)O)C(=O)NCC(=O)NCC9=O	NMe-OH-Asp	N-methyl; side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry.
+Bza	AMINO_CN_PROFILE	false	verified	NCC(=O)Nc1ccc(C(=O)NCC(=O)O)cc1	pNH2-Bz	para-amino	Benzoate itself has no amino group, so the incoming amide needs para-aminobenzoate.
+Bza	AMINO_N_PROFILE	false	verified	NCC(=O)Nc1ccc(C(=O)O)cc1	pNH2-Bz	para-amino	Benzoate itself has no amino group, so the incoming amide needs para-aminobenzoate.
+Bza	AMINO_C_PROFILE	false	verified	c1ccccc1C(=O)NCC(=O)O	Bz	unmodified	
+Bza	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)Nc1ccc(C(=O)OCC(=O)O)cc1	pNH2-Bz	para-amino	Benzoate itself has no amino group, so the incoming amide needs para-aminobenzoate.
+Bza	AMINO_CN_ESTER_O_PROFILE	false	unresolved				Would need both an amino group and a side-chain hydroxyl; no bundled aminohydroxybenzoate has been selected.
+Bza	AMINO_CN_PROFILE	true	unresolved				Plain benzoate has no amino site and no credible methylated aminobenzoate derivative has been selected.
+Bza	AMINO_N_PROFILE	true	unresolved				Plain benzoate has no amino site and no credible methylated aminobenzoate derivative has been selected.
+Bza	AMINO_C_PROFILE	true	unresolved				Plain benzoate has no amino site and no credible methylated aminobenzoate derivative has been selected.
+Bza	AMINO_N_ESTER_C_PROFILE	true	unresolved				Plain benzoate has no amino site and no credible methylated aminobenzoate derivative has been selected.
+Bza	AMINO_CN_ESTER_O_PROFILE	true	unresolved				Plain benzoate has no amino site and no credible methylated aminobenzoate derivative has been selected.
+Cys	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](CS)C(=O)NCC(=O)O	Cys	unmodified	
+Cys	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CS)C(=O)O	Cys	unmodified	
+Cys	AMINO_C_PROFILE	false	verified	N[C@@H](CS)C(=O)NCC(=O)O	Cys	unmodified	
+Cys	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CS)C(=O)OCC(=O)O	Cys	unmodified	
+Cys	AMINO_CN_ESTER_O_PROFILE	false	unresolved				The side chain carries sulfur, not oxygen; no hydroxylated Cys selected.
+Cys	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CS)C(=O)NCC(=O)O	NMe-Cys	N-methyl	Overrides the PNRPDB2-derived diMe-Cys (+14 Da).
+Cys	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CS)C(=O)O	NMe-Cys	N-methyl	
+Cys	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CS)C(=O)NCC(=O)O	NMe-Cys	N-methyl	
+Cys	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CS)C(=O)OCC(=O)O	NMe-Cys	N-methyl	
+Cys	AMINO_CN_ESTER_O_PROFILE	true	unresolved				The side chain carries sulfur, not oxygen; no hydroxylated Cys selected.
+Dab	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](CCN)C(=O)NCC(=O)O	Dab	unmodified	
+Dab	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CCN)C(=O)O	Dab	unmodified	
+Dab	AMINO_C_PROFILE	false	verified	N[C@@H](CCN)C(=O)NCC(=O)O	Dab	unmodified	
+Dab	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CCN)C(=O)OCC(=O)O	Dab	unmodified	
+Dab	AMINO_CN_ESTER_O_PROFILE	false	unresolved				No native hydroxyl; no hydroxylated 2,4-diaminobutyrate selected.
+Dab	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCN)C(=O)NCC(=O)O	NMe-Dab	N-methyl	
+Dab	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCN)C(=O)O	NMe-Dab	N-methyl	
+Dab	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CCN)C(=O)NCC(=O)O	NMe-Dab	N-methyl	
+Dab	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCN)C(=O)OCC(=O)O	NMe-Dab	N-methyl	
+Dab	AMINO_CN_ESTER_O_PROFILE	true	unresolved				No native hydroxyl; no hydroxylated 2,4-diaminobutyrate selected.
+Dhpg	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](c1cc(O)cc(O)c1)C(=O)NCC(=O)O	Dhpg	unmodified	
+Dhpg	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](c1cc(O)cc(O)c1)C(=O)O	Dhpg	unmodified	
+Dhpg	AMINO_C_PROFILE	false	verified	N[C@@H](c1cc(O)cc(O)c1)C(=O)NCC(=O)O	Dhpg	unmodified	
+Dhpg	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](c1cc(O)cc(O)c1)C(=O)OCC(=O)O	Dhpg	unmodified	
+Dhpg	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N[C@@H](c1cc(O9)cc(O)c1)C(=O)NCC(=O)NCC9=O	Dhpg	side-chain ester via native hydroxyl	
+Dhpg	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](c1cc(O)cc(O)c1)C(=O)NCC(=O)O	NMe-Dhpg	N-methyl	
+Dhpg	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](c1cc(O)cc(O)c1)C(=O)O	NMe-Dhpg	N-methyl	
+Dhpg	AMINO_C_PROFILE	true	verified	N(C)[C@@H](c1cc(O)cc(O)c1)C(=O)NCC(=O)O	NMe-Dhpg	N-methyl	
+Dhpg	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](c1cc(O)cc(O)c1)C(=O)OCC(=O)O	NMe-Dhpg	N-methyl	
+Dhpg	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](c1cc(O9)cc(O)c1)C(=O)NCC(=O)NCC9=O	NMe-Dhpg	N-methyl; side-chain ester via native hydroxyl	
+Dpr	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](CN)C(=O)NCC(=O)O	Dpr	unmodified	
+Dpr	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CN)C(=O)O	Dpr	unmodified	
+Dpr	AMINO_C_PROFILE	false	verified	N[C@@H](CN)C(=O)NCC(=O)O	Dpr	unmodified	
+Dpr	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CN)C(=O)OCC(=O)O	Dpr	unmodified	
+Dpr	AMINO_CN_ESTER_O_PROFILE	false	unresolved				No native hydroxyl; no hydroxylated 2,3-diaminopropionate selected.
+Dpr	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CN)C(=O)NCC(=O)O	NMe-Dpr	N-methyl	
+Dpr	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CN)C(=O)O	NMe-Dpr	N-methyl	
+Dpr	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CN)C(=O)NCC(=O)O	NMe-Dpr	N-methyl	
+Dpr	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CN)C(=O)OCC(=O)O	NMe-Dpr	N-methyl	
+Dpr	AMINO_CN_ESTER_O_PROFILE	true	unresolved				No native hydroxyl; no hydroxylated 2,3-diaminopropionate selected.
+Gln	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](CCC(N)=O)C(=O)NCC(=O)O	Gln	unmodified	
+Gln	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CCC(N)=O)C(=O)O	Gln	unmodified	
+Gln	AMINO_C_PROFILE	false	verified	N[C@@H](CCC(N)=O)C(=O)NCC(=O)O	Gln	unmodified	
+Gln	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CCC(N)=O)C(=O)OCC(=O)O	Gln	unmodified	
+Gln	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N[C@@H](C(O9)CC(N)=O)C(=O)NCC(=O)NCC9=O	bOH-Gln	side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry.
+Gln	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCC(N)=O)C(=O)NCC(=O)O	NMe-Gln	N-methyl	
+Gln	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCC(N)=O)C(=O)O	NMe-Gln	N-methyl	
+Gln	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CCC(N)=O)C(=O)NCC(=O)O	NMe-Gln	N-methyl	
+Gln	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCC(N)=O)C(=O)OCC(=O)O	NMe-Gln	N-methyl	
+Gln	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](C(O9)CC(N)=O)C(=O)NCC(=O)NCC9=O	NMe-bOH-Gln	N-methyl; side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry.
+Glu	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](CCC(=O)O)C(=O)NCC(=O)O	Glu	unmodified	
+Glu	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CCC(=O)O)C(=O)O	Glu	unmodified	
+Glu	AMINO_C_PROFILE	false	verified	N[C@@H](CCC(=O)O)C(=O)NCC(=O)O	Glu	unmodified	
+Glu	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CCC(=O)O)C(=O)OCC(=O)O	Glu	unmodified	
+Glu	AMINO_CN_ESTER_O_PROFILE	false	unresolved				The side-chain carboxyl is not an ester attachment site in this profile; no hydroxylated Glu selected.
+Glu	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCC(=O)O)C(=O)NCC(=O)O	NMe-Glu	N-methyl	Overrides the PNRPDB2-derived MeO-Glu (same mass, different methyl site).
+Glu	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCC(=O)O)C(=O)O	NMe-Glu	N-methyl	
+Glu	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CCC(=O)O)C(=O)NCC(=O)O	NMe-Glu	N-methyl	Overrides the PNRPDB2-derived NMe-pGlu (-18 Da).
+Glu	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCC(=O)O)C(=O)OCC(=O)O	NMe-Glu	N-methyl	
+Glu	AMINO_CN_ESTER_O_PROFILE	true	unresolved				The side-chain carboxyl is not an ester attachment site in this profile; no hydroxylated Glu selected.
+Gly	AMINO_CN_PROFILE	false	verified	NCC(=O)NCC(=O)NCC(=O)O	Gly	unmodified	
+Gly	AMINO_N_PROFILE	false	verified	NCC(=O)NCC(=O)O	Gly	unmodified	
+Gly	AMINO_C_PROFILE	false	verified	NCC(=O)NCC(=O)O	Gly	unmodified	
+Gly	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)NCC(=O)OCC(=O)O	Gly	unmodified	
+Gly	AMINO_CN_ESTER_O_PROFILE	false	unresolved				Gly has no side chain to carry a hydroxyl.
+Gly	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)CC(=O)NCC(=O)O	NMe-Gly	N-methyl	
+Gly	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)CC(=O)O	NMe-Gly	N-methyl	
+Gly	AMINO_C_PROFILE	true	verified	N(C)CC(=O)NCC(=O)O	NMe-Gly	N-methyl	
+Gly	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)CC(=O)OCC(=O)O	NMe-Gly	N-methyl	
+Gly	AMINO_CN_ESTER_O_PROFILE	true	unresolved				Gly has no side chain to carry a hydroxyl.
+His	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](Cc1cnc[nH]1)C(=O)NCC(=O)O	His	unmodified	
+His	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](Cc1cnc[nH]1)C(=O)O	His	unmodified	
+His	AMINO_C_PROFILE	false	verified	N[C@@H](Cc1cnc[nH]1)C(=O)NCC(=O)O	His	unmodified	
+His	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](Cc1cnc[nH]1)C(=O)OCC(=O)O	His	unmodified	
+His	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N[C@@H](C(O9)c1cnc[nH]1)C(=O)NCC(=O)NCC9=O	OH-His	side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry.
+His	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1cnc[nH]1)C(=O)NCC(=O)O	NMe-His	N-methyl	
+His	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1cnc[nH]1)C(=O)O	NMe-His	N-methyl	
+His	AMINO_C_PROFILE	true	verified	N(C)[C@@H](Cc1cnc[nH]1)C(=O)NCC(=O)O	NMe-His	N-methyl	
+His	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1cnc[nH]1)C(=O)OCC(=O)O	NMe-His	N-methyl	
+His	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](C(O9)c1cnc[nH]1)C(=O)NCC(=O)NCC9=O	NMe-OH-His	N-methyl; side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry.
+Hpg	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](c1ccc(O)cc1)C(=O)NCC(=O)O	Hpg	unmodified	
+Hpg	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](c1ccc(O)cc1)C(=O)O	Hpg	unmodified	
+Hpg	AMINO_C_PROFILE	false	verified	N[C@@H](c1ccc(O)cc1)C(=O)NCC(=O)O	Hpg	unmodified	
+Hpg	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](c1ccc(O)cc1)C(=O)OCC(=O)O	Hpg	unmodified	
+Hpg	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N[C@@H](c1ccc(O9)cc1)C(=O)NCC(=O)NCC9=O	Hpg	side-chain ester via native hydroxyl	
+Hpg	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](c1ccc(O)cc1)C(=O)NCC(=O)O	NMe-Hpg	N-methyl	
+Hpg	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](c1ccc(O)cc1)C(=O)O	NMe-Hpg	N-methyl	
+Hpg	AMINO_C_PROFILE	true	verified	N(C)[C@@H](c1ccc(O)cc1)C(=O)NCC(=O)O	NMe-Hpg	N-methyl	
+Hpg	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](c1ccc(O)cc1)C(=O)OCC(=O)O	NMe-Hpg	N-methyl	
+Hpg	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](c1ccc(O9)cc1)C(=O)NCC(=O)NCC9=O	NMe-Hpg	N-methyl; side-chain ester via native hydroxyl	
+Hpr	AMINO_CN_PROFILE	false	verified	NCC(=O)N1CCCC[C@H]1C(=O)NCC(=O)O	Hpr	unmodified	
+Hpr	AMINO_N_PROFILE	false	verified	NCC(=O)N1CCCC[C@H]1C(=O)O	Hpr	unmodified	
+Hpr	AMINO_C_PROFILE	false	verified	N1CCCC[C@H]1C(=O)NCC(=O)O	Hpr	unmodified	
+Hpr	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N1CCCC[C@H]1C(=O)OCC(=O)O	Hpr	unmodified	
+Hpr	AMINO_CN_ESTER_O_PROFILE	false	unresolved				No hydroxylated pipecolate with NRP precedent has been selected.
+Hpr	AMINO_CN_PROFILE	true	unresolved				The ring nitrogen is acylated here, so an N-methyl is impossible, and no ring C-methyl pipecolate with NRP precedent has been selected.
+Hpr	AMINO_N_PROFILE	true	unresolved				The ring nitrogen is acylated here, so an N-methyl is impossible, and no ring C-methyl pipecolate with NRP precedent has been selected.
+Hpr	AMINO_C_PROFILE	true	verified	N(C)1CCCC[C@H]1C(=O)NCC(=O)O	NMe-Hpr	N-methyl	
+Hpr	AMINO_N_ESTER_C_PROFILE	true	unresolved				The ring nitrogen is acylated here, so an N-methyl is impossible, and no ring C-methyl pipecolate with NRP precedent has been selected.
+Hpr	AMINO_CN_ESTER_O_PROFILE	true	unresolved				No hydroxylated pipecolate with NRP precedent has been selected.
+Hse	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](CCO)C(=O)NCC(=O)O	Hse	unmodified	
+Hse	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CCO)C(=O)O	Hse	unmodified	
+Hse	AMINO_C_PROFILE	false	verified	N[C@@H](CCO)C(=O)NCC(=O)O	Hse	unmodified	
+Hse	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CCO)C(=O)OCC(=O)O	Hse	unmodified	
+Hse	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N[C@@H](CCO9)C(=O)NCC(=O)NCC9=O	Hse	side-chain ester via native hydroxyl	
+Hse	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCO)C(=O)NCC(=O)O	NMe-Hse	N-methyl	
+Hse	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCO)C(=O)O	NMe-Hse	N-methyl	
+Hse	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CCO)C(=O)NCC(=O)O	NMe-Hse	N-methyl	
+Hse	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCO)C(=O)OCC(=O)O	NMe-Hse	N-methyl	
+Hse	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCO9)C(=O)NCC(=O)NCC9=O	NMe-Hse	N-methyl; side-chain ester via native hydroxyl	
+Ile	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H]([C@@H](C)CC)C(=O)NCC(=O)O	Ile/aIle	unmodified	Overrides the PNRPDB2-derived Cl-Ile (+34 Da).
+Ile	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H]([C@@H](C)CC)C(=O)O	Ile/aIle	unmodified	
+Ile	AMINO_C_PROFILE	false	verified	N[C@@H]([C@@H](C)CC)C(=O)NCC(=O)O	Ile/aIle	unmodified	Overrides the PNRPDB2-derived NFo-Ile (+28 Da).
+Ile	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H]([C@@H](C)CC)C(=O)OCC(=O)O	Ile/aIle	unmodified	Overrides the PNRPDB2-derived Cl-Ile (+34 Da).
+Ile	AMINO_CN_ESTER_O_PROFILE	false	unresolved				rBAN recognises NMe-OH-Ile but not its unmethylated counterpart; three hydroxyl positions were all reported as unknown monomers.
+Ile	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H]([C@@H](C)CC)C(=O)NCC(=O)O	NMe-aIle/NMe-Ile	N-methyl	Overrides the PNRPDB2-derived bMe-Ile (same mass, different methyl site).
+Ile	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H]([C@@H](C)CC)C(=O)O	NMe-aIle/NMe-Ile	N-methyl	Overrides the PNRPDB2-derived NMe-OMe-Ile (+14 Da).
+Ile	AMINO_C_PROFILE	true	verified	N(C)[C@@H]([C@@H](C)CC)C(=O)NCC(=O)O	NMe-aIle/NMe-Ile	N-methyl	Overrides the PNRPDB2-derived NMe-NAc-Ile (+42 Da).
+Ile	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H]([C@@H](C)CC)C(=O)OCC(=O)O	NMe-aIle/NMe-Ile	N-methyl	
+Ile	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](C(C)CCO9)C(=O)NCC(=O)NCC9=O	NMe-OH-Ile	N-methyl; side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry.
+Leu	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](CC(C)C)C(=O)NCC(=O)O	Leu	unmodified	
+Leu	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CC(C)C)C(=O)O	Leu	unmodified	
+Leu	AMINO_C_PROFILE	false	verified	N[C@@H](CC(C)C)C(=O)NCC(=O)O	Leu	unmodified	
+Leu	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CC(C)C)C(=O)OCC(=O)O	Leu	unmodified	
+Leu	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N[C@@H](C(O9)C(C)C)C(=O)NCC(=O)NCC9=O	3OH-Leu	side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry.
+Leu	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CC(C)C)C(=O)NCC(=O)O	NMe-Leu	N-methyl	
+Leu	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CC(C)C)C(=O)O	NMe-Leu	N-methyl	
+Leu	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CC(C)C)C(=O)NCC(=O)O	NMe-Leu	N-methyl	
+Leu	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CC(C)C)C(=O)OCC(=O)O	NMe-Leu	N-methyl	
+Leu	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](C(O9)C(C)C)C(=O)NCC(=O)NCC9=O	NMe-3OH-Leu	N-methyl; side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry.
+Lys	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](CCCCN)C(=O)NCC(=O)O	Lys	unmodified	
+Lys	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CCCCN)C(=O)O	Lys	unmodified	
+Lys	AMINO_C_PROFILE	false	verified	N[C@@H](CCCCN)C(=O)NCC(=O)O	Lys	unmodified	
+Lys	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CCCCN)C(=O)OCC(=O)O	Lys	unmodified	
+Lys	AMINO_CN_ESTER_O_PROFILE	false	unresolved				No native hydroxyl; no hydroxylated Lys selected.
+Lys	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCCN)C(=O)NCC(=O)O	NMe-Lys	N-methyl	
+Lys	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCCN)C(=O)O	NMe-Lys	N-methyl	
+Lys	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CCCCN)C(=O)NCC(=O)O	NMe-Lys	N-methyl	
+Lys	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCCN)C(=O)OCC(=O)O	NMe-Lys	N-methyl	
+Lys	AMINO_CN_ESTER_O_PROFILE	true	unresolved				No native hydroxyl; no hydroxylated Lys selected.
+Orn	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](CCCN)C(=O)NCC(=O)O	Orn	unmodified	
+Orn	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CCCN)C(=O)O	Orn	unmodified	
+Orn	AMINO_C_PROFILE	false	verified	N[C@@H](CCCN)C(=O)NCC(=O)O	Orn	unmodified	
+Orn	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CCCN)C(=O)OCC(=O)O	Orn	unmodified	
+Orn	AMINO_CN_ESTER_O_PROFILE	false	unresolved				No native hydroxyl; N5-hydroxy-Orn binds through nitrogen, not oxygen.
+Orn	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCN)C(=O)NCC(=O)O	NMe-Orn	N-methyl	Overrides the PNRPDB2-derived NMe-OH-Orn (+16 Da).
+Orn	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCN)C(=O)O	NMe-Orn	N-methyl	
+Orn	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CCCN)C(=O)NCC(=O)O	NMe-Orn	N-methyl	Overrides the PNRPDB2-derived NMe-Fo-OH-Orn (+44 Da).
+Orn	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CCCN)C(=O)OCC(=O)O	NMe-Orn	N-methyl	
+Orn	AMINO_CN_ESTER_O_PROFILE	true	unresolved				No native hydroxyl; N5-hydroxy-Orn binds through nitrogen, not oxygen.
+Phe	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](Cc1ccccc1)C(=O)NCC(=O)O	Phe	unmodified	
+Phe	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](Cc1ccccc1)C(=O)O	Phe	unmodified	
+Phe	AMINO_C_PROFILE	false	verified	N[C@@H](Cc1ccccc1)C(=O)NCC(=O)O	Phe	unmodified	
+Phe	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](Cc1ccccc1)C(=O)OCC(=O)O	Phe	unmodified	
+Phe	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N[C@@H](C(O9)c1ccccc1)C(=O)NCC(=O)NCC9=O	Ph-Ser	side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry.
+Phe	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1ccccc1)C(=O)NCC(=O)O	NMe-Phe	N-methyl	
+Phe	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1ccccc1)C(=O)O	NMe-Phe	N-methyl	
+Phe	AMINO_C_PROFILE	true	verified	N(C)[C@@H](Cc1ccccc1)C(=O)NCC(=O)O	NMe-Phe	N-methyl	
+Phe	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1ccccc1)C(=O)OCC(=O)O	NMe-Phe	N-methyl	
+Phe	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](C(O9)c1ccccc1)C(=O)NCC(=O)NCC9=O	bOH-NMe-Phe	N-methyl; side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry.
+Pro	AMINO_CN_PROFILE	false	verified	NCC(=O)N1CCC[C@H]1C(=O)NCC(=O)O	Pro	unmodified	
+Pro	AMINO_N_PROFILE	false	verified	NCC(=O)N1CCC[C@H]1C(=O)O	Pro	unmodified	
+Pro	AMINO_C_PROFILE	false	verified	N1CCC[C@H]1C(=O)NCC(=O)O	Pro	unmodified	
+Pro	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N1CCC[C@H]1C(=O)OCC(=O)O	Pro	unmodified	
+Pro	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N1CC(O9)C[C@H]1C(=O)NCC(=O)NCC9=O	4OH-Pro	side-chain ester via native hydroxyl	
+Pro	AMINO_CN_PROFILE	true	verified	NCC(=O)N1CC(C)C[C@H]1C(=O)NCC(=O)O	4Me-Pro	ring C-methyl	The ring nitrogen is acylated here, so the methyl cannot sit on it.
+Pro	AMINO_N_PROFILE	true	verified	NCC(=O)N1CC(C)C[C@H]1C(=O)O	4Me-Pro	ring C-methyl	The ring nitrogen is acylated here, so the methyl cannot sit on it.
+Pro	AMINO_C_PROFILE	true	verified	N(C)1CCC[C@H]1C(=O)NCC(=O)O	NMe-Pro	N-methyl	
+Pro	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N1CC(C)C[C@H]1C(=O)OCC(=O)O	4Me-Pro	ring C-methyl	The ring nitrogen is acylated here, so the methyl cannot sit on it.
+Pro	AMINO_CN_ESTER_O_PROFILE	true	unresolved				Would need both a ring hydroxyl and a ring methyl; no candidate selected.
+Ser	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](CO)C(=O)NCC(=O)O	Ser	unmodified	
+Ser	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](CO)C(=O)O	Ser	unmodified	
+Ser	AMINO_C_PROFILE	false	verified	N[C@@H](CO)C(=O)NCC(=O)O	Ser	unmodified	
+Ser	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](CO)C(=O)OCC(=O)O	Ser	unmodified	
+Ser	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N[C@@H](CO9)C(=O)NCC(=O)NCC9=O	Ser	side-chain ester via native hydroxyl	
+Ser	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CO)C(=O)NCC(=O)O	NMe-Ser	N-methyl	
+Ser	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CO)C(=O)O	NMe-Ser	N-methyl	
+Ser	AMINO_C_PROFILE	true	verified	N(C)[C@@H](CO)C(=O)NCC(=O)O	NMe-Ser	N-methyl	
+Ser	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CO)C(=O)OCC(=O)O	NMe-Ser	N-methyl	
+Ser	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](CO9)C(=O)NCC(=O)NCC9=O	NMe-Ser	N-methyl; side-chain ester via native hydroxyl	
+Thr	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H]([C@H](O)C)C(=O)NCC(=O)O	aThr/Thr	unmodified	Overrides the PNRPDB2-derived 4OH-Thr (+16 Da).
+Thr	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H]([C@H](O)C)C(=O)O	aThr/Thr	unmodified	Overrides the PNRPDB2-derived 4Cl-Thr (+34 Da).
+Thr	AMINO_C_PROFILE	false	verified	N[C@@H]([C@H](O)C)C(=O)NCC(=O)O	aThr/Thr	unmodified	Overrides the PNRPDB2-derived NAc-Thr (+42 Da).
+Thr	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H]([C@H](O)C)C(=O)OCC(=O)O	aThr/Thr	unmodified	Overrides the PNRPDB2-derived 4Cl-Thr (+34 Da).
+Thr	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N[C@@H]([C@H](O9)C)C(=O)NCC(=O)NCC9=O	aThr/Thr	side-chain ester via native hydroxyl	Overrides the PNRPDB2-derived 4Cl-Thr (+34 Da).
+Thr	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H]([C@H](O)C)C(=O)NCC(=O)O	NMe-Thr	N-methyl	
+Thr	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H]([C@H](O)C)C(=O)O	NMe-Thr	N-methyl	
+Thr	AMINO_C_PROFILE	true	verified	N(C)[C@@H]([C@H](O)C)C(=O)NCC(=O)O	NMe-Thr	N-methyl	
+Thr	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H]([C@H](O)C)C(=O)OCC(=O)O	NMe-Thr	N-methyl	Overrides the PNRPDB2-derived OMe-Thr (same mass, different methyl site).
+Thr	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H]([C@H](O9)C)C(=O)NCC(=O)NCC9=O	NMe-Thr	N-methyl; side-chain ester via native hydroxyl	
+Trp	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](Cc1c[nH]c2ccccc12)C(=O)NCC(=O)O	Trp	unmodified	
+Trp	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](Cc1c[nH]c2ccccc12)C(=O)O	Trp	unmodified	
+Trp	AMINO_C_PROFILE	false	verified	N[C@@H](Cc1c[nH]c2ccccc12)C(=O)NCC(=O)O	Trp	unmodified	
+Trp	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](Cc1c[nH]c2ccccc12)C(=O)OCC(=O)O	Trp	unmodified	
+Trp	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N[C@@H](Cc1c[nH]c2ccc(O9)cc12)C(=O)NCC(=O)NCC9=O	OH-Trp	side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry.
+Trp	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1c[nH]c2ccccc12)C(=O)NCC(=O)O	NMe-Trp	N-methyl	Overrides the PNRPDB2-derived OMe-Trp (same mass, different methyl site).
+Trp	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1c[nH]c2ccccc12)C(=O)O	NMe-Trp	N-methyl	
+Trp	AMINO_C_PROFILE	true	verified	N(C)[C@@H](Cc1c[nH]c2ccccc12)C(=O)NCC(=O)O	NMe-Trp	N-methyl	Overrides the PNRPDB2-derived bbMe-NMe-Trp (+28 Da).
+Trp	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1c[nH]c2ccccc12)C(=O)OCC(=O)O	NMe-Trp	N-methyl	
+Trp	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1c[nH]c2ccc(O9)cc12)C(=O)NCC(=O)NCC9=O	NMe-OH-Trp	N-methyl; side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry.
+Tyr	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](Cc1ccc(O)cc1)C(=O)NCC(=O)O	Tyr	unmodified	
+Tyr	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](Cc1ccc(O)cc1)C(=O)O	Tyr	unmodified	
+Tyr	AMINO_C_PROFILE	false	verified	N[C@@H](Cc1ccc(O)cc1)C(=O)NCC(=O)O	Tyr	unmodified	
+Tyr	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](Cc1ccc(O)cc1)C(=O)OCC(=O)O	Tyr	unmodified	
+Tyr	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N[C@@H](Cc1ccc(O9)cc1)C(=O)NCC(=O)NCC9=O	Tyr	side-chain ester via native hydroxyl	
+Tyr	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1ccc(O)cc1)C(=O)NCC(=O)O	NMe-Tyr	N-methyl	
+Tyr	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1ccc(O)cc1)C(=O)O	NMe-Tyr	N-methyl	
+Tyr	AMINO_C_PROFILE	true	verified	N(C)[C@@H](Cc1ccc(O)cc1)C(=O)NCC(=O)O	NMe-Tyr	N-methyl	
+Tyr	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1ccc(O)cc1)C(=O)OCC(=O)O	NMe-Tyr	N-methyl	
+Tyr	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](Cc1ccc(O9)cc1)C(=O)NCC(=O)NCC9=O	NMe-Tyr	N-methyl; side-chain ester via native hydroxyl	
+Val	AMINO_CN_PROFILE	false	verified	NCC(=O)N[C@@H](C(C)C)C(=O)NCC(=O)O	Val	unmodified	
+Val	AMINO_N_PROFILE	false	verified	NCC(=O)N[C@@H](C(C)C)C(=O)O	Val	unmodified	
+Val	AMINO_C_PROFILE	false	verified	N[C@@H](C(C)C)C(=O)NCC(=O)O	Val	unmodified	
+Val	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)N[C@@H](C(C)C)C(=O)OCC(=O)O	Val	unmodified	
+Val	AMINO_CN_ESTER_O_PROFILE	false	verified	NCC(=O)N[C@@H](C(C)(C)O9)C(=O)NCC(=O)NCC9=O	bOH-Val	side-chain ester via added hydroxyl	The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry.
+Val	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)[C@@H](C(C)C)C(=O)NCC(=O)O	NMe-Val	N-methyl	
+Val	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)[C@@H](C(C)C)C(=O)O	NMe-Val	N-methyl	
+Val	AMINO_C_PROFILE	true	verified	N(C)[C@@H](C(C)C)C(=O)NCC(=O)O	NMe-Val	N-methyl	
+Val	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)[C@@H](C(C)C)C(=O)OCC(=O)O	NMe-Val	N-methyl	
+Val	AMINO_CN_ESTER_O_PROFILE	true	verified	NCC(=O)N(C)[C@@H](C(C)(C)O9)C(=O)NCC(=O)NCC9=O	bOH-NMe-Val	N-methyl; side-chain ester via added hydroxyl	Overrides the PNRPDB2-derived gOH-NMe-Val (same mass, different methyl site). The hydroxyl carrying the ester is not native to this residue; check the mass change before relying on this entry.
+bAla	AMINO_CN_PROFILE	false	verified	NCC(=O)NCCC(=O)NCC(=O)O	bAla	unmodified	
+bAla	AMINO_N_PROFILE	false	verified	NCC(=O)NCCC(=O)O	bAla	unmodified	
+bAla	AMINO_C_PROFILE	false	verified	NCCC(=O)NCC(=O)O	bAla	unmodified	
+bAla	AMINO_N_ESTER_C_PROFILE	false	verified	NCC(=O)NCCC(=O)OCC(=O)O	bAla	unmodified	
+bAla	AMINO_CN_ESTER_O_PROFILE	false	unresolved				Hydroxylating bAla gives isoserine; no bundled candidate selected.
+bAla	AMINO_CN_PROFILE	true	verified	NCC(=O)N(C)CCC(=O)NCC(=O)O	NMe-bAla	N-methyl	
+bAla	AMINO_N_PROFILE	true	verified	NCC(=O)N(C)CCC(=O)O	NMe-bAla	N-methyl	Overrides the PNRPDB2-derived OMe-bAla-Thz (+96 Da).
+bAla	AMINO_C_PROFILE	true	verified	N(C)CCC(=O)NCC(=O)O	NMe-bAla	N-methyl	
+bAla	AMINO_N_ESTER_C_PROFILE	true	verified	NCC(=O)N(C)CCC(=O)OCC(=O)O	NMe-bAla	N-methyl	
+bAla	AMINO_CN_ESTER_O_PROFILE	true	unresolved				Hydroxylating bAla gives isoserine; no bundled candidate selected.
