@@ -16,6 +16,7 @@ from src.general_type_aliases import (
 from src.generic.parsing import read_int_pair
 from src.monomer_names_helper.monomer_names_helper import (
     Chirality,
+    NRP_Monomer,
     NorineMonomerName,
     NerpaResidue,
     MonCode,
@@ -72,12 +73,13 @@ class MonomerInfo(NamedTuple):
 
     def to_dict(self, monomer_names_helper: Optional[MonomerNamesHelper] = None) -> dict:
         d = self._asdict()
-        if monomer_names_helper is not None:
-            parsed_name = monomer_names_helper.parsed_name(self.name, name_format='rBAN/Norine')
-            d['nerpa_core'] = parsed_name.residue
-            d['methylated'] = parsed_name.methylated
-            d['mon_code'] = monomer_names_helper.mon_to_int[parsed_name]
         d['chirality'] = self.chirality.name
+        if monomer_names_helper is not None:
+            parsed_mon: NRP_Monomer = monomer_names_helper.parsed_name(self.name, name_format='rBAN/Norine')
+            parsed_mon = parsed_mon._replace(chirality=self.chirality)  # ensure chirality is preserved
+            d['nerpa_core'] = parsed_mon.residue
+            d['methylated'] = parsed_mon.methylated
+            d['mon_code'] = monomer_names_helper.mon_to_int[parsed_mon]
         return d
 
 class MonomerEdgeInfoSingle(NamedTuple):

@@ -38,7 +38,6 @@ pub fn create_monomers_db_unfiltered(rban_records: &[Parsed_rBAN_Record]) -> Mon
 			);
 			let monomer: Monomer = {
 				let mut mon = Monomer::from_rban_record(record, *mon_idx);
-				mon.features.chirality = Chirality::UNKNOWN;
 				mon
 			};
 			let entry = MonomersDB_Entry {
