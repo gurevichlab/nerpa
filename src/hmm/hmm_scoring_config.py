@@ -37,7 +37,6 @@ from src.monomer_names_helper.monomer_names_helper import (
     NerpaResidue,
     MonomerNamesHelper,
     MonomersDefaultFrequencies,
-    UNKNOWN_RESIDUE,
 )
 from src.training.hmm_parameters.norine_monomers_info import NorineMonomersInfo
 from src.training.hmm_parameters.emission_probabilities.modifications_schema import (
@@ -422,6 +421,7 @@ class HMMScoringConfig:
         )
         self.norine_residue_freqs: Dict[NerpaResidue, Prob] = (
             norine_monomers_info.residue_frequencies(
+                unknown_residue=monomer_names_helper.special_residues.unknown,
                 allowed_residues=set(monomer_names_helper.all_residues()),
                 min_allowed_freq=0.01, # TODO: put in config
             )
@@ -434,13 +434,13 @@ class HMMScoringConfig:
         )
         insert_residue_scale = (
             (1 - self.insert_unknown_freq)
-            / (1 - self.norine_residue_freqs[UNKNOWN_RESIDUE])
+            / (1 - self.norine_residue_freqs[monomer_names_helper.special_residues.unknown])
         )
         self.insert_residue_probabilities = {
             residue: probability * insert_residue_scale
             for residue, probability in self.norine_residue_freqs.items()
         }
-        self.insert_residue_probabilities[UNKNOWN_RESIDUE] = (
+        self.insert_residue_probabilities[monomer_names_helper.special_residues.unknown] = (
             self.insert_unknown_freq
         )
 

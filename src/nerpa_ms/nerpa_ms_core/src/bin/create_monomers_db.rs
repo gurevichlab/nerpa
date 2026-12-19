@@ -4,6 +4,8 @@
 //! a broad base collection (PNRPDB2) and a curated overrides table that wins
 //! wherever it has a verified row.
 
+use nerpa_ms_core::data_types::monomer_codes_table::MonomerCodesTable;
+use nerpa_ms_core::data_types::special_residues::SpecialResidues;
 use nerpa_ms_core::data_types::monomers_db::{MonomersDB_Entry, create_base_monomers_db};
 use nerpa_ms_core::data_types::monomers_overrides::{
     apply_monomer_overrides, load_monomer_overrides,
@@ -28,6 +30,14 @@ pub struct Cli {
     #[arg(long)]
     pub override_rban_records: PathBuf,
 
+    /// Nerpa's monomer codes table (configs/monomer_codes.tsv)
+    #[arg(long)]
+    pub monomer_codes_table: PathBuf,
+
+    /// Nerpa's monomers config (configs/monomers_config.yaml)
+    #[arg(long)]
+    pub monomers_config: PathBuf,
+
     /// Path to the output JSON with the monomers database
     #[arg(long)]
     pub out: PathBuf,
@@ -35,7 +45,7 @@ pub struct Cli {
 
 use anyhow::{Context, Result};
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 fn load_records(path: &Path) -> Result<Vec<Parsed_rBAN_Record>> {
     let filename = path.display();
@@ -61,14 +71,25 @@ fn main() -> Result<()> {
     let override_records = load_records(&cli.override_rban_records)?;
     let override_rows = load_monomer_overrides(&cli.overrides_table)?;
 
-    let mut monomers_db = create_base_monomers_db(&base_rban_records);
-    let applied = apply_monomer_overrides(&mut monomers_db, &override_rows, &override_records)?;
+    let codes_table = MonomerCodesTable::load(&cli.monomer_codes_table)?;
+    let special_residues = SpecialResidues::load(&cli.monomers_config)?;
+
+    let mut monomers_db =
+        create_base_monomers_db(&base_rban_records, &codes_table, &special_residues)?;
+    let applied = apply_monomer_overrides(
+        &mut monomers_db,
+        &override_rows,
+        &override_records,
+        &codes_table,
+        &special_residues,
+    )?;
     eprintln!(
         "Applied {applied} curated overrides on top of {} base structures.",
         base_rban_records.len()
     );
 
-    let mon_db_str_keys: HashMap<String, Vec<MonomersDB_Entry>> = monomers_db
+    // BTreeMap, not HashMap: the output should be byte-reproducible.
+    let mon_db_str_keys: BTreeMap<String, Vec<MonomersDB_Entry>> = monomers_db
         .into_iter()
         .map(|(bs_profile, entries)| (bs_profile.to_string_key(), entries))
         .collect();

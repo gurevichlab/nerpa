@@ -47,6 +47,11 @@ def external_input(key: str) -> Callable[[Any], Path]:
 
 # ===== Source data files -- these are not produced by any rule
 MONOMER_NAMES_TABLE = NERPA_ROOT / 'data' / 'nerpa_internal' / 'monomer_names_table.tsv'
+MONOMERS_CONFIG = NERPA_ROOT / 'configs' / 'monomers_config.yaml'
+# Generated from MONOMERS_CONFIG. A rule that reads it must say so: depending on
+# the config alone puts no edge to this file in the DAG, so the rule would just
+# read whatever stale table happens to be checked out.
+MONOMER_CODES_TABLE = NERPA_ROOT / 'configs' / 'monomer_codes.tsv'
 CURATED_ALIGNMENTS = NERPA_ROOT / 'data/for_training_and_testing/curated_alignments.json'
 PNRPDB2_RAW = NERPA_ROOT / 'data' / 'input' / 'pnrpdb2_raw.tsv'
 NORINE_GRAPHS = NERPA_ROOT / 'data/for_training_and_testing/norine_graphs.csv'
@@ -405,6 +410,9 @@ rule preprocess_pnrpdb2:
         antismash_results_example=NERPA_ROOT / 'test_data' / 'nerpa' / 'antismash',
     input:
         pnrpdb2_raw=PNRPDB2_RAW,
+        monomers_config=MONOMERS_CONFIG,
+        codes_table=MONOMER_CODES_TABLE,
+        names_table=MONOMER_NAMES_TABLE,
     output:
         # no filtering
         NRP_PREPROCESSED_DIR / f'{PNRPDB2_RAW.stem}_parsed_rban_records.yaml',
@@ -661,6 +669,7 @@ rule compute_norine_monomers_info:
     input:
         names_table=MONOMER_NAMES_TABLE,
         norine_graphs=NORINE_GRAPHS,
+        monomers_config=MONOMERS_CONFIG,
     output:
         norine_info=NORINE_INFO,
     shell:
@@ -668,6 +677,7 @@ rule compute_norine_monomers_info:
         PYTHONPATH={NERPA_ROOT} python {params.script} \
             --norine-graphs {input.norine_graphs} \
             --monomer-names-table {input.names_table} \
+            --monomers-config {input.monomers_config} \
             --out {output.norine_info}
         """
     
@@ -680,6 +690,7 @@ rule parse_monomers_overrides:
         configs=expand(str(NERPA_ROOT / 'configs' / '{name}.yaml'),
                        name=['config', 'rban_config', 'output_config', 'monomers_config']),
         names=MONOMER_NAMES_TABLE,
+        codes_table=MONOMER_CODES_TABLE,
         jar=NERPA_ROOT / 'external_tools' / 'rBAN' / 'rBAN-1.0.jar',
         custom_monomers=NERPA_ROOT / 'data' / 'nerpa_internal' / 'monomersdb_nerpa.json',
     output:
@@ -690,16 +701,37 @@ rule parse_monomers_overrides:
         """
 
 
+rule generate_monomer_codes_table:
+    params:
+        script='scripts.generate_monomer_codes_table',
+    input:
+        monomers_config=MONOMERS_CONFIG,
+        generator=NERPA_ROOT / 'scripts' / 'generate_monomer_codes_table.py',
+    output:
+        MONOMER_CODES_TABLE,
+    shell:
+        r"""
+        PYTHONPATH={NERPA_ROOT} python -m {params.script} \
+          --monomers-config {input.monomers_config:q} \
+          --out {output:q}
+        """
+
+
 rule create_monomers_db:
     input:
         base_records=[PNRPDB2_PREPROCESSED],
         overrides=MONOMERS_OVERRIDES,
         override_records=MONOMERS_OVERRIDES_PREPROCESSED,
+        codes_table=MONOMER_CODES_TABLE,
+        # The builder reads the special residue names straight from the config.
+        monomers_config=MONOMERS_CONFIG,
         manifest=NERPA_MS_CORE / 'Cargo.toml',
         lockfile=NERPA_MS_CORE / 'Cargo.lock',
         builder=NERPA_MS_CORE / 'src' / 'bin' / 'create_monomers_db.rs',
         db_logic=NERPA_MS_CORE / 'src' / 'data_types' / 'monomers_db.rs',
         overrides_logic=NERPA_MS_CORE / 'src' / 'data_types' / 'monomers_overrides.rs',
+        codes_logic=NERPA_MS_CORE / 'src' / 'data_types' / 'monomer_codes_table.rs',
+        special_residues_logic=NERPA_MS_CORE / 'src' / 'data_types' / 'special_residues.rs',
     output:
         NERPA_MS_CORE / 'data' / 'monomers_db.json',
     shell:
@@ -708,5 +740,7 @@ rule create_monomers_db:
           --base-rban-records {input.base_records:q} \
           --overrides-table {input.overrides:q} \
           --override-rban-records {input.override_records:q} \
+          --monomer-codes-table {input.codes_table:q} \
+          --monomers-config {input.monomers_config:q} \
           --out {output:q}
         """

@@ -21,7 +21,7 @@ from src.monomer_names_helper.monomer_names_helper import (
     antiSMASH_MonomerName,
     NerpaResidue,
     MonomerNamesHelper,
-    UNKNOWN_RESIDUE, NOT_NRPS_RESIDUE, PKS_RESIDUE
+    SpecialResidues,
 )
 from src.monomer_names_helper.monomer_names_helper import MonomerNamesHelper
 from src.pipeline.logging.logger import LoggingConfig
@@ -64,7 +64,8 @@ def get_aa_codes(
             for as_name in as_names
         }
 
-        assert not any(residue in (NOT_NRPS_RESIDUE, PKS_RESIDUE) for residue in residues), \
+        non_nrps = monomer_names_helper.special_residues.non_nrps
+        assert not any(residue in non_nrps for residue in residues), \
             f'Non-NRP residues provided as A domain specificities: {row["predictions_loose"]}'
 
         for residue in residues:
@@ -113,6 +114,7 @@ class SpecificityPredictionConfig:
         norine_monomers_info = NorineMonomersInfo.from_tsv(self.norine_monomers_info_tsv)
         self.APRIORI_RESIDUE_PROB = (
             norine_monomers_info.residue_frequencies(
+                unknown_residue=monomer_names_helper.special_residues.unknown,
                 allowed_residues=monomer_names_helper.supported_residues,
                 min_allowed_freq=0.01
             )
@@ -279,17 +281,15 @@ def get_default_output_dir(cfg: dict) -> Path:
 
 def load_monomer_names_helper(
         monomers_cfg_file: Path,
-        nerpa_dir: Path,
-        supported_residues: Optional[List[NerpaResidue]] = None
+        nerpa_dir: Path
 ) -> MonomerNamesHelper:
     monomers_cfg = yaml.safe_load(monomers_cfg_file.open('r'))
-    monomers_names_table_tsv = nerpa_dir / monomers_cfg['monomer_names_table']
-    if supported_residues is None:
-        supported_residues = monomers_cfg['supported_residues']
 
     return MonomerNamesHelper(
-        names_table_path=monomers_names_table_tsv,
-        supported_residues=supported_residues
+        names_table_path=nerpa_dir / monomers_cfg['monomer_names_table'],
+        supported_residues=monomers_cfg['supported_residues'],
+        special_residues=SpecialResidues.from_config(monomers_cfg['special_residues']),
+        codes_table_path=nerpa_dir / monomers_cfg['monomer_codes_table']
     )
 
 

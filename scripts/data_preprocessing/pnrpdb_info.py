@@ -11,7 +11,6 @@ import yaml
 import networkx as nx
 
 from src.config import load_monomer_names_helper
-from src.monomer_names_helper.monomer_names_helper import NOT_NRPS_RESIDUE, PKS_RESIDUE, UNKNOWN_RESIDUE
 from src.pipeline.deduplication import (
     cluster_isomorphic_nrp_variants,
     reassign_representative_nrps,
@@ -215,7 +214,7 @@ def main():
         )
         return (
             is_rban_recognized_monomer(monomer_name) and
-            parsed_name.residue not in (NOT_NRPS_RESIDUE, PKS_RESIDUE)
+            parsed_name.residue not in monomer_names_helper.special_residues.non_nrps
         )
 
     def is_nerpa_supported_monomer(monomer_name: str) -> bool:
@@ -225,7 +224,7 @@ def main():
         )
         return (
             is_rban_recognized_monomer(monomer_name) and
-            parsed_name.residue not in (NOT_NRPS_RESIDUE, PKS_RESIDUE, UNKNOWN_RESIDUE)
+            not monomer_names_helper.special_residues.is_special(parsed_name.residue)
         )
 
     print('Clustering isomorphic NRP variants...')

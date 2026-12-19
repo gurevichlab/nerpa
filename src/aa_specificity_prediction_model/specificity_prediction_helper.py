@@ -9,8 +9,7 @@ from src.antismash_parsing.antismash_parser_types import A_Domain, SVM_Predictio
 from src.config import SpecificityPredictionConfig
 from src.general_type_aliases import AA34, LogProb, Prob
 from src.generic.string import hamming_distance
-from src.monomer_names_helper.monomer_names_helper import NerpaResidue, MonomerNamesHelper, \
-    UNKNOWN_RESIDUE
+from src.monomer_names_helper.monomer_names_helper import NerpaResidue, MonomerNamesHelper
 from src.paras.paras_wrapper import ParasWrapper
 from src.pipeline.logging.buffered_logger import BufferedLogger
 from src.pipeline.logging.logger import NerpaLogger
@@ -161,9 +160,10 @@ class SpecificityPredictionHelper:
         # calibrate scores to better represent the probability of residue incorporation
         cal_predictions = {res: calibration_function(score)
                          for res, score in predictions.items()}
-        #  paras model does not predict UNKNOWN_RESIDUE
+        #  paras model does not predict the unknown residue
         if self.DEFAULT_MODEL == 'paras':
-            cal_predictions[UNKNOWN_RESIDUE] = self.config.APRIORI_RESIDUE_PROB[UNKNOWN_RESIDUE]
+            unknown_residue = self.monomer_names_helper.special_residues.unknown
+            cal_predictions[unknown_residue] = self.config.APRIORI_RESIDUE_PROB[unknown_residue]
 
         # normalize probabilities
         total_prob = sum(cal_predictions.values())
@@ -189,7 +189,7 @@ class SpecificityPredictionHelper:
             res: 0.0
             for res in (
                     self.monomer_names_helper.supported_residues
-                    + [UNKNOWN_RESIDUE]
+                    + [self.monomer_names_helper.special_residues.unknown]
             )
         }
 

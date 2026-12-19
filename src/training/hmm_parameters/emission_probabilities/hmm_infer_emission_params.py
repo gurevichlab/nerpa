@@ -18,7 +18,7 @@ from src.training.hmm_parameters.emission_probabilities.step_function import (
     plot_step_function,
     plot_step_function_stacked,
 )
-from src.monomer_names_helper.monomer_names_helper import NRP_Monomer, UNKNOWN_RESIDUE, MonomerNamesHelper, NerpaResidue
+from src.monomer_names_helper.monomer_names_helper import NRP_Monomer, MonomerNamesHelper, NerpaResidue, SpecialResidues
 from src.general_type_aliases import LogProb, Prob
 from src.training.hmm_parameters.norine_monomers_info import NorineMonomersInfo
 from src.training.hmm_parameters.training_types import HMM_Chosen_Steps_df, HMM_Chosen_Steps_Schema
@@ -105,7 +105,10 @@ def fit_step_function(
     return step_function
 
 
-def get_insert_unknown_prob(hmm_chosen_steps: HMM_Chosen_Steps_df) -> Prob:
+def get_insert_unknown_prob(
+        hmm_chosen_steps: HMM_Chosen_Steps_df,
+        special_residues: SpecialResidues
+) -> Prob:
     insert_state_types_names = [
         state_type.name for state_type in INSERT_STATE_TYPES
     ]
@@ -117,7 +120,7 @@ def get_insert_unknown_prob(hmm_chosen_steps: HMM_Chosen_Steps_df) -> Prob:
         .with_columns(
             pl.col(SC.EMISSION)
             .map_elements(
-                lambda emission: emission.to_base_mon().residue == UNKNOWN_RESIDUE,
+                lambda emission: emission.to_base_mon().residue == special_residues.unknown,
                 return_dtype=pl.Boolean
             )
             .alias("inserted_unknown")
@@ -132,6 +135,7 @@ def get_insert_unknown_prob(hmm_chosen_steps: HMM_Chosen_Steps_df) -> Prob:
 def get_unknown_because_pks_prob(
         match_emissions: List[Tuple[BGC_Module, NRP_Monomer]],
         calibration_function: Callable[[Prob], Prob],
+        special_residues: SpecialResidues,
         confidence_level: float = 0.95
 ) -> Tuple[Prob, Tuple[Prob, Prob]]:
     """
@@ -155,11 +159,11 @@ def get_unknown_because_pks_prob(
             ModuleGenomicContextFeature.PKS_DOWNSTREAM in bgc_module.genomic_context
         ),
         "UNKNOWN_RESIDUE": (
-            nrp_monomer.residue == UNKNOWN_RESIDUE
+            nrp_monomer.residue == special_residues.unknown
         ),
         "UNKNOWN_PREDICTED_PROB": (
             calibration_function(
-                math_e ** bgc_module.residue_score[UNKNOWN_RESIDUE]
+                math_e ** bgc_module.residue_score[special_residues.unknown]
             )
         )
         }
@@ -225,6 +229,7 @@ def infer_emission_params(
         hmm_chosen_steps_df: HMM_Chosen_Steps_df,
         norine_monomers_info: NorineMonomersInfo,
         step_function_cfg: StepFunctionEstimationConfig,
+        special_residues: SpecialResidues,
         logger: Logger,
         output_dir: Optional[Path] = None,
 ) -> EmissionParams:
@@ -246,19 +251,22 @@ def infer_emission_params(
         norine_monomers_info.modification_frequencies()
     )
     default_residue_freqs: Dict[NerpaResidue, Prob] = (
-        norine_monomers_info.residue_frequencies()
+        norine_monomers_info.residue_frequencies(
+            unknown_residue=special_residues.unknown
+        )
     )
 
     logger.info('Calculating PKS probability...')
     unknown_because_pks_prob, (ci_lb, ci_ub) = get_unknown_because_pks_prob(
         match_emissions,
-        create_step_function(step_function_steps)
+        create_step_function(step_function_steps),
+        special_residues
     )
     logger.info(
         f"Estimated PKS UNKNOWN probability: {unknown_because_pks_prob:.4f} "
         f"(95% CI: {ci_lb:.4f}, {ci_ub:.4f})"
     )
-    insert_unknown_prob = get_insert_unknown_prob(hmm_chosen_steps_df)
+    insert_unknown_prob = get_insert_unknown_prob(hmm_chosen_steps_df, special_residues)
 
     return EmissionParams(
         step_function=step_function_steps,

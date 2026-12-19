@@ -4,14 +4,13 @@ import ast
 from enum import StrEnum
 from pathlib import Path
 from typing import Any, Dict, List, Optional, NewType
+from src.monomer_names_helper.monomer_types import (
+    NerpaResidue,
+) 
 
 import polars as pl
 
 
-antiSMASH_MonomerName = NewType('antiSMASH_MonomerName', str)  # antiSMASH Short
-NorineMonomerName = NewType('NorineMonomerName', str)
-PARAS_MonomerName = NewType('PARAS_MonomerName', str)
-NerpaResidue = NewType('NerpaResidue', str)
 
 class MonomerNameFormat(StrEnum):
     ANTISMASH_SHORT = "antiSMASH_short"
@@ -121,6 +120,39 @@ class MonomerNamesTable_df:
         )
 
         return cls(df)
+
+    def entry(
+            self,
+            name: str,
+            name_format: MonomerNameFormat
+    ) -> Optional[Dict[MonomerNamesTableSchema, Any]]:
+        """The row describing this monomer name, or None if it has none."""
+        SC = MonomerNamesTableSchema  # for brevity
+        rows = (
+            self.df
+            .filter((pl.col(SC.MONOMER_NAME) == name)
+                    & (pl.col(SC.NAME_FORMAT) == name_format))
+        )
+
+        if rows.is_empty():
+            return None
+
+        assert rows.height == 1, \
+            f"Expected exactly one row for {name} in {name_format}, but got {rows.height}"
+        row = rows.to_dicts()[0]
+        return {
+            SC(col): SC(col).to_python_type(row[col])
+            for col in row
+        }
+
+    def residues(self) -> List[NerpaResidue]:
+        """Every Nerpa residue the table mentions, in order of first appearance."""
+        return [
+            NerpaResidue(residue)
+            for residue in self.df[MonomerNamesTableSchema.NERPA_RESIDUE].unique(
+                maintain_order=True
+            )
+        ]
 
     @classmethod
     def verify_schema(cls, df: pl.DataFrame) -> None:

@@ -22,8 +22,7 @@ from src.monomer_names_helper.monomer_names_helper import (
     NRP_Monomer,
     NerpaResidue,
     Chirality,
-    UNKNOWN_RESIDUE,
-    SPECIAL_RESIDUES,
+    SpecialResidues,
 )
 import polars as pl
 
@@ -33,13 +32,16 @@ class MonomerFrequenciesHelper:
     d_chirality_freq: Prob
 
     supported_residues: List[NerpaResidue]
+    special_residues: SpecialResidues
 
     def __init__(
             self,
             norine_monomers_info: pl.DataFrame,
             supported_residues: Optional[List[NerpaResidue]],
+            special_residues: SpecialResidues,
             missing_residue_freq: Optional[Prob] = None
     ):
+        self.special_residues = special_residues
         if missing_residue_freq is None:
             missing_residue_freq = Prob(0.0)  # Default to 0 if not provided
         if supported_residues is None:
@@ -56,7 +58,7 @@ class MonomerFrequenciesHelper:
             res = (
                 row['Nerpa_residue']
                 if row['Nerpa_residue'] in supported_residues
-                else UNKNOWN_RESIDUE
+                else special_residues.unknown
             )
             residue_cnts[res] += row['count']
 
@@ -74,7 +76,7 @@ class MonomerFrequenciesHelper:
                 if res in residue_cnts
                 else missing_residue_freq
             )
-            for res in supported_residues + SPECIAL_RESIDUES
+            for res in supported_residues + special_residues.all
         }
 
         # 2. Modification frequencies
@@ -106,7 +108,7 @@ class MonomerFrequenciesHelper:
         res = (
             mon.residue
             if not mon.is_pks_hybrid or handle_pks_hybrids
-            else UNKNOWN_RESIDUE
+            else self.special_residues.unknown
         )
         residue_log_freq = log(self.residue_freqs[res])
         methylation_log_freq = (

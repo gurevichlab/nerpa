@@ -327,6 +327,7 @@ def main():
         hmm_chosen_steps_df=hmm_chosen_steps,
         norine_monomers_info=norine_monomers_info,
         step_function_cfg=StepFunctionEstimationConfig(),
+        special_residues=monomer_names_helper.special_residues,
         logger=logger,
         output_dir=args.output_dir,   # for plotting step function
     )

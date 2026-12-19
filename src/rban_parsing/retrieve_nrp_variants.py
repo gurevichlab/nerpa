@@ -16,7 +16,7 @@ from src.rban_parsing.nrp_variant_types import (
 )
 from src.monomer_names_helper.monomer_names_helper import (
     MonomerNamesHelper,
-    UNKNOWN_RESIDUE
+    NerpaResidue,
 )
 from src.rban_parsing.rban_parser import (
     AtomId,
@@ -112,10 +112,11 @@ def backbone_sequence_to_fragment(
 def sufficiently_covered(
         sequence: BackboneSequence,
         G: NerpaMonomerGraph,
+        unknown_residue: NerpaResidue,
         min_recognized_nodes=2
 ) -> bool:
     num_recognized_nodes: int = sum(
-        G.nodes[node_idx]['data'].residue != UNKNOWN_RESIDUE
+        G.nodes[node_idx]['data'].residue != unknown_residue
         for node_idx in sequence.node_idxs
     )
     return num_recognized_nodes >= min_recognized_nodes
@@ -123,15 +124,16 @@ def sufficiently_covered(
 
 def trim_unrecognized_monomers(
         backbone: BackboneSequence,
-        G: NerpaMonomerGraph
+        G: NerpaMonomerGraph,
+        unknown_residue: NerpaResidue
 ) -> BackboneSequence:
     if backbone.is_cyclic:
         return backbone
 
     leftmost_monomer = G.nodes[backbone.node_idxs[0]]['data']
     rightmost_monomer = G.nodes[backbone.node_idxs[-1]]['data']
-    left_bound = 1 if leftmost_monomer.residue == UNKNOWN_RESIDUE else 0
-    right_bound = len(backbone.node_idxs) - 1 if rightmost_monomer.residue == UNKNOWN_RESIDUE \
+    left_bound = 1 if leftmost_monomer.residue == unknown_residue else 0
+    right_bound = len(backbone.node_idxs) - 1 if rightmost_monomer.residue == unknown_residue \
         else len(backbone.node_idxs)
     return BackboneSequence(node_idxs=backbone.node_idxs[left_bound:right_bound],
                             is_cyclic=False)
@@ -165,13 +167,13 @@ def process_single_record(
         fragment
         for fragment in all_fragments
         if (len(fragment.monomers) > 1 or
-            fragment.monomers[0].residue != UNKNOWN_RESIDUE)
+            fragment.monomers[0].residue != monomer_names_helper.special_residues.unknown)
     ]
     isolated_unknown_monomers = [
         fragment.monomers[0]
         for fragment in all_fragments
         if (len(fragment.monomers) == 1 and
-            fragment.monomers[0].residue == UNKNOWN_RESIDUE)
+            fragment.monomers[0].residue == monomer_names_helper.special_residues.unknown)
     ]
 
     return (

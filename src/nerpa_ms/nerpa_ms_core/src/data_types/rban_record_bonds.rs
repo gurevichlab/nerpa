@@ -1,6 +1,6 @@
 use crate::data_types::bonds::{AtomicBondTemplate, Bond, BondSide, BondAtomLabel, BindingSiteType, BondTemplate};
 use crate::data_types::common_types::MonomerIdx;
-use crate::data_types::parsed_rban_record::{AtomId, MonomerEdgeInfo, Parsed_rBAN_Record};
+use crate::data_types::parsed_rban_record::{AtomId, MonomerEdge, MonomerEdgeInfo, Parsed_rBAN_Record};
 use std::collections::HashMap;
 
 use super::parsed_rban_record::MonomerEdgeInfoSingle;
@@ -133,11 +133,18 @@ impl Parsed_rBAN_Record {
     }
 
     pub fn bonds_for_monomer(&self, mon_idx: MonomerIdx) -> Vec<(BindingSiteType, Bond)> {
-	let bonds: Vec<Bond> = self
+	// monomer_bonds is a HashMap, so pin the edge order before building the
+	// bonds -- otherwise a monomer's binding sites come out shuffled per run.
+	let mut edges: Vec<&MonomerEdge> = self
 	    .monomer_bonds
-	    .iter()
-	    .filter(|(edge, _)| edge.0 == mon_idx || edge.1 == mon_idx)
-	    .map(|(edge, _)| self.edge_to_bond(edge))
+	    .keys()
+	    .filter(|edge| edge.0 == mon_idx || edge.1 == mon_idx)
+	    .collect();
+	edges.sort();
+
+	let bonds: Vec<Bond> = edges
+	    .into_iter()
+	    .map(|edge| self.edge_to_bond(edge))
 	    .collect();
 
 	let binding_sites: Vec<BindingSiteType> = bonds

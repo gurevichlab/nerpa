@@ -4,7 +4,9 @@ import polars as pl
 import pandas as pd
 from collections import Counter
 import yaml
-from src.monomer_names_helper.monomer_names_helper import MonomerNamesHelper
+from src.monomer_names_helper.monomer_name_parsing import monomer_from_name
+from src.monomer_names_helper.monomer_names_table import MonomerNamesTable_df
+from src.monomer_names_helper.monomer_types import SpecialResidues
 
 import argparse
 
@@ -21,6 +23,12 @@ def parse_cli_args():
         type=Path,
         required=True,
         help="Path to monomer_names_table.tsv",
+    )
+    parser.add_argument(
+        "--monomers-config",
+        type=Path,
+        required=True,
+        help="Path to monomers_config.yaml (for the special residue names)",
     )
     parser.add_argument(
         "--out",
@@ -46,11 +54,15 @@ def main() -> None:
     # Count monomer cnts
     monomers_counter = Counter(monomers_str)
 
-    monomer_names_helper = MonomerNamesHelper(names_table_path=args.monomer_names_table)
+    names_table = MonomerNamesTable_df.from_tsv(args.monomer_names_table)
+    monomers_config = yaml.safe_load(args.monomers_config.open("r"))
+    special_residues = SpecialResidues.from_config(monomers_config["special_residues"])
 
     rows = []
     for monomer_name, count in monomers_counter.items():
-        monomer = monomer_names_helper.parsed_name(
+        monomer = monomer_from_name(
+            names_table,
+            special_residues,
             monomer_name,
             name_format="rBAN/Norine"
         )

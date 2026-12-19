@@ -9,6 +9,8 @@ pub mod rban_record_bonds;
 pub mod graph_modifications;
 pub mod monomers_db;
 pub mod monomers_overrides;
+pub mod monomer_codes_table;
+pub mod special_residues;
 pub mod monomer_graph;
 pub mod discrete_log_prob;
 pub mod dp_table;

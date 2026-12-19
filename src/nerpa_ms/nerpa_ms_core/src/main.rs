@@ -10,6 +10,7 @@ use std::time::Instant;
 use algo::algo_main::process_input_item;
 use clap::Parser;
 use anyhow::{Context, Result};
+use data_types::monomer_codes_table::{MonomerCodesTable, monomer_codes_table_path};
 use data_types::monomers_db::load_monomers_db;
 use io::draw_molecules::draw_output_variants;
 use io::output::{OutputItem, write_output};
@@ -89,6 +90,21 @@ fn run(
         cli.monomers_db_json.display()
     );
     let monomers_db = load_monomers_db(&cli.monomers_db_json)?;
+
+    // The database stores a monomer code per entry. Catch a database built
+    // against an older codes table here, rather than letting it quietly score
+    // candidates against the wrong emissions.
+    let codes_table_path = monomer_codes_table_path(&cli.nerpa_root);
+    log::info!("Checking monomer codes against {}", codes_table_path.display());
+    let codes_table = MonomerCodesTable::load(&codes_table_path)?;
+    for entries in monomers_db.values() {
+        for entry in entries {
+            codes_table.verify_features(
+                &entry.monomer.features,
+                &format!("monomers database entry from {}", entry.monomer_origin.compound_id),
+            )?;
+        }
+    }
 
     log::info!("Generating variants...");
     let output_items: Vec<OutputItem> = {

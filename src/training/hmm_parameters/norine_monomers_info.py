@@ -12,10 +12,7 @@ from enum import StrEnum
 import polars as pl
 from src.general_type_aliases import Prob
 from src.training.hmm_parameters.emission_probabilities.modifications_schema import MODIFICATION_TYPE
-from src.monomer_names_helper.monomer_names_helper import (
-    Chirality,
-    UNKNOWN_RESIDUE
-)
+from src.monomer_names_helper.monomer_names_helper import Chirality
 from collections import Counter
 
 
@@ -115,6 +112,7 @@ class NorineMonomersInfo:
 
     def residue_frequencies(
             self,
+            unknown_residue: NerpaResidue,  # everything not allowed is lumped into this one
             # these include special residues like PKS or NOT_NRPS
             allowed_residues: set[NerpaResidue] | None = None,
             min_allowed_freq: float = 0.0
@@ -138,7 +136,7 @@ class NorineMonomersInfo:
         )
 
         result: Dict[NerpaResidue, Prob] = {
-            UNKNOWN_RESIDUE: 0.0
+            unknown_residue: 0.0
         }
         for row in residue_freqs_df.iter_rows(named=True):
             residue = NerpaResidue(row[NS.NERPA_RESIDUE])
@@ -146,7 +144,7 @@ class NorineMonomersInfo:
             if residue in allowed_residues:
                 result[residue] = residue_prob
             else:
-                result[UNKNOWN_RESIDUE] += residue_prob
+                result[unknown_residue] += residue_prob
 
         for res in allowed_residues:
             if res not in result:

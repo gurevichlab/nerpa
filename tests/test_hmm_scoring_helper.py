@@ -19,10 +19,17 @@ from src.monomer_names_helper.monomer_names_helper import (
     Chirality,
     NRP_Monomer,
     NerpaResidue,
-    PKS_RESIDUE,
+    SpecialResidues,
 )
 from src.training.hmm_parameters.emission_probabilities.modifications_schema import (
     MODIFICATION_TYPE,
+)
+
+
+SPECIAL_RESIDUES = SpecialResidues(
+    unknown=NerpaResidue("unk"),
+    not_nrps=NerpaResidue("not-nrps"),
+    pks=NerpaResidue("pks"),
 )
 
 
@@ -34,7 +41,7 @@ class HMMScoringHelperTest(unittest.TestCase):
             chirality=Chirality.D,
         )
         self.pks_monomer = NRP_Monomer(
-            residue=PKS_RESIDUE,
+            residue=SPECIAL_RESIDUES.pks,
             methylated=False,
             chirality=Chirality.L,
         )
@@ -63,7 +70,7 @@ class HMMScoringHelperTest(unittest.TestCase):
             },
             insert_residue_probabilities={
                 NerpaResidue("Ala"): 0.7,
-                PKS_RESIDUE: 0.3,
+                SPECIAL_RESIDUES.pks: 0.3,
             },
             norine_mods_freqs={
                 MODIFICATION_TYPE.METHYLATION: 0.2,
@@ -85,6 +92,7 @@ class HMMScoringHelperTest(unittest.TestCase):
                 self.alanine: 0,
                 self.pks_monomer: 1,
             },
+            special_residues=SPECIAL_RESIDUES,
         )
         self.helper = HMMScoringHelper(
             scoring_config=cast(Any, scoring_config),

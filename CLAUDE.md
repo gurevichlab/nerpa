@@ -20,4 +20,5 @@ All the info about the project is in @project-overview.org
 - If the code requires a design decision, especially regarding contracts and interaction between different parts of the pipeline, ask me first. Don’t assume.
 - Prefer minimal changes; never rewrite whole sections unless I ask.
 - Before making big changes, outline the plan and get my approval. Don’t just rewrite stuff unless I ask.
+- When I just ask questions, do not change anything. Wait for explicit instructions to make changes.
 

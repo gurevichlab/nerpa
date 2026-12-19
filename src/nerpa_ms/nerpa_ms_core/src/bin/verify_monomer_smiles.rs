@@ -6,6 +6,8 @@ use nerpa_ms_core::data_types::{
         AMINO_N_PROFILE,
     },
     bonds::BindingSitesProfile,
+    monomer_codes_table::{MonomerCodesTable, default_monomer_codes_table_path},
+    special_residues::{SpecialResidues, default_monomers_config_path},
     monomers_db::create_monomers_db_unfiltered,
     parsed_rban_record::Parsed_rBAN_Record,
 };
@@ -45,6 +47,12 @@ struct Cli {
     /// Python executable from the Nerpa environment
     #[arg(long, default_value = "python")]
     python: PathBuf,
+    /// Nerpa's monomer codes table (defaults to the one in this checkout)
+    #[arg(long)]
+    monomer_codes_table: Option<PathBuf>,
+    /// Nerpa's monomers config (defaults to the one in this checkout)
+    #[arg(long)]
+    monomers_config: Option<PathBuf>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -142,16 +150,18 @@ fn observe(
     record: &Parsed_rBAN_Record,
     candidate: &Candidate,
     expected: &BindingSitesProfile,
-) -> Vec<Observation> {
+    codes_table: &MonomerCodesTable,
+    special_residues: &SpecialResidues,
+) -> Result<Vec<Observation>> {
     let mut rows = Vec::new();
-    for (profile, entries) in create_monomers_db_unfiltered(std::slice::from_ref(record)) {
+    for (profile, entries) in create_monomers_db_unfiltered(std::slice::from_ref(record), codes_table)? {
         let profile_name = profile_label(&profile);
         for entry in entries {
             let features = entry.monomer.features;
             let matches = &profile == expected
                 && features.nerpa_core.0 == candidate.residue
                 && features.methylated == candidate.methylated
-                && features.nerpa_core.is_proper_residue()
+                && special_residues.is_proper_residue(&features.nerpa_core)
                 && !features.is_pks_hybrid;
             rows.push(Observation {
                 monomer_idx: entry.monomer_origin.monomer_idx.0,
@@ -165,10 +175,20 @@ fn observe(
         }
     }
     rows.sort_by_key(|row| row.monomer_idx);
-    rows
+    Ok(rows)
 }
 
 fn run(cli: Cli) -> Result<ExitCode> {
+    let codes_table = MonomerCodesTable::load(
+        &cli.monomer_codes_table
+            .clone()
+            .unwrap_or_else(default_monomer_codes_table_path),
+    )?;
+    let special_residues = SpecialResidues::load(
+        &cli.monomers_config
+            .clone()
+            .unwrap_or_else(default_monomers_config_path),
+    )?;
     let is_batch = cli.batch.is_some();
     let candidates: Vec<Candidate> = if let Some(path) = cli.batch {
         let mut reader = csv::ReaderBuilder::new().delimiter(b'\t').from_path(path)?;
@@ -192,12 +212,18 @@ fn run(cli: Cli) -> Result<ExitCode> {
         .collect::<Result<_>>()?;
     let records = parse_smiles(&cli.python, &candidates)?;
     if is_batch {
-        return write_batch_report(&candidates, &profiles, &records);
+        return write_batch_report(
+            &candidates,
+            &profiles,
+            &records,
+            &codes_table,
+            &special_residues,
+        );
     }
     let record = records
         .get(&compound_id(0))
         .context("rBAN did not return a record for the input SMILES")?;
-    let rows = observe(record, &candidates[0], &profiles[0]);
+    let rows = observe(record, &candidates[0], &profiles[0], &codes_table, &special_residues)?;
     let found = rows.iter().any(|row| row.matches);
     let verdict = if found { "MATCH" } else { "NO MATCH" };
     let candidate = &candidates[0];
@@ -225,6 +251,8 @@ fn write_batch_report(
     candidates: &[Candidate],
     profiles: &[BindingSitesProfile],
     records: &HashMap<String, Parsed_rBAN_Record>,
+    codes_table: &MonomerCodesTable,
+    special_residues: &SpecialResidues,
 ) -> Result<ExitCode> {
     let mut writer = csv::WriterBuilder::new()
         .delimiter(b'\t')
@@ -240,7 +268,7 @@ fn write_batch_report(
     let mut exit = 0;
     for (index, (candidate, expected)) in candidates.iter().zip(profiles).enumerate() {
         let (status, rows) = if let Some(record) = records.get(&compound_id(index)) {
-            let rows = observe(record, candidate, expected);
+            let rows = observe(record, candidate, expected, codes_table, special_residues)?;
             if rows.iter().any(|row| row.matches) {
                 ("match", rows)
             } else {

@@ -18,6 +18,8 @@ use crate::data_types::{
         AMINO_N_PROFILE,
     },
     bonds::BindingSitesProfile,
+    monomer_codes_table::MonomerCodesTable,
+    special_residues::SpecialResidues,
     monomers_db::{MonomersDB, create_monomers_db_unfiltered},
     parsed_rban_record::Parsed_rBAN_Record,
 };
@@ -79,14 +81,16 @@ fn install_override(
     profile: BindingSitesProfile,
     row: &MonomerOverrideRow,
     record: &Parsed_rBAN_Record,
+    codes_table: &MonomerCodesTable,
+    special_residues: &SpecialResidues,
 ) -> Result<()> {
-    let unfiltered = create_monomers_db_unfiltered(std::slice::from_ref(record));
+    let unfiltered = create_monomers_db_unfiltered(std::slice::from_ref(record), codes_table)?;
     let candidates = unfiltered.get(&profile).map_or(&[][..], Vec::as_slice);
     let wanted = candidates.iter().find(|entry| {
         let features = &entry.monomer.features;
         features.nerpa_core.0 == row.residue
             && features.methylated == row.methylated
-            && features.nerpa_core.is_proper_residue()
+            && special_residues.is_proper_residue(&features.nerpa_core)
             && !features.is_pks_hybrid
     });
     let Some(wanted) = wanted else {
@@ -114,6 +118,8 @@ pub fn apply_monomer_overrides(
     base_db: &mut MonomersDB,
     override_rows: &[(usize, MonomerOverrideRow)],
     override_records: &[Parsed_rBAN_Record],
+    codes_table: &MonomerCodesTable,
+    special_residues: &SpecialResidues,
 ) -> Result<usize> {
     let records_by_id: HashMap<&str, &Parsed_rBAN_Record> = override_records
         .iter()
@@ -130,7 +136,7 @@ pub fn apply_monomer_overrides(
             format!("No parsed rBAN record for overrides row {row_number} ({compound_id})")
         })?;
         let profile = parse_profile(&row.profile)?;
-        install_override(base_db, profile, row, record)?;
+        install_override(base_db, profile, row, record, codes_table, special_residues)?;
         applied += 1;
     }
     Ok(applied)

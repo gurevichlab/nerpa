@@ -7,8 +7,9 @@ from typing import Any
 import polars as pl
 import yaml
 
-from src.monomer_names_helper.monomer_names_helper import MonomerNamesHelper
-from src.monomer_names_helper.monomer_names_table import MonomerNameFormat
+from src.monomer_names_helper.monomer_name_parsing import monomer_from_name
+from src.monomer_names_helper.monomer_names_table import MonomerNameFormat, MonomerNamesTable_df
+from src.monomer_names_helper.monomer_types import SpecialResidues
 from src.paras.paras_wrapper import ParasWrapper
 
 
@@ -49,14 +50,16 @@ def main() -> None:
     print(f"PARAS substrates:\n {paras_residues}")
     print(f"Number of raw PARAS substrates: {len(paras_residues)}")
 
-    monomer_names_helper = MonomerNamesHelper(
-        names_table_path=nerpa_dir / monomers_config["monomer_names_table"],
-        supported_residues=None,
+    names_table = MonomerNamesTable_df.from_tsv(
+        nerpa_dir / monomers_config["monomer_names_table"]
     )
+    special_residues = SpecialResidues.from_config(monomers_config["special_residues"])
 
     paras_to_nerpa_residue: dict[str, str] = {
         residue: str(
-            monomer_names_helper.parsed_name(
+            monomer_from_name(
+                names_table,
+                special_residues,
                 residue,
                 name_format=MonomerNameFormat.PARAS,
             ).residue

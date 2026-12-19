@@ -1,5 +1,9 @@
 use crate::data_types::{bonds::{BindingSiteType, BindingSitesProfile, Bond, BondSide, BondsByBSType}, parsed_rban_record::Chirality};
+use anyhow::Result;
 use itertools::Itertools;
+
+use crate::data_types::monomer_codes_table::MonomerCodesTable;
+use crate::data_types::special_residues::SpecialResidues;
 use crate::data_types::parsed_rban_record::{
 	MonomerInfo, NerpaCoreResidue, NorineMonomerName, Parsed_rBAN_Record,
 };
@@ -25,10 +29,16 @@ pub struct MonomersDB_Entry {
 
 pub type MonomersDB = HashMap<BindingSitesProfile, Vec<MonomersDB_Entry>>;
 
-pub fn create_monomers_db_unfiltered(rban_records: &[Parsed_rBAN_Record]) -> MonomersDB {
+pub fn create_monomers_db_unfiltered(
+	rban_records: &[Parsed_rBAN_Record],
+	codes_table: &MonomerCodesTable,
+) -> Result<MonomersDB> {
 	let mut entries_by_bs: MonomersDB = HashMap::new();
 	for record in rban_records {
-		for (mon_idx, mon_info) in &record.monomers {
+		// record.monomers is a HashMap, so walk it in index order -- otherwise
+		// every step downstream (which entry wins a tie, which one an override
+		// picks, what order entries land in) depends on hash iteration order.
+		for (mon_idx, mon_info) in record.monomers.iter().sorted_by_key(|(idx, _)| **idx) {
 			let bonds_by_bs = record.bonds_for_monomer(*mon_idx);
 			let bs_profile = BindingSitesProfile::new(
 				bonds_by_bs
@@ -38,6 +48,10 @@ pub fn create_monomers_db_unfiltered(rban_records: &[Parsed_rBAN_Record]) -> Mon
 			);
 			let monomer: Monomer = {
 				let mut mon = Monomer::from_rban_record(record, *mon_idx);
+				// The code the source record carries was assigned by whatever
+				// codes table was current when that record was written, so
+				// recompute it against ours rather than trusting it.
+				mon.features.mon_code = codes_table.code_for_features(&mon.features)?;
 				mon
 			};
 			let entry = MonomersDB_Entry {
@@ -52,19 +66,26 @@ pub fn create_monomers_db_unfiltered(rban_records: &[Parsed_rBAN_Record]) -> Mon
 			entries_by_bs.entry(bs_profile).or_default().push(entry);
 		}
 	}
-	entries_by_bs
+	Ok(entries_by_bs)
 }
 
-fn filter_db_entries(entries: &[MonomersDB_Entry]) -> Vec<MonomersDB_Entry> {
+fn filter_db_entries(
+	entries: &[MonomersDB_Entry],
+	special_residues: &SpecialResidues,
+) -> Vec<MonomersDB_Entry> {
 	// 1. Discard all entries with is_pks_hybrid==true or unknown nerpa_core
 	// 2. Group entries by (monomer.nerpa_core, monomer.methylated) pair
-	// 3. For each group, keep only the entry with the shortest monomer.name
+	// 3. For each group, keep only the entry with the shortest monomer.name,
+	//    breaking ties on name, then on where the monomer came from. The origin
+	//    is what makes the key total: the same residue often turns up twice in
+	//    one compound under the same name, and without it the winner came down
+	//    to hash iteration order.
 	let mut groups: HashMap<(NerpaCoreResidue, bool), Vec<&MonomersDB_Entry>> = HashMap::new();
 	entries
 		.iter()
 		.filter(|entry| {
 			!entry.monomer.features.is_pks_hybrid
-				&& entry.monomer.features.nerpa_core.is_proper_residue()
+				&& special_residues.is_proper_residue(&entry.monomer.features.nerpa_core)
 		})
 		.for_each(|entry| {
 			let key = (
@@ -80,14 +101,27 @@ fn filter_db_entries(entries: &[MonomersDB_Entry]) -> Vec<MonomersDB_Entry> {
 		let group_repr = {
 			group_entries
 				.iter()
-				.min_by_key(|entry| entry.monomer.features.name.0.len())
+				.min_by_key(|entry| entry_preference_key(entry))
 				.unwrap()
 		};
 
 		result.push((*group_repr).clone());
 	}
 
+	// groups is a HashMap, so fix the order of the entries we hand back too.
+	result.sort_by(|left, right| entry_preference_key(left).cmp(&entry_preference_key(right)));
 	result
+}
+
+/// Ranks the candidates for one (residue, methylation) slot. Shortest name
+/// first, then alphabetical, then by origin so the key is total.
+fn entry_preference_key(entry: &MonomersDB_Entry) -> (usize, &str, &str, MonomerIdx) {
+	(
+		entry.monomer.features.name.0.len(),
+		entry.monomer.features.name.0.as_str(),
+		entry.monomer_origin.compound_id.as_str(),
+		entry.monomer_origin.monomer_idx,
+	)
 }
 
 /// Builds the broad base layer of the database from a structure collection such
@@ -95,15 +129,17 @@ fn filter_db_entries(entries: &[MonomersDB_Entry]) -> Vec<MonomersDB_Entry> {
 /// `monomers_overrides`.
 pub fn create_base_monomers_db(
 	base_rban_records: &[Parsed_rBAN_Record],
-) -> HashMap<BindingSitesProfile, Vec<MonomersDB_Entry>> {
-	let unfiltered_db = create_monomers_db_unfiltered(base_rban_records);
-	unfiltered_db
+	codes_table: &MonomerCodesTable,
+	special_residues: &SpecialResidues,
+) -> Result<HashMap<BindingSitesProfile, Vec<MonomersDB_Entry>>> {
+	let unfiltered_db = create_monomers_db_unfiltered(base_rban_records, codes_table)?;
+	Ok(unfiltered_db
 		.into_iter()
-		.map(|(bs_profile, entries)| (bs_profile, filter_db_entries(&entries)))
-		.collect()
+		.map(|(bs_profile, entries)| {
+			(bs_profile, filter_db_entries(&entries, special_residues))
+		})
+		.collect())
 }
-
-use anyhow::Result;
 
 pub fn load_monomers_db(monomers_db_json: &Path) -> Result<MonomersDB> {
 	let json_str = std::fs::read_to_string(monomers_db_json).unwrap_or_else(|e| {

@@ -40,21 +40,27 @@ impl Monomer {
             })
             .collect();
         let atoms_set: HashSet<AtomId> = monomer_info.atoms.iter().cloned().collect();
-        let atomic_bonds = rban_record
-            .atomic_bonds
-            .iter()
-            .filter_map(|((a1, a2), edge_info)| {
-                if atoms_set.contains(a1) && atoms_set.contains(a2) {
-                    Some(AtomicEdgeData {
-                        atom_ids: (a1.clone(), a2.clone()),
-                        arity: format!("{}", edge_info.arity),
-                        bond_type: edge_info.bond_type.clone(),
-                    })
-                } else {
-                    None
-                }
-            })
-            .collect();
+        let atomic_bonds = {
+            let mut bonds: Vec<AtomicEdgeData> = rban_record
+                .atomic_bonds
+                .iter()
+                .filter_map(|((a1, a2), edge_info)| {
+                    if atoms_set.contains(a1) && atoms_set.contains(a2) {
+                        Some(AtomicEdgeData {
+                            atom_ids: (a1.clone(), a2.clone()),
+                            arity: format!("{}", edge_info.arity),
+                            bond_type: edge_info.bond_type.clone(),
+                        })
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            // rban_record.atomic_bonds is a HashMap, so without this the bond
+            // order -- and hence anything serialized from it -- varies per run.
+            bonds.sort_by(|left, right| left.atom_ids.cmp(&right.atom_ids));
+            bonds
+        };
 
         Monomer {
             atoms: atoms_with_data,

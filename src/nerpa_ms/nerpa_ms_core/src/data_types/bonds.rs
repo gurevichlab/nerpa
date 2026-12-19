@@ -97,7 +97,7 @@ impl BondTemplate {
     }
 }
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use super::monomer_graph::AtomicEdgeData;
 
@@ -105,9 +105,11 @@ use super::monomer_graph::AtomicEdgeData;
 pub struct Bond {
     pub bond_templ: BondTemplate,
     pub monomers: (MonomerIdx, MonomerIdx),
+    // BTreeMap, not HashMap: this gets serialized into monomers_db.json, and a
+    // HashMap writes its keys in whatever order the hashing felt like.
     pub label_to_atom: (
-        HashMap<BondAtomLabel, AtomId>,
-        HashMap<BondAtomLabel, AtomId>,
+        BTreeMap<BondAtomLabel, AtomId>,
+        BTreeMap<BondAtomLabel, AtomId>,
     ), // for each monomer, map from bond atom labels to actual atom IDs
 }
 

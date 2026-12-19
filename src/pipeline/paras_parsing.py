@@ -2,7 +2,7 @@ from typing import Dict, Optional
 from pathlib import Path
 from src.antismash_parsing.antismash_name_mappings import KNOWN_SUBSTRATES
 from src.general_type_aliases import AA34, LogProb, Prob
-from src.monomer_names_helper.monomer_names_helper import NerpaResidue, MonomerNamesHelper, UNKNOWN_RESIDUE
+from src.monomer_names_helper.monomer_names_helper import NerpaResidue, MonomerNamesHelper
 from src.generic.functional import timing_decorator
 import pandas as pd
 from math import log
@@ -31,7 +31,7 @@ def paras_residue_to_nerpa_residue(residue: PARAS_RESIDUE,
                         for substrate in KNOWN_SUBSTRATES
                         if paras_name_core in substrate.long)
         result = monomer_names_helper.parsed_name(as_short, name_format='antismash').residue
-        if result == UNKNOWN_RESIDUE:
+        if result == monomer_names_helper.special_residues.unknown:
             print(f"Unknown residue: {residue}")
         return result
 

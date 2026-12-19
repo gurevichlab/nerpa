@@ -1,3 +1,15 @@
 monomer_names_table: data/nerpa_internal/monomer_names_table.tsv
 norine_monomers_info: data/nerpa_internal/norine_monomers_info.tsv
+# Special "residues" that aren't real amino acids.
+# unknown:  monomer Nerpa couldn't recognize
+# not_nrps: residue that can't be attracted by an A domain
+# pks:      PKS residue in a PKS-NRPS hybrid
+special_residues:
+  unknown: unk
+  not_nrps: not-nrps
+  pks: pks
+
+# Generated from supported_residues + special_residues by scripts/generate_monomer_codes_table.py.
+# Regenerate it whenever supported_residues changes, or stored codes go stale.
+monomer_codes_table: configs/monomer_codes.tsv
 supported_residues: ['Aad', 'Aib', 'Ala', 'Arg', 'Asn', 'Asp', 'Bza', 'Cys', 'Dab', 'Dhpg', 'Dpr', 'Gln', 'Glu', 'Gly', 'His', 'Hpg', 'Hpr', 'Hse', 'Ile', 'Leu', 'Lys', 'Orn', 'Phe', 'Pro', 'Ser', 'Thr', 'Trp', 'Tyr', 'Val', 'bAla']

@@ -10,7 +10,7 @@ from src.antismash_parsing.bgc_variant_types import (
     BGC_Module,
     BGC_Module_Modification,
 )
-from src.monomer_names_helper.monomer_names_helper import Chirality, NRP_Monomer, PKS_RESIDUE, NOT_NRPS_RESIDUE
+from src.monomer_names_helper.monomer_names_helper import Chirality, NRP_Monomer
 from src.general_type_aliases import (
     LogProb,
 )
@@ -25,7 +25,7 @@ from src.hmm.hmm_scoring_types import (
     ScoringScheme,
     ScoringSchemeName,
 )
-from src.monomer_names_helper.monomer_names_helper import MonomerNamesHelper, UNKNOWN_RESIDUE
+from src.monomer_names_helper.monomer_names_helper import MonomerNamesHelper
 from src.general_type_aliases import Prob
 from src.training.hmm_parameters.emission_probabilities.modifications_schema import MODIFICATION_TYPE as MT
 
@@ -43,12 +43,12 @@ class HMMScoringHelper:
             nrp_monomer: NRP_Monomer,
             pks_domains_in_bgc: bool
     ) -> NRP_Monomer:
-        """Resolve PKS hybrid monomers to UNKNOWN_RESIDUE if there are no PKS domains in the BGC."""
+        """Resolve PKS hybrid monomers to the unknown residue if there are no PKS domains in the BGC."""
         mon = copy(nrp_monomer)
         if nrp_monomer.is_pks_hybrid:
             mon = mon._replace(is_pks_hybrid=False)
             if not pks_domains_in_bgc:
-                mon = mon._replace(residue=UNKNOWN_RESIDUE)
+                mon = mon._replace(residue=self.monomer_names_helper.special_residues.unknown)
         return mon
 
     def match_residue_score(
@@ -57,7 +57,7 @@ class HMMScoringHelper:
             nrp_monomer: NRP_Monomer,
             pks_domains_in_bgc: bool
     ) -> LogProb:
-        if nrp_monomer.residue in (PKS_RESIDUE, NOT_NRPS_RESIDUE):
+        if nrp_monomer.residue in self.monomer_names_helper.special_residues.non_nrps:
             return float('-inf')  # PKS residues are never matched to BGC modules
 
         mon = self.resolve_hybrid_monomer(nrp_monomer, pks_domains_in_bgc)

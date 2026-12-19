@@ -1,4 +1,4 @@
-use std::{collections::HashMap, sync::LazyLock};
+use std::collections::HashMap;
 use std::hash::Hash;
 use serde::{Deserialize};
 
@@ -17,18 +17,6 @@ pub struct NorineMonomerName(pub String);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deserialize, Serialize)]
 pub struct NerpaCoreResidue(pub String);
-
-impl NerpaCoreResidue {
-    pub fn is_proper_residue(&self) -> bool {
-	    self.0 != "unk"
-            && self.0 != "not-nrps"
-            && self.0 != "pks"
-    }
-}
-
-pub static UNKNOWN_RESIDUE: LazyLock<NerpaCoreResidue> = LazyLock::new(|| {
-    NerpaCoreResidue("unk".to_string())
-});
 
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]
