@@ -110,10 +110,10 @@
         "features": {
           "name": "Dab",
           "nerpa_core": "Dab",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 96
+          "mon_code": 100
         }
       },
       "bonds_by_bs": []
@@ -1193,10 +1193,10 @@
         "features": {
           "name": "Ala",
           "nerpa_core": "Ala",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 24
+          "mon_code": 28
         }
       },
       "bonds_by_bs": [
@@ -1643,10 +1643,10 @@
         "features": {
           "name": "Ala",
           "nerpa_core": "Ala",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 24
+          "mon_code": 28
         }
       },
       "bonds_by_bs": [
@@ -1810,10 +1810,10 @@
         "features": {
           "name": "Glu",
           "nerpa_core": "Glu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 144
+          "mon_code": 148
         }
       },
       "bonds_by_bs": [
@@ -2207,10 +2207,10 @@
         "features": {
           "name": "Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 336
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -3421,10 +3421,10 @@
         "features": {
           "name": "Phe",
           "nerpa_core": "Phe",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 266
+          "mon_code": 268
         }
       },
       "bonds_by_bs": [
@@ -3735,10 +3735,10 @@
         "features": {
           "name": "NMe-Ala",
           "nerpa_core": "Ala",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 32
+          "mon_code": 34
         }
       },
       "bonds_by_bs": [
@@ -3941,10 +3941,10 @@
         "features": {
           "name": "Leu",
           "nerpa_core": "Leu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 228
+          "mon_code": 232
         }
       },
       "bonds_by_bs": [
@@ -5151,10 +5151,10 @@
         "features": {
           "name": "NMe-Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 342
+          "mon_code": 346
         }
       },
       "bonds_by_bs": [
@@ -5332,10 +5332,10 @@
         "features": {
           "name": "NMe-aIle/NMe-Ile",
           "nerpa_core": "Ile",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 222
+          "mon_code": 226
         }
       },
       "bonds_by_bs": [
@@ -5814,10 +5814,10 @@
         "features": {
           "name": "Cys",
           "nerpa_core": "Cys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 84
+          "mon_code": 88
         }
       },
       "bonds_by_bs": [
@@ -6105,10 +6105,10 @@
         "features": {
           "name": "NFo-Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 324
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -6830,10 +6830,10 @@
         "features": {
           "name": "Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 336
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -7058,10 +7058,10 @@
         "features": {
           "name": "NAc-Leu",
           "nerpa_core": "Leu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 228
+          "mon_code": 232
         }
       },
       "bonds_by_bs": [
@@ -7273,10 +7273,10 @@
         "features": {
           "name": "NAc-Thr",
           "nerpa_core": "Thr",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 302
+          "mon_code": 304
         }
       },
       "bonds_by_bs": [
@@ -7551,10 +7551,10 @@
         "features": {
           "name": "Ac-Phe",
           "nerpa_core": "Phe",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 264
+          "mon_code": 268
         }
       },
       "bonds_by_bs": [
@@ -8797,10 +8797,10 @@
         "features": {
           "name": "NMe-NAc-Ile",
           "nerpa_core": "Ile",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 222
+          "mon_code": 226
         }
       },
       "bonds_by_bs": [
@@ -9655,10 +9655,10 @@
         "features": {
           "name": "NFo-Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 336
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -9872,10 +9872,10 @@
         "features": {
           "name": "NFo-Leu",
           "nerpa_core": "Leu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 228
+          "mon_code": 232
         }
       },
       "bonds_by_bs": [
@@ -10525,10 +10525,10 @@
         "features": {
           "name": "NFo-Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 336
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -12329,10 +12329,10 @@
         "features": {
           "name": "Cys",
           "nerpa_core": "Cys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 84
+          "mon_code": 88
         }
       },
       "bonds_by_bs": [
@@ -12750,10 +12750,10 @@
         "features": {
           "name": "NFo-Glu",
           "nerpa_core": "Glu",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 146
+          "mon_code": 148
         }
       },
       "bonds_by_bs": [
@@ -13450,10 +13450,10 @@
         "features": {
           "name": "NFo-Lys",
           "nerpa_core": "Lys",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 242
+          "mon_code": 244
         }
       },
       "bonds_by_bs": [
@@ -14093,10 +14093,10 @@
         "features": {
           "name": "NFo-Arg",
           "nerpa_core": "Arg",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 36
+          "mon_code": 40
         }
       },
       "bonds_by_bs": [
@@ -14355,10 +14355,10 @@
         "features": {
           "name": "NFo-Hpg",
           "nerpa_core": "Hpg",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 182
+          "mon_code": 184
         }
       },
       "bonds_by_bs": [
@@ -14570,10 +14570,10 @@
         "features": {
           "name": "NFo-Ile",
           "nerpa_core": "Ile",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 216
+          "mon_code": 220
         }
       },
       "bonds_by_bs": [
@@ -14785,10 +14785,10 @@
         "features": {
           "name": "NFo-Leu",
           "nerpa_core": "Leu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 228
+          "mon_code": 232
         }
       },
       "bonds_by_bs": [
@@ -15047,10 +15047,10 @@
         "features": {
           "name": "NFo-Phe",
           "nerpa_core": "Phe",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 264
+          "mon_code": 268
         }
       },
       "bonds_by_bs": [
@@ -15446,10 +15446,10 @@
         "features": {
           "name": "NFo-Ser",
           "nerpa_core": "Ser",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 288
+          "mon_code": 292
         }
       },
       "bonds_by_bs": [
@@ -15721,10 +15721,10 @@
         "features": {
           "name": "NFo-Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 324
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -17647,10 +17647,10 @@
         "features": {
           "name": "pTrp",
           "nerpa_core": "Trp",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 312
+          "mon_code": 316
         }
       },
       "bonds_by_bs": [
@@ -17931,10 +17931,10 @@
         "features": {
           "name": "NMe-Hpg",
           "nerpa_core": "Hpg",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 186
+          "mon_code": 190
         }
       },
       "bonds_by_bs": [
@@ -18523,10 +18523,10 @@
         "features": {
           "name": "Dhpg",
           "nerpa_core": "Dhpg",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 108
+          "mon_code": 112
         }
       },
       "bonds_by_bs": [
@@ -19089,10 +19089,10 @@
         "features": {
           "name": "Hpg",
           "nerpa_core": "Hpg",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 182
+          "mon_code": 184
         }
       },
       "bonds_by_bs": [
@@ -19712,10 +19712,10 @@
         "features": {
           "name": "pTrp",
           "nerpa_core": "Trp",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 312
+          "mon_code": 316
         }
       },
       "bonds_by_bs": [
@@ -19996,10 +19996,10 @@
         "features": {
           "name": "NMe-Hpg",
           "nerpa_core": "Hpg",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 186
+          "mon_code": 190
         }
       },
       "bonds_by_bs": [
@@ -21102,10 +21102,10 @@
         "features": {
           "name": "Arg",
           "nerpa_core": "Arg",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 38
+          "mon_code": 40
         }
       },
       "bonds_by_bs": [
@@ -21313,10 +21313,10 @@
         "features": {
           "name": "Dab",
           "nerpa_core": "Dab",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 96
+          "mon_code": 100
         }
       },
       "bonds_by_bs": [
@@ -21511,10 +21511,10 @@
         "features": {
           "name": "Dpr",
           "nerpa_core": "Dpr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 120
+          "mon_code": 124
         }
       },
       "bonds_by_bs": [
@@ -21985,10 +21985,10 @@
         "features": {
           "name": "Lys",
           "nerpa_core": "Lys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 240
+          "mon_code": 244
         }
       },
       "bonds_by_bs": [
@@ -22209,10 +22209,10 @@
         "features": {
           "name": "Orn",
           "nerpa_core": "Orn",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 252
+          "mon_code": 256
         }
       },
       "bonds_by_bs": [
@@ -22407,10 +22407,10 @@
         "features": {
           "name": "Ser",
           "nerpa_core": "Ser",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 288
+          "mon_code": 292
         }
       },
       "bonds_by_bs": [
@@ -22618,10 +22618,10 @@
         "features": {
           "name": "aThr/Thr",
           "nerpa_core": "Thr",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 302
+          "mon_code": 304
         }
       },
       "bonds_by_bs": [
@@ -22879,10 +22879,10 @@
         "features": {
           "name": "His",
           "nerpa_core": "His",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 168
+          "mon_code": 172
         }
       },
       "bonds_by_bs": [
@@ -23398,10 +23398,10 @@
         "features": {
           "name": "Ala",
           "nerpa_core": "Ala",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 26
+          "mon_code": 28
         }
       },
       "bonds_by_bs": [
@@ -23830,10 +23830,10 @@
         "features": {
           "name": "His",
           "nerpa_core": "His",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 168
+          "mon_code": 172
         }
       },
       "bonds_by_bs": [
@@ -24148,10 +24148,10 @@
         "features": {
           "name": "Trp",
           "nerpa_core": "Trp",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 312
+          "mon_code": 316
         }
       },
       "bonds_by_bs": [
@@ -24335,10 +24335,10 @@
         "features": {
           "name": "Ala",
           "nerpa_core": "Ala",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 26
+          "mon_code": 28
         }
       },
       "bonds_by_bs": [
@@ -24707,10 +24707,10 @@
         "features": {
           "name": "Dpr",
           "nerpa_core": "Dpr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 120
+          "mon_code": 124
         }
       },
       "bonds_by_bs": [
@@ -25103,10 +25103,10 @@
         "features": {
           "name": "Orn",
           "nerpa_core": "Orn",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 254
+          "mon_code": 256
         }
       },
       "bonds_by_bs": [
@@ -25340,10 +25340,10 @@
         "features": {
           "name": "NMe-Orn",
           "nerpa_core": "Orn",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 258
+          "mon_code": 262
         }
       },
       "bonds_by_bs": [
@@ -25567,10 +25567,10 @@
         "features": {
           "name": "Orn",
           "nerpa_core": "Orn",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 254
+          "mon_code": 256
         }
       },
       "bonds_by_bs": [
@@ -26196,10 +26196,10 @@
         "features": {
           "name": "Hpg",
           "nerpa_core": "Hpg",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 182
+          "mon_code": 184
         }
       },
       "bonds_by_bs": [
@@ -27755,10 +27755,10 @@
         "features": {
           "name": "bOH-Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 324
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -28347,10 +28347,10 @@
         "features": {
           "name": "Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 326
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -28631,10 +28631,10 @@
         "features": {
           "name": "Dhpg",
           "nerpa_core": "Dhpg",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 108
+          "mon_code": 112
         }
       },
       "bonds_by_bs": [
@@ -28857,10 +28857,10 @@
         "features": {
           "name": "Ile/aIle",
           "nerpa_core": "Ile",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 216
+          "mon_code": 220
         }
       },
       "bonds_by_bs": [
@@ -29130,10 +29130,10 @@
         "features": {
           "name": "Hpg",
           "nerpa_core": "Hpg",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 182
+          "mon_code": 184
         }
       },
       "bonds_by_bs": [
@@ -29414,10 +29414,10 @@
         "features": {
           "name": "Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 324
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -30604,10 +30604,10 @@
         "features": {
           "name": "Hse",
           "nerpa_core": "Hse",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 204
+          "mon_code": 208
         }
       },
       "bonds_by_bs": [
@@ -30831,10 +30831,10 @@
         "features": {
           "name": "Asp",
           "nerpa_core": "Asp",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 60
+          "mon_code": 64
         }
       },
       "bonds_by_bs": [
@@ -31055,10 +31055,10 @@
         "features": {
           "name": "Glu",
           "nerpa_core": "Glu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 144
+          "mon_code": 148
         }
       },
       "bonds_by_bs": [
@@ -40128,10 +40128,10 @@
         "features": {
           "name": "Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 326
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -40399,10 +40399,10 @@
         "features": {
           "name": "OH-His",
           "nerpa_core": "His",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 168
+          "mon_code": 172
         }
       },
       "bonds_by_bs": [
@@ -40920,10 +40920,10 @@
         "features": {
           "name": "NMe-Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 330
+          "mon_code": 334
         }
       },
       "bonds_by_bs": [
@@ -41366,10 +41366,10 @@
         "features": {
           "name": "pGlu",
           "nerpa_core": "Glu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 144
+          "mon_code": 148
         }
       },
       "bonds_by_bs": [
@@ -41579,10 +41579,10 @@
         "features": {
           "name": "NMe-Cys",
           "nerpa_core": "Cys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 90
+          "mon_code": 94
         }
       },
       "bonds_by_bs": [
@@ -42752,10 +42752,10 @@
         "features": {
           "name": "NMe-Ala",
           "nerpa_core": "Ala",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 30
+          "mon_code": 34
         }
       },
       "bonds_by_bs": [
@@ -43187,10 +43187,10 @@
         "features": {
           "name": "diMe-Cys",
           "nerpa_core": "Cys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 90
+          "mon_code": 94
         }
       },
       "bonds_by_bs": [
@@ -43387,10 +43387,10 @@
         "features": {
           "name": "Cys",
           "nerpa_core": "Cys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 84
+          "mon_code": 88
         }
       },
       "bonds_by_bs": [
@@ -43598,10 +43598,10 @@
         "features": {
           "name": "NMe-Cys",
           "nerpa_core": "Cys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 90
+          "mon_code": 94
         }
       },
       "bonds_by_bs": [
@@ -44213,10 +44213,10 @@
         "features": {
           "name": "Dab",
           "nerpa_core": "Dab",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 96
+          "mon_code": 100
         }
       },
       "bonds_by_bs": [
@@ -44851,10 +44851,10 @@
         "features": {
           "name": "Cys",
           "nerpa_core": "Cys",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 86
+          "mon_code": 88
         }
       },
       "bonds_by_bs": [
@@ -57229,10 +57229,10 @@
         "features": {
           "name": "Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 324
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -57588,10 +57588,10 @@
         "features": {
           "name": "Asp",
           "nerpa_core": "Asp",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 60
+          "mon_code": 64
         }
       },
       "bonds_by_bs": [
@@ -57791,10 +57791,10 @@
         "features": {
           "name": "Glu",
           "nerpa_core": "Glu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 144
+          "mon_code": 148
         }
       },
       "bonds_by_bs": [
@@ -58285,10 +58285,10 @@
         "features": {
           "name": "Glu",
           "nerpa_core": "Glu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 144
+          "mon_code": 148
         }
       },
       "bonds_by_bs": [
@@ -59106,10 +59106,10 @@
         "features": {
           "name": "pGlu",
           "nerpa_core": "Glu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 144
+          "mon_code": 148
         }
       },
       "bonds_by_bs": [
@@ -59844,10 +59844,10 @@
         "features": {
           "name": "Trp",
           "nerpa_core": "Trp",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 312
+          "mon_code": 316
         }
       },
       "bonds_by_bs": [
@@ -60222,10 +60222,10 @@
         "features": {
           "name": "Ile/aIle",
           "nerpa_core": "Ile",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 216
+          "mon_code": 220
         }
       },
       "bonds_by_bs": [
@@ -60413,10 +60413,10 @@
         "features": {
           "name": "Ile/aIle",
           "nerpa_core": "Ile",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 216
+          "mon_code": 220
         }
       },
       "bonds_by_bs": [
@@ -61776,10 +61776,10 @@
         "features": {
           "name": "Phe",
           "nerpa_core": "Phe",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 264
+          "mon_code": 268
         }
       },
       "bonds_by_bs": [
@@ -61960,10 +61960,10 @@
         "features": {
           "name": "Pro",
           "nerpa_core": "Pro",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 276
+          "mon_code": 280
         }
       },
       "bonds_by_bs": [
@@ -62123,10 +62123,10 @@
         "features": {
           "name": "Ser",
           "nerpa_core": "Ser",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 288
+          "mon_code": 292
         }
       },
       "bonds_by_bs": [
@@ -62406,10 +62406,10 @@
         "features": {
           "name": "Trp",
           "nerpa_core": "Trp",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 314
+          "mon_code": 316
         }
       },
       "bonds_by_bs": [
@@ -62582,10 +62582,10 @@
         "features": {
           "name": "Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 336
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -62986,10 +62986,10 @@
         "features": {
           "name": "NMe-Orn",
           "nerpa_core": "Orn",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 258
+          "mon_code": 262
         }
       },
       "bonds_by_bs": [
@@ -63175,10 +63175,10 @@
         "features": {
           "name": "Ile/aIle",
           "nerpa_core": "Ile",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 216
+          "mon_code": 220
         }
       },
       "bonds_by_bs": [
@@ -63351,10 +63351,10 @@
         "features": {
           "name": "aThr/Thr",
           "nerpa_core": "Thr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 300
+          "mon_code": 304
         }
       },
       "bonds_by_bs": [
@@ -64125,10 +64125,10 @@
         "features": {
           "name": "aThr/Thr",
           "nerpa_core": "Thr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 300
+          "mon_code": 304
         }
       },
       "bonds_by_bs": [
@@ -64528,10 +64528,10 @@
         "features": {
           "name": "His",
           "nerpa_core": "His",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 168
+          "mon_code": 172
         }
       },
       "bonds_by_bs": [
@@ -64730,10 +64730,10 @@
         "features": {
           "name": "Leu",
           "nerpa_core": "Leu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 228
+          "mon_code": 232
         }
       },
       "bonds_by_bs": [
@@ -64979,10 +64979,10 @@
         "features": {
           "name": "Phe",
           "nerpa_core": "Phe",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 264
+          "mon_code": 268
         }
       },
       "bonds_by_bs": [
@@ -65155,10 +65155,10 @@
         "features": {
           "name": "Ser",
           "nerpa_core": "Ser",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 288
+          "mon_code": 292
         }
       },
       "bonds_by_bs": [
@@ -65344,10 +65344,10 @@
         "features": {
           "name": "Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 336
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -66992,10 +66992,10 @@
         "features": {
           "name": "Hpg",
           "nerpa_core": "Hpg",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 182
+          "mon_code": 184
         }
       },
       "bonds_by_bs": [
@@ -67765,10 +67765,10 @@
         "features": {
           "name": "NMe-Hpg",
           "nerpa_core": "Hpg",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 188
+          "mon_code": 190
         }
       },
       "bonds_by_bs": [
@@ -68055,10 +68055,10 @@
         "features": {
           "name": "NFo-Cl-Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 324
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -68969,10 +68969,10 @@
         "features": {
           "name": "NMe-bOH-Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 330
+          "mon_code": 334
         }
       },
       "bonds_by_bs": [
@@ -69281,10 +69281,10 @@
         "features": {
           "name": "NMe-bOH-Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 330
+          "mon_code": 334
         }
       },
       "bonds_by_bs": [
@@ -69949,10 +69949,10 @@
         "features": {
           "name": "Aad",
           "nerpa_core": "Aad",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 0
+          "mon_code": 4
         }
       },
       "bonds_by_bs": [
@@ -70138,10 +70138,10 @@
         "features": {
           "name": "Glu",
           "nerpa_core": "Glu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 144
+          "mon_code": 148
         }
       },
       "bonds_by_bs": [
@@ -70543,10 +70543,10 @@
         "features": {
           "name": "Ser",
           "nerpa_core": "Ser",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 288
+          "mon_code": 292
         }
       },
       "bonds_by_bs": [
@@ -70746,10 +70746,10 @@
         "features": {
           "name": "Ser",
           "nerpa_core": "Ser",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 290
+          "mon_code": 292
         }
       },
       "bonds_by_bs": [
@@ -70961,10 +70961,10 @@
         "features": {
           "name": "NAc-Thr",
           "nerpa_core": "Thr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 300
+          "mon_code": 304
         }
       },
       "bonds_by_bs": [
@@ -71379,10 +71379,10 @@
         "features": {
           "name": "NMe-Hpg",
           "nerpa_core": "Hpg",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 188
+          "mon_code": 190
         }
       },
       "bonds_by_bs": [
@@ -71862,10 +71862,10 @@
         "features": {
           "name": "Cys",
           "nerpa_core": "Cys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 84
+          "mon_code": 88
         }
       },
       "bonds_by_bs": [
@@ -72485,10 +72485,10 @@
         "features": {
           "name": "Dab",
           "nerpa_core": "Dab",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 96
+          "mon_code": 100
         }
       },
       "bonds_by_bs": [
@@ -72689,10 +72689,10 @@
         "features": {
           "name": "aThr/Thr",
           "nerpa_core": "Thr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 300
+          "mon_code": 304
         }
       },
       "bonds_by_bs": [
@@ -72880,10 +72880,10 @@
         "features": {
           "name": "Dab",
           "nerpa_core": "Dab",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 96
+          "mon_code": 100
         }
       },
       "bonds_by_bs": [
@@ -73058,10 +73058,10 @@
         "features": {
           "name": "Cys",
           "nerpa_core": "Cys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 84
+          "mon_code": 88
         }
       },
       "bonds_by_bs": [
@@ -74254,10 +74254,10 @@
         "features": {
           "name": "Dab",
           "nerpa_core": "Dab",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 96
+          "mon_code": 100
         }
       },
       "bonds_by_bs": [
@@ -74461,10 +74461,10 @@
         "features": {
           "name": "Ser",
           "nerpa_core": "Ser",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 290
+          "mon_code": 292
         }
       },
       "bonds_by_bs": [
@@ -75005,10 +75005,10 @@
         "features": {
           "name": "Cys",
           "nerpa_core": "Cys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 84
+          "mon_code": 88
         }
       },
       "bonds_by_bs": [
@@ -75385,10 +75385,10 @@
         "features": {
           "name": "Dab",
           "nerpa_core": "Dab",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 96
+          "mon_code": 100
         }
       },
       "bonds_by_bs": [
@@ -75577,10 +75577,10 @@
         "features": {
           "name": "Cys",
           "nerpa_core": "Cys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 84
+          "mon_code": 88
         }
       },
       "bonds_by_bs": [
@@ -75743,10 +75743,10 @@
         "features": {
           "name": "Cys",
           "nerpa_core": "Cys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 84
+          "mon_code": 88
         }
       },
       "bonds_by_bs": [
@@ -85665,10 +85665,10 @@
         "features": {
           "name": "Dhpg",
           "nerpa_core": "Dhpg",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 108
+          "mon_code": 112
         }
       },
       "bonds_by_bs": [
@@ -85964,10 +85964,10 @@
         "features": {
           "name": "Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 324
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -86491,10 +86491,10 @@
         "features": {
           "name": "Dhpg",
           "nerpa_core": "Dhpg",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 108
+          "mon_code": 112
         }
       },
       "bonds_by_bs": [
@@ -86790,10 +86790,10 @@
         "features": {
           "name": "Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 324
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -87052,10 +87052,10 @@
         "features": {
           "name": "Dhpg",
           "nerpa_core": "Dhpg",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 108
+          "mon_code": 112
         }
       },
       "bonds_by_bs": [
@@ -87408,10 +87408,10 @@
         "features": {
           "name": "Ala",
           "nerpa_core": "Ala",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 24
+          "mon_code": 28
         }
       },
       "bonds_by_bs": [
@@ -87936,10 +87936,10 @@
         "features": {
           "name": "Leu",
           "nerpa_core": "Leu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 228
+          "mon_code": 232
         }
       },
       "bonds_by_bs": [
@@ -88185,10 +88185,10 @@
         "features": {
           "name": "Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 326
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -88361,10 +88361,10 @@
         "features": {
           "name": "Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 336
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -89237,10 +89237,10 @@
         "features": {
           "name": "Aad",
           "nerpa_core": "Aad",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 0
+          "mon_code": 4
         }
       },
       "bonds_by_bs": [
@@ -89387,10 +89387,10 @@
         "features": {
           "name": "Ala",
           "nerpa_core": "Ala",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 24
+          "mon_code": 28
         }
       },
       "bonds_by_bs": [
@@ -89954,10 +89954,10 @@
         "features": {
           "name": "Leu",
           "nerpa_core": "Leu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 228
+          "mon_code": 232
         }
       },
       "bonds_by_bs": [
@@ -92774,10 +92774,10 @@
         "features": {
           "name": "Lys",
           "nerpa_core": "Lys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 240
+          "mon_code": 244
         }
       },
       "bonds_by_bs": [
@@ -93195,10 +93195,10 @@
         "features": {
           "name": "Orn",
           "nerpa_core": "Orn",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 254
+          "mon_code": 256
         }
       },
       "bonds_by_bs": [
@@ -93652,10 +93652,10 @@
         "features": {
           "name": "Ser",
           "nerpa_core": "Ser",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 288
+          "mon_code": 292
         }
       },
       "bonds_by_bs": [
@@ -94146,10 +94146,10 @@
         "features": {
           "name": "OH-Orn",
           "nerpa_core": "Orn",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 252
+          "mon_code": 256
         }
       },
       "bonds_by_bs": [
@@ -94504,10 +94504,10 @@
         "features": {
           "name": "Cys",
           "nerpa_core": "Cys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 84
+          "mon_code": 88
         }
       },
       "bonds_by_bs": [
@@ -95337,10 +95337,10 @@
         "features": {
           "name": "OH-Orn",
           "nerpa_core": "Orn",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 252
+          "mon_code": 256
         }
       },
       "bonds_by_bs": [
@@ -95537,10 +95537,10 @@
         "features": {
           "name": "Ala",
           "nerpa_core": "Ala",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 24
+          "mon_code": 28
         }
       },
       "bonds_by_bs": [
@@ -95737,10 +95737,10 @@
         "features": {
           "name": "Ala",
           "nerpa_core": "Ala",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 26
+          "mon_code": 28
         }
       },
       "bonds_by_bs": [
@@ -95913,10 +95913,10 @@
         "features": {
           "name": "Dpr",
           "nerpa_core": "Dpr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 120
+          "mon_code": 124
         }
       },
       "bonds_by_bs": [
@@ -96317,10 +96317,10 @@
         "features": {
           "name": "Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 336
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -96532,10 +96532,10 @@
         "features": {
           "name": "OH-Orn",
           "nerpa_core": "Orn",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 252
+          "mon_code": 256
         }
       },
       "bonds_by_bs": [
@@ -96915,10 +96915,10 @@
         "features": {
           "name": "Pro",
           "nerpa_core": "Pro",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 276
+          "mon_code": 280
         }
       },
       "bonds_by_bs": [
@@ -97629,10 +97629,10 @@
         "features": {
           "name": "Orn",
           "nerpa_core": "Orn",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 252
+          "mon_code": 256
         }
       },
       "bonds_by_bs": [
@@ -97879,10 +97879,10 @@
         "features": {
           "name": "Phe",
           "nerpa_core": "Phe",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 264
+          "mon_code": 268
         }
       },
       "bonds_by_bs": [
@@ -98082,10 +98082,10 @@
         "features": {
           "name": "Ile/aIle",
           "nerpa_core": "Ile",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 216
+          "mon_code": 220
         }
       },
       "bonds_by_bs": [
@@ -98311,10 +98311,10 @@
         "features": {
           "name": "NMe-OH-Orn",
           "nerpa_core": "Orn",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 260
+          "mon_code": 262
         }
       },
       "bonds_by_bs": [
@@ -98516,10 +98516,10 @@
         "features": {
           "name": "Orn",
           "nerpa_core": "Orn",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 254
+          "mon_code": 256
         }
       },
       "bonds_by_bs": [
@@ -98924,10 +98924,10 @@
         "features": {
           "name": "NMe-Dpr",
           "nerpa_core": "Dpr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 126
+          "mon_code": 130
         }
       },
       "bonds_by_bs": [
@@ -99223,10 +99223,10 @@
         "features": {
           "name": "Trp",
           "nerpa_core": "Trp",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 312
+          "mon_code": 316
         }
       },
       "bonds_by_bs": [
@@ -99463,10 +99463,10 @@
         "features": {
           "name": "aThr/Thr",
           "nerpa_core": "Thr",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 302
+          "mon_code": 304
         }
       },
       "bonds_by_bs": [
@@ -100161,10 +100161,10 @@
         "features": {
           "name": "Lys",
           "nerpa_core": "Lys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 240
+          "mon_code": 244
         }
       },
       "bonds_by_bs": [
@@ -100353,10 +100353,10 @@
         "features": {
           "name": "Glu",
           "nerpa_core": "Glu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 144
+          "mon_code": 148
         }
       },
       "bonds_by_bs": [
@@ -100913,10 +100913,10 @@
         "features": {
           "name": "Asp",
           "nerpa_core": "Asp",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 60
+          "mon_code": 64
         }
       },
       "bonds_by_bs": [
@@ -101330,10 +101330,10 @@
         "features": {
           "name": "MeO-Glu",
           "nerpa_core": "Glu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 150
+          "mon_code": 154
         }
       },
       "bonds_by_bs": [
@@ -104222,10 +104222,10 @@
         "features": {
           "name": "Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 326
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -104521,10 +104521,10 @@
         "features": {
           "name": "Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 324
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -104700,10 +104700,10 @@
         "features": {
           "name": "aThr/Thr",
           "nerpa_core": "Thr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 300
+          "mon_code": 304
         }
       },
       "bonds_by_bs": [
@@ -104879,10 +104879,10 @@
         "features": {
           "name": "Cys",
           "nerpa_core": "Cys",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 86
+          "mon_code": 88
         }
       },
       "bonds_by_bs": [
@@ -105747,10 +105747,10 @@
         "features": {
           "name": "aThr/Thr",
           "nerpa_core": "Thr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 300
+          "mon_code": 304
         }
       },
       "bonds_by_bs": [
@@ -117434,10 +117434,10 @@
         "features": {
           "name": "Ser",
           "nerpa_core": "Ser",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 288
+          "mon_code": 292
         }
       },
       "bonds_by_bs": [
@@ -117810,10 +117810,10 @@
         "features": {
           "name": "Ser",
           "nerpa_core": "Ser",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 288
+          "mon_code": 292
         }
       },
       "bonds_by_bs": [
@@ -117999,10 +117999,10 @@
         "features": {
           "name": "aThr/Thr",
           "nerpa_core": "Thr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 300
+          "mon_code": 304
         }
       },
       "bonds_by_bs": [
@@ -118240,10 +118240,10 @@
         "features": {
           "name": "Fo-OH-Orn",
           "nerpa_core": "Orn",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 254
+          "mon_code": 256
         }
       },
       "bonds_by_bs": [
@@ -118575,10 +118575,10 @@
         "features": {
           "name": "Dpr",
           "nerpa_core": "Dpr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 120
+          "mon_code": 124
         }
       },
       "bonds_by_bs": [
@@ -118755,10 +118755,10 @@
         "features": {
           "name": "Ala",
           "nerpa_core": "Ala",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 24
+          "mon_code": 28
         }
       },
       "bonds_by_bs": [
@@ -119954,10 +119954,10 @@
         "features": {
           "name": "Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 326
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -120140,10 +120140,10 @@
         "features": {
           "name": "Pro",
           "nerpa_core": "Pro",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 276
+          "mon_code": 280
         }
       },
       "bonds_by_bs": [
@@ -120316,10 +120316,10 @@
         "features": {
           "name": "Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 336
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -120522,10 +120522,10 @@
         "features": {
           "name": "Gln",
           "nerpa_core": "Gln",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 134
+          "mon_code": 136
         }
       },
       "bonds_by_bs": [
@@ -121312,10 +121312,10 @@
         "features": {
           "name": "OH-Asp",
           "nerpa_core": "Asp",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 62
+          "mon_code": 64
         }
       },
       "bonds_by_bs": [
@@ -121702,10 +121702,10 @@
         "features": {
           "name": "Ala",
           "nerpa_core": "Ala",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 24
+          "mon_code": 28
         }
       },
       "bonds_by_bs": [
@@ -121891,10 +121891,10 @@
         "features": {
           "name": "Asn",
           "nerpa_core": "Asn",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 48
+          "mon_code": 52
         }
       },
       "bonds_by_bs": [
@@ -122080,10 +122080,10 @@
         "features": {
           "name": "Leu",
           "nerpa_core": "Leu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 228
+          "mon_code": 232
         }
       },
       "bonds_by_bs": [
@@ -122316,10 +122316,10 @@
         "features": {
           "name": "Phe",
           "nerpa_core": "Phe",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 264
+          "mon_code": 268
         }
       },
       "bonds_by_bs": [
@@ -122500,10 +122500,10 @@
         "features": {
           "name": "Pro",
           "nerpa_core": "Pro",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 276
+          "mon_code": 280
         }
       },
       "bonds_by_bs": [
@@ -122676,10 +122676,10 @@
         "features": {
           "name": "Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 336
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -122865,10 +122865,10 @@
         "features": {
           "name": "Ile/aIle",
           "nerpa_core": "Ile",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 216
+          "mon_code": 220
         }
       },
       "bonds_by_bs": [
@@ -123030,10 +123030,10 @@
         "features": {
           "name": "Cys",
           "nerpa_core": "Cys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 84
+          "mon_code": 88
         }
       },
       "bonds_by_bs": [
@@ -123217,10 +123217,10 @@
         "features": {
           "name": "Ala",
           "nerpa_core": "Ala",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 26
+          "mon_code": 28
         }
       },
       "bonds_by_bs": [
@@ -123406,10 +123406,10 @@
         "features": {
           "name": "Asn",
           "nerpa_core": "Asn",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 50
+          "mon_code": 52
         }
       },
       "bonds_by_bs": [
@@ -123595,10 +123595,10 @@
         "features": {
           "name": "Asp",
           "nerpa_core": "Asp",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 60
+          "mon_code": 64
         }
       },
       "bonds_by_bs": [
@@ -123797,10 +123797,10 @@
         "features": {
           "name": "Gln",
           "nerpa_core": "Gln",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 132
+          "mon_code": 136
         }
       },
       "bonds_by_bs": [
@@ -123986,10 +123986,10 @@
         "features": {
           "name": "Leu",
           "nerpa_core": "Leu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 228
+          "mon_code": 232
         }
       },
       "bonds_by_bs": [
@@ -124406,10 +124406,10 @@
         "features": {
           "name": "Pro",
           "nerpa_core": "Pro",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 276
+          "mon_code": 280
         }
       },
       "bonds_by_bs": [
@@ -124818,10 +124818,10 @@
         "features": {
           "name": "Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 324
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -124994,10 +124994,10 @@
         "features": {
           "name": "Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 336
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -125341,10 +125341,10 @@
         "features": {
           "name": "4Me-Pro",
           "nerpa_core": "Pro",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 282
+          "mon_code": 286
         }
       },
       "bonds_by_bs": [
@@ -125504,10 +125504,10 @@
         "features": {
           "name": "NMe-Ala",
           "nerpa_core": "Ala",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 30
+          "mon_code": 34
         }
       },
       "bonds_by_bs": [
@@ -125753,10 +125753,10 @@
         "features": {
           "name": "NMe-Phe",
           "nerpa_core": "Phe",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 270
+          "mon_code": 274
         }
       },
       "bonds_by_bs": [
@@ -125942,10 +125942,10 @@
         "features": {
           "name": "NMe-Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 342
+          "mon_code": 346
         }
       },
       "bonds_by_bs": [
@@ -126341,10 +126341,10 @@
         "features": {
           "name": "Ile/aIle",
           "nerpa_core": "Ile",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 216
+          "mon_code": 220
         }
       },
       "bonds_by_bs": [
@@ -126517,10 +126517,10 @@
         "features": {
           "name": "aThr/Thr",
           "nerpa_core": "Thr",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 302
+          "mon_code": 304
         }
       },
       "bonds_by_bs": [
@@ -126709,10 +126709,10 @@
         "features": {
           "name": "Cys",
           "nerpa_core": "Cys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 84
+          "mon_code": 88
         }
       },
       "bonds_by_bs": [
@@ -137602,10 +137602,10 @@
         "features": {
           "name": "Lys",
           "nerpa_core": "Lys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 240
+          "mon_code": 244
         }
       },
       "bonds_by_bs": [
@@ -138952,10 +138952,10 @@
         "features": {
           "name": "Asp",
           "nerpa_core": "Asp",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 60
+          "mon_code": 64
         }
       },
       "bonds_by_bs": [
@@ -139152,10 +139152,10 @@
         "features": {
           "name": "Ser",
           "nerpa_core": "Ser",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 288
+          "mon_code": 292
         }
       },
       "bonds_by_bs": [
@@ -139363,10 +139363,10 @@
         "features": {
           "name": "aThr/Thr",
           "nerpa_core": "Thr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 300
+          "mon_code": 304
         }
       },
       "bonds_by_bs": [
@@ -139928,10 +139928,10 @@
         "features": {
           "name": "Ala",
           "nerpa_core": "Ala",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 24
+          "mon_code": 28
         }
       },
       "bonds_by_bs": [
@@ -140482,10 +140482,10 @@
         "features": {
           "name": "Dab",
           "nerpa_core": "Dab",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 96
+          "mon_code": 100
         }
       },
       "bonds_by_bs": [
@@ -140684,10 +140684,10 @@
         "features": {
           "name": "Gln",
           "nerpa_core": "Gln",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 132
+          "mon_code": 136
         }
       },
       "bonds_by_bs": [
@@ -140997,10 +140997,10 @@
         "features": {
           "name": "Hse",
           "nerpa_core": "Hse",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 204
+          "mon_code": 208
         }
       },
       "bonds_by_bs": [
@@ -141186,10 +141186,10 @@
         "features": {
           "name": "Leu",
           "nerpa_core": "Leu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 228
+          "mon_code": 232
         }
       },
       "bonds_by_bs": [
@@ -141787,10 +141787,10 @@
         "features": {
           "name": "Ser",
           "nerpa_core": "Ser",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 288
+          "mon_code": 292
         }
       },
       "bonds_by_bs": [
@@ -142070,10 +142070,10 @@
         "features": {
           "name": "Trp",
           "nerpa_core": "Trp",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 312
+          "mon_code": 316
         }
       },
       "bonds_by_bs": [
@@ -142246,10 +142246,10 @@
         "features": {
           "name": "Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 336
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -142585,10 +142585,10 @@
         "features": {
           "name": "Ile/aIle",
           "nerpa_core": "Ile",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 216
+          "mon_code": 220
         }
       },
       "bonds_by_bs": [
@@ -144261,10 +144261,10 @@
         "features": {
           "name": "Ac-Phe",
           "nerpa_core": "Phe",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 264
+          "mon_code": 268
         }
       },
       "bonds_by_bs": [
@@ -144702,10 +144702,10 @@
         "features": {
           "name": "NAc-Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 324
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -145315,10 +145315,10 @@
         "features": {
           "name": "Glu",
           "nerpa_core": "Glu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 144
+          "mon_code": 148
         }
       },
       "bonds_by_bs": [
@@ -145604,10 +145604,10 @@
         "features": {
           "name": "Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 324
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -145793,10 +145793,10 @@
         "features": {
           "name": "Ile/aIle",
           "nerpa_core": "Ile",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 216
+          "mon_code": 220
         }
       },
       "bonds_by_bs": [
@@ -147145,10 +147145,10 @@
         "features": {
           "name": "Trp",
           "nerpa_core": "Trp",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 312
+          "mon_code": 316
         }
       },
       "bonds_by_bs": [
@@ -147574,10 +147574,10 @@
         "features": {
           "name": "Gln",
           "nerpa_core": "Gln",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 132
+          "mon_code": 136
         }
       },
       "bonds_by_bs": [
@@ -147750,10 +147750,10 @@
         "features": {
           "name": "Hpr",
           "nerpa_core": "Hpr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 192
+          "mon_code": 196
         }
       },
       "bonds_by_bs": [
@@ -147918,10 +147918,10 @@
         "features": {
           "name": "Leu",
           "nerpa_core": "Leu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 228
+          "mon_code": 232
         }
       },
       "bonds_by_bs": [
@@ -148296,10 +148296,10 @@
         "features": {
           "name": "Pro",
           "nerpa_core": "Pro",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 276
+          "mon_code": 280
         }
       },
       "bonds_by_bs": [
@@ -148713,10 +148713,10 @@
         "features": {
           "name": "Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 336
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -148894,10 +148894,10 @@
         "features": {
           "name": "NMe-Leu",
           "nerpa_core": "Leu",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 236
+          "mon_code": 238
         }
       },
       "bonds_by_bs": [
@@ -149122,10 +149122,10 @@
         "features": {
           "name": "NMe-Phe",
           "nerpa_core": "Phe",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 270
+          "mon_code": 274
         }
       },
       "bonds_by_bs": [
@@ -149363,10 +149363,10 @@
         "features": {
           "name": "NMe-Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 330
+          "mon_code": 334
         }
       },
       "bonds_by_bs": [
@@ -149531,10 +149531,10 @@
         "features": {
           "name": "Ile/aIle",
           "nerpa_core": "Ile",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 216
+          "mon_code": 220
         }
       },
       "bonds_by_bs": [
@@ -149686,10 +149686,10 @@
         "features": {
           "name": "aThr/Thr",
           "nerpa_core": "Thr",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 302
+          "mon_code": 304
         }
       },
       "bonds_by_bs": [
@@ -149906,10 +149906,10 @@
         "features": {
           "name": "Ac-OH-Orn",
           "nerpa_core": "Orn",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 252
+          "mon_code": 256
         }
       },
       "bonds_by_bs": [
@@ -150171,10 +150171,10 @@
         "features": {
           "name": "Trp",
           "nerpa_core": "Trp",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 312
+          "mon_code": 316
         }
       },
       "bonds_by_bs": [
@@ -150560,10 +150560,10 @@
         "features": {
           "name": "Arg",
           "nerpa_core": "Arg",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 36
+          "mon_code": 40
         }
       },
       "bonds_by_bs": [
@@ -150728,10 +150728,10 @@
         "features": {
           "name": "Asn",
           "nerpa_core": "Asn",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 48
+          "mon_code": 52
         }
       },
       "bonds_by_bs": [
@@ -151106,10 +151106,10 @@
         "features": {
           "name": "Hpr",
           "nerpa_core": "Hpr",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 194
+          "mon_code": 196
         }
       },
       "bonds_by_bs": [
@@ -151489,10 +151489,10 @@
         "features": {
           "name": "Phe",
           "nerpa_core": "Phe",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 264
+          "mon_code": 268
         }
       },
       "bonds_by_bs": [
@@ -151652,10 +151652,10 @@
         "features": {
           "name": "Pro",
           "nerpa_core": "Pro",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 276
+          "mon_code": 280
         }
       },
       "bonds_by_bs": [
@@ -151794,10 +151794,10 @@
         "features": {
           "name": "Ser",
           "nerpa_core": "Ser",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 288
+          "mon_code": 292
         }
       },
       "bonds_by_bs": [
@@ -152056,10 +152056,10 @@
         "features": {
           "name": "Trp",
           "nerpa_core": "Trp",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 312
+          "mon_code": 316
         }
       },
       "bonds_by_bs": [
@@ -152284,10 +152284,10 @@
         "features": {
           "name": "Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 324
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -152439,10 +152439,10 @@
         "features": {
           "name": "Val",
           "nerpa_core": "Val",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 338
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -152848,10 +152848,10 @@
         "features": {
           "name": "NMe-Phe",
           "nerpa_core": "Phe",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 270
+          "mon_code": 274
         }
       },
       "bonds_by_bs": [
@@ -153003,10 +153003,10 @@
         "features": {
           "name": "NMe-Ser",
           "nerpa_core": "Ser",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 294
+          "mon_code": 298
         }
       },
       "bonds_by_bs": [
@@ -153278,10 +153278,10 @@
         "features": {
           "name": "NMe-Trp",
           "nerpa_core": "Trp",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 318
+          "mon_code": 322
         }
       },
       "bonds_by_bs": [
@@ -153519,10 +153519,10 @@
         "features": {
           "name": "NMe-Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 330
+          "mon_code": 334
         }
       },
       "bonds_by_bs": [
@@ -153687,10 +153687,10 @@
         "features": {
           "name": "NMe-Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 342
+          "mon_code": 346
         }
       },
       "bonds_by_bs": [
@@ -153907,10 +153907,10 @@
         "features": {
           "name": "Ac-OH-Orn",
           "nerpa_core": "Orn",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 252
+          "mon_code": 256
         }
       },
       "bonds_by_bs": [
@@ -155478,10 +155478,10 @@
         "features": {
           "name": "NMe-Cys",
           "nerpa_core": "Cys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 90
+          "mon_code": 94
         }
       },
       "bonds_by_bs": [
@@ -155709,10 +155709,10 @@
         "features": {
           "name": "Phe",
           "nerpa_core": "Phe",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 264
+          "mon_code": 268
         }
       },
       "bonds_by_bs": [
@@ -156122,10 +156122,10 @@
         "features": {
           "name": "Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 336
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -156350,10 +156350,10 @@
         "features": {
           "name": "NMe-Phe",
           "nerpa_core": "Phe",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 270
+          "mon_code": 274
         }
       },
       "bonds_by_bs": [
@@ -157586,10 +157586,10 @@
         "features": {
           "name": "Ala",
           "nerpa_core": "Ala",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 26
+          "mon_code": 28
         }
       },
       "bonds_by_bs": [
@@ -157989,10 +157989,10 @@
         "features": {
           "name": "Phe",
           "nerpa_core": "Phe",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 264
+          "mon_code": 268
         }
       },
       "bonds_by_bs": [
@@ -159048,10 +159048,10 @@
         "features": {
           "name": "Asn",
           "nerpa_core": "Asn",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 48
+          "mon_code": 52
         }
       },
       "bonds_by_bs": [
@@ -160050,10 +160050,10 @@
         "features": {
           "name": "Lys",
           "nerpa_core": "Lys",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 242
+          "mon_code": 244
         }
       },
       "bonds_by_bs": [
@@ -160277,10 +160277,10 @@
         "features": {
           "name": "Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 324
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -160973,10 +160973,10 @@
         "features": {
           "name": "Cys",
           "nerpa_core": "Cys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 84
+          "mon_code": 88
         }
       },
       "bonds_by_bs": [
@@ -161157,10 +161157,10 @@
         "features": {
           "name": "Val",
           "nerpa_core": "Val",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 338
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -161644,10 +161644,10 @@
         "features": {
           "name": "Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 324
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -162720,10 +162720,10 @@
         "features": {
           "name": "NMe-Leu",
           "nerpa_core": "Leu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 234
+          "mon_code": 238
         }
       },
       "bonds_by_bs": [
@@ -163180,10 +163180,10 @@
         "features": {
           "name": "NAc-3OH-Leu",
           "nerpa_core": "Leu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 228
+          "mon_code": 232
         }
       },
       "bonds_by_bs": [
@@ -163830,10 +163830,10 @@
         "features": {
           "name": "Leu",
           "nerpa_core": "Leu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 228
+          "mon_code": 232
         }
       },
       "bonds_by_bs": [
@@ -163979,10 +163979,10 @@
         "features": {
           "name": "Pro",
           "nerpa_core": "Pro",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 276
+          "mon_code": 280
         }
       },
       "bonds_by_bs": [
@@ -164120,10 +164120,10 @@
         "features": {
           "name": "Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 336
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -164360,10 +164360,10 @@
         "features": {
           "name": "Ac-Phe",
           "nerpa_core": "Phe",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 264
+          "mon_code": 268
         }
       },
       "bonds_by_bs": [
@@ -164689,10 +164689,10 @@
         "features": {
           "name": "NAc-Ala",
           "nerpa_core": "Ala",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 24
+          "mon_code": 28
         }
       },
       "bonds_by_bs": [
@@ -164929,10 +164929,10 @@
         "features": {
           "name": "NFo-Tyr",
           "nerpa_core": "Tyr",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 324
+          "mon_code": 328
         }
       },
       "bonds_by_bs": [
@@ -165297,10 +165297,10 @@
         "features": {
           "name": "bMe-Phe",
           "nerpa_core": "Phe",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 270
+          "mon_code": 274
         }
       },
       "bonds_by_bs": [
@@ -165477,10 +165477,10 @@
         "features": {
           "name": "NdMe-Leu",
           "nerpa_core": "Leu",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 234
+          "mon_code": 238
         }
       },
       "bonds_by_bs": [
@@ -165670,10 +165670,10 @@
         "features": {
           "name": "Fo-OH-Orn",
           "nerpa_core": "Orn",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 252
+          "mon_code": 256
         }
       },
       "bonds_by_bs": [
@@ -165833,10 +165833,10 @@
         "features": {
           "name": "bOH-Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 336
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -166013,10 +166013,10 @@
         "features": {
           "name": "Ser",
           "nerpa_core": "Ser",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 288
+          "mon_code": 292
         }
       },
       "bonds_by_bs": [
@@ -166247,10 +166247,10 @@
         "features": {
           "name": "Ser",
           "nerpa_core": "Ser",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 288
+          "mon_code": 292
         }
       },
       "bonds_by_bs": [
@@ -166559,10 +166559,10 @@
         "features": {
           "name": "Ala",
           "nerpa_core": "Ala",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 24
+          "mon_code": 28
         }
       },
       "bonds_by_bs": [
@@ -167441,10 +167441,10 @@
         "features": {
           "name": "Cys",
           "nerpa_core": "Cys",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 86
+          "mon_code": 88
         }
       },
       "bonds_by_bs": [
@@ -167808,10 +167808,10 @@
         "features": {
           "name": "Cys",
           "nerpa_core": "Cys",
-          "chirality": "D",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 86
+          "mon_code": 88
         }
       },
       "bonds_by_bs": [
@@ -168027,10 +168027,10 @@
         "features": {
           "name": "NMe-Cys",
           "nerpa_core": "Cys",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": true,
           "is_pks_hybrid": false,
-          "mon_code": 90
+          "mon_code": 94
         }
       },
       "bonds_by_bs": [
@@ -170309,10 +170309,10 @@
         "features": {
           "name": "Ala",
           "nerpa_core": "Ala",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 24
+          "mon_code": 28
         }
       },
       "bonds_by_bs": [
@@ -170643,10 +170643,10 @@
         "features": {
           "name": "Val",
           "nerpa_core": "Val",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 336
+          "mon_code": 340
         }
       },
       "bonds_by_bs": [
@@ -170985,10 +170985,10 @@
         "features": {
           "name": "Ile/aIle",
           "nerpa_core": "Ile",
-          "chirality": "L",
+          "chirality": "UNKNOWN",
           "methylated": false,
           "is_pks_hybrid": false,
-          "mon_code": 216
+          "mon_code": 220
         }
       },
       "bonds_by_bs": [

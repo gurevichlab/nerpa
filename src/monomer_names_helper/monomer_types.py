@@ -81,10 +81,20 @@ class SpecialResidues(NamedTuple):
     pks: NerpaResidue        # PKS residue in a PKS-NRPS hybrid
 
     @classmethod
-    def from_config(cls, special_residues_cfg: Mapping[str, str]) -> SpecialResidues:
-        missing = [field for field in cls._fields if field not in special_residues_cfg]
+    def from_config(
+            cls,
+            special_residues_cfg: Mapping[str, str]
+    ) -> SpecialResidues:
+        missing = [
+            field
+            for field in cls._fields
+            if field not in special_residues_cfg
+        ]
         if missing:
-            raise ValueError(f"special_residues config is missing: {', '.join(missing)}")
+            raise ValueError(
+                "special_residues config is missing: "
+                f"{', '.join(missing)}"
+            )
         return cls(**{field: NerpaResidue(special_residues_cfg[field])
                       for field in cls._fields})
 

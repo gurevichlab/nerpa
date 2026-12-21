@@ -48,9 +48,14 @@ pub fn create_monomers_db_unfiltered(
 			);
 			let monomer: Monomer = {
 				let mut mon = Monomer::from_rban_record(record, *mon_idx);
-				// The code the source record carries was assigned by whatever
-				// codes table was current when that record was written, so
-				// recompute it against ours rather than trusting it.
+				// These monomers get transplanted into other compounds, so the
+				// stereochemistry of whatever structure we cut them out of
+				// carries no meaning. Drop it.
+				mon.features.chirality = Chirality::UNKNOWN;
+				// Recompute the code only AFTER clearing the chirality, since
+				// the code encodes it. (The code the source record carries was
+				// assigned by whatever codes table was current back then, so it
+				// isn't trustworthy either way.)
 				mon.features.mon_code = codes_table.code_for_features(&mon.features)?;
 				mon
 			};
