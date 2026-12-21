@@ -58,14 +58,21 @@ function setPanelVisibility(panel, hidden, show, hide) {
 }
 
 function initReportControlPanels() {
-    for (const panel of ['sqlFilter', 'customFilters', 'matchListView']) {
+    // The candidate generation panel only exists in the ordinary Nerpa report,
+    // and starts collapsed because it is long and only needed now and then.
+    const panels = [
+        ['sqlFilter', false], ['customFilters', false],
+        ['matchListView', false], ['candidateGeneration', false],
+    ];
+    for (const [panel, initiallyHidden] of panels) {
         const eye = document.getElementById(`${panel}Eye`);
+        if (!eye) continue;
         const contents = eye.getAttribute('aria-controls').split(' ').map(id => document.getElementById(id));
         function setHidden(hidden) {
             for (const content of contents) content.hidden = hidden;
             setPanelVisibility(panel, hidden, () => setHidden(false), () => setHidden(true));
         }
-        setHidden(false);
+        setHidden(initiallyHidden);
     }
 }
 

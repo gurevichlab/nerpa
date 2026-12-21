@@ -1,5 +1,6 @@
 from typing import List, Literal
 import argparse
+from src.nerpa_ms.cli import parse_args
 from pathlib import Path
 from src.pipeline.logging.logger import LoggingConfig, NerpaLogger
 from src.rban_parsing.rban_parser import Parsed_rBAN_Record
@@ -20,107 +21,7 @@ from src.config import load_monomer_names_helper, load_config
 import subprocess
 import yaml
 from src.nerpa_ms import candidate_generation_runs as runs
-
-def nonnegative_int(value: str) -> int:
-    number = int(value)
-    if number < 0:
-        raise argparse.ArgumentTypeError("expected a non-negative integer")
-    return number
-
-
-def parse_args() -> argparse.Namespace:
-    nerpa_ms_parser = argparse.ArgumentParser(
-        description="Run NERPA-MS pipeline",
-        add_help=True,
-    )
-
-    nerpa_ms_parser.add_argument(
-        '--spectra',
-        type=Path,
-        required=True,
-        help="Path to an MGF spectra file or a directory of MGF files"
-    )
-    nerpa_ms_parser.add_argument(
-        "--nerpa-results",
-        type=Path,
-        required=True,
-        help="Path to existing Nerpa results. The run is written into its candidate_generation/ subfolder.",
-    )
-    nerpa_ms_parser.add_argument(
-        "--run-name",
-        help="Name of the run folder (default: built from match IDs, mode and spectra name).",
-    )
-    candidate_group = nerpa_ms_parser.add_argument_group("Candidate generation")
-    candidate_group.add_argument(
-        "--nerpa-match-ids", "--nerpa-match-ids-for-candidate-generation",
-        required=True,
-        help='Zero-based indices in the raw Nerpa match output, with inclusive ranges (e.g. "0, 2-4, 5").',
-    )
-    candidate_group.add_argument(
-        "--de-novo-mode", action="store_true",
-        help="Generate candidates without using the matched NRP as a template.",
-    )
-    candidate_group.add_argument(
-        "--max-edits", type=nonnegative_int,
-        help="Maximum number of edits allowed in a structure (template-based mode only).",
-    )
-    candidate_group.add_argument(
-        "--num-variants-per-num-edits", type=nonnegative_int,
-        help="Number of variants generated for each edit count (template-based mode only).",
-    )
-    candidate_group.add_argument(
-        "--num-variants-per-scaffold", type=nonnegative_int,
-        help="Number of variants generated for each scaffold (de novo mode only).",
-    )
-    debug_group = nerpa_ms_parser.add_argument_group("Candidate generation debug options")
-    debug_group.add_argument("--debug-messages", action="store_true",
-                             help="Enable debug messages in the core console and file logs.")
-    debug_group.add_argument("--write-alignments", action="store_true",
-                             help="Write each generated variant's alignment against the BGC.")
-    debug_group.add_argument("--draw-hmm-opt-paths", action="store_true",
-                             help="Draw HMMs with optimal paths. Only enable for tiny examples.")
-    debug_group.add_argument("--draw-hmm-dag-opt-paths", action="store_true",
-                             help="Draw HMMs with DAGs. Only enable for tiny examples.")
-    debug_group.add_argument("--draw-output-variants", action="store_true",
-                             help="Draw output variants. Only enable for tiny examples.")
-    nerpa_ms_parser.add_argument(
-        '--max-spectra-matches-per-nerpa-match',
-        type=int,
-        help=("Maximum number of spectrum matches to display in the HTML report per Nerpa match "
-              "in template-free mode or per Nerpa match and edit count in template-based mode (default: 5)"),
-        default=5
-    )
-    nerpa_ms_parser.add_argument(
-        '--kakapo-mode',
-        help=(
-            "Kakapo modification matching mode (default: free-mod). "
-            "Choices: no-mod (unmodified only), "
-            "free-mod (single modification on any monomer), "
-            "x-mod (single modification only on X monomers), "
-            "two-mod (known modification on base monomer + residual on X monomer)."
-        ),
-        choices=['no-mod', 'free-mod', 'x-mod', 'two-mod'],
-        default='free-mod'
-    )
-
-    args = nerpa_ms_parser.parse_args()
-
-    if args.de_novo_mode:
-        if args.max_edits is not None or args.num_variants_per_num_edits is not None:
-            nerpa_ms_parser.error("--de-novo-mode conflicts with --max-edits and --num-variants-per-num-edits")
-        if args.num_variants_per_scaffold is None:
-            nerpa_ms_parser.error("--de-novo-mode requires --num-variants-per-scaffold")
-    else:
-        if args.num_variants_per_scaffold is not None:
-            nerpa_ms_parser.error("--num-variants-per-scaffold requires --de-novo-mode")
-        if args.max_edits is None or args.num_variants_per_num_edits is None:
-            nerpa_ms_parser.error("template-based mode requires --max-edits and --num-variants-per-num-edits")
-
-    args.nerpa_results = args.nerpa_results.resolve()
-    args.spectra = args.spectra.resolve()
-
-    return args
-
+from src.nerpa_ms import candidates_tsv
 
 def run_command(
         command: list[str],
@@ -153,11 +54,12 @@ def nerpa_ms_core(
         output_dir: Path,
         log: NerpaLogger,
         *,
-        nerpa_match_ids: str,
+        candidates_tsv: Path | None = None,
+        nerpa_match_ids: str | None = None,
         de_novo_mode: bool = False,
         max_edits: int | None = None,
-        num_variants_per_num_edits: int | None = None,
-        num_variants_per_scaffold: int | None = None,
+        num_generated_candidates_per_num_edits: int | None = None,
+        num_generated_candidates_per_scaffold: int | None = None,
         debug_messages: bool = False,
         write_alignments: bool = False,
         draw_hmm_opt_paths: bool = False,
@@ -175,7 +77,6 @@ def nerpa_ms_core(
         'cargo',  'run',
         '--bin', 'nerpa_ms_core', '--',
         '--nerpa-results', str(nerpa_results),
-        "--nerpa-match-ids", nerpa_match_ids,
         '--out', str(output_dir),
         '--monomers-db-json', str(nerpa_ms_root / 'data/monomers_db.json'),
         '--nerpa-root', str(nerpa_root),
@@ -183,9 +84,11 @@ def nerpa_ms_core(
     if de_novo_mode:
         command.append("--de-novo-mode")
     for flag, value in (
+        ("--candidates-tsv", candidates_tsv),
+        ("--nerpa-match-ids", nerpa_match_ids),
         ("--max-edits", max_edits),
-        ("--num-variants-per-num-edits", num_variants_per_num_edits),
-        ("--num-variants-per-scaffold", num_variants_per_scaffold),
+        ("--num-generated-candidates-per-num-edits", num_generated_candidates_per_num_edits),
+        ("--num-generated-candidates-per-scaffold", num_generated_candidates_per_scaffold),
     ):
         if value is not None:
             command.extend([flag, str(value)])
@@ -326,7 +229,6 @@ def build_html_report(
         nerpa_ms_varquest_results: Path,
         monomer_names_helper: MonomerNamesHelper,
         spectra_matches_filterin_config: SpectraMatchesFilteringConfig | None = None,
-        template_free: bool = False,
         spectra_path: Path | None = None,
 ) -> None:
    cfg = HTMLReportConfig(
@@ -338,7 +240,6 @@ def build_html_report(
        mass_spec_matching_results_dir=nerpa_ms_varquest_results,
        spectra=spectra_path,
        spectra_matches_filtering_config=spectra_matches_filterin_config,
-       template_free=template_free,
    )
    bgc_variants_info = load_bgc_variants_info(nerpa_results)
    nrp_variants_info = load_nrp_variants_info(nerpa_results)
@@ -361,22 +262,34 @@ def get_monomer_names_helper() -> MonomerNamesHelper:
         cfg.nerpa_dir
     )
        
-def default_run_name(args: argparse.Namespace) -> str:
-    mode_name = "de-novo" if args.de_novo_mode else "template-based"
-    match_ids = runs.parse_nerpa_match_ids(args.nerpa_match_ids)
+def shortcut_mode_name(args: argparse.Namespace) -> str:
+    return "de-novo" if args.de_novo_mode else "template-based"
+
+
+def default_run_name(args: argparse.Namespace, candidates_tsv_text: str | None) -> str:
+    if candidates_tsv_text is not None:
+        match_ids, mode_name = candidates_tsv.summarize(candidates_tsv_text)
+    else:
+        match_ids = runs.parse_nerpa_match_ids(args.nerpa_match_ids)
+        mode_name = shortcut_mode_name(args)
     return runs.build_default_run_name(match_ids, mode_name, args.spectra)
 
 
 def run_params_for_index(args: argparse.Namespace) -> dict:
     """The parameters worth showing in the list of runs."""
-    return {
-        "nerpa_match_ids": args.nerpa_match_ids,
-        "mode": "de-novo" if args.de_novo_mode else "template-based",
-        "max_edits": args.max_edits,
-        "num_variants_per_num_edits": args.num_variants_per_num_edits,
-        "num_variants_per_scaffold": args.num_variants_per_scaffold,
+    common_params = {
         "spectra": str(args.spectra),
         "kakapo_mode": args.kakapo_mode,
+    }
+    if args.candidates_tsv is not None:
+        return {"candidates_tsv": runs.CANDIDATES_TSV_FILE_NAME, **common_params}
+    return {
+        "nerpa_match_ids": args.nerpa_match_ids,
+        "mode": shortcut_mode_name(args),
+        "max_edits": args.max_edits,
+        "num_generated_candidates_per_num_edits": args.num_generated_candidates_per_num_edits,
+        "num_generated_candidates_per_scaffold": args.num_generated_candidates_per_scaffold,
+        **common_params,
     }
 
 
@@ -393,18 +306,25 @@ def create_logger(nerpa_root: Path, run_dir: Path) -> NerpaLogger:
     return NerpaLogger(logging_config)
 
 
-def run_nerpa_ms(nerpa_root: Path, args: argparse.Namespace, run_dir: Path, log: NerpaLogger) -> None:
+def run_nerpa_ms(
+        nerpa_root: Path,
+        args: argparse.Namespace,
+        run_dir: Path,
+        run_candidates_tsv: Path | None,
+        log: NerpaLogger,
+) -> None:
     nerpa_ms_core_out = run_dir / "nerpa_ms_results"
     nerpa_ms_core(
         nerpa_root=nerpa_root,
         nerpa_results=args.nerpa_results,
         output_dir=nerpa_ms_core_out,
         log=log,
+        candidates_tsv=run_candidates_tsv,
         nerpa_match_ids=args.nerpa_match_ids,
         de_novo_mode=args.de_novo_mode,
         max_edits=args.max_edits,
-        num_variants_per_num_edits=args.num_variants_per_num_edits,
-        num_variants_per_scaffold=args.num_variants_per_scaffold,
+        num_generated_candidates_per_num_edits=args.num_generated_candidates_per_num_edits,
+        num_generated_candidates_per_scaffold=args.num_generated_candidates_per_scaffold,
         debug_messages=args.debug_messages,
         write_alignments=args.write_alignments,
         draw_hmm_opt_paths=args.draw_hmm_opt_paths,
@@ -435,24 +355,30 @@ def run_nerpa_ms(nerpa_root: Path, args: argparse.Namespace, run_dir: Path, log:
         nerpa_ms_varquest_results=nerpa_ms_varquest_out,
         monomer_names_helper=get_monomer_names_helper(),
         spectra_matches_filterin_config=spectra_matches_filtering_config,
-        template_free=args.de_novo_mode,
         spectra_path=args.spectra,
     )
 
 
 def main() -> int:
     nerpa_root = Path(__file__).parent.resolve()
-    args = parse_args()
+    args = parse_args(nerpa_root)
 
-    run_name = args.run_name or default_run_name(args)
+    # Read the table only once: it may come from a pipe, e.g. <(cat <<EOF ... EOF)
+    candidates_tsv_text = args.candidates_tsv.read_text() if args.candidates_tsv else None
+
+    run_name = args.run_name or default_run_name(args, candidates_tsv_text)
     run_dir = runs.create_run_dir(args.nerpa_results, run_name)
     runs.write_run_params(run_dir, run_params_for_index(args))
+    run_candidates_tsv = (
+        runs.save_candidates_tsv(run_dir, candidates_tsv_text)
+        if candidates_tsv_text is not None else None
+    )
 
     log = create_logger(nerpa_root, run_dir)
     log.start()
     try:
         log.info(f"Candidate generation run folder: {run_dir}")
-        run_nerpa_ms(nerpa_root, args, run_dir, log)
+        run_nerpa_ms(nerpa_root, args, run_dir, run_candidates_tsv, log)
         runs.refresh_runs_index(args.nerpa_results)
     except Exception:
         log.exception("Nerpa-MS failed")

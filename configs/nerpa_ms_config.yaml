@@ -1,0 +1,8 @@
+# Default parameters for Nerpa-MS candidate generation.
+# Used by nerpa_ms.py when a flag is not given, and prefilled in the
+# "Generate candidates" dialog of the Nerpa HTML report.
+defaults:
+  max_edits: 1
+  num_generated_candidates_per_num_edits: 10
+  num_generated_candidates_per_scaffold: 10
+  kakapo_mode: free-mod

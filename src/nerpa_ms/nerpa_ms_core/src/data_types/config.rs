@@ -1,21 +1,22 @@
 use std::path::PathBuf;
 use crate::cli::Cli;
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct TemplateFreeConfig {
-    /// The number of variants generated for each scaffold -- linear, cyclic or branch-cyclic
-    pub num_variants_per_scaffold: usize,
+    /// The number of candidates generated for each scaffold -- linear, cyclic or branch-cyclic
+    pub num_generated_candidates_per_scaffold: usize,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct TemplateBasedConfig {
     /// Maximum number of edits allowed in a structure
     pub max_edits: usize,
     
-    /// The number of variants generated for each number of edits
-    pub num_variants_per_num_edits: usize,
+    /// The number of candidates generated for each number of edits
+    pub num_generated_candidates_per_num_edits: usize,
 }
 
+#[derive(Clone, Debug)]
 pub enum CandidateGenerationConfig {
     TemplateBased(TemplateBasedConfig),
     TemplateFree(TemplateFreeConfig),
@@ -23,21 +24,22 @@ pub enum CandidateGenerationConfig {
 
 
 impl CandidateGenerationConfig {
-    pub fn from_cli(cli: &Cli) -> Self {
+    /// Config shared by all matches when the old-style flags are used instead of --candidates-tsv
+    pub fn from_cli_flags(cli: &Cli) -> Self {
         if cli.de_novo_mode {
             Self::TemplateFree(TemplateFreeConfig {
-                num_variants_per_scaffold: cli
-                    .num_variants_per_scaffold
-                    .expect("Clap requires --num-variants-per-scaffold in de novo mode"),
+                num_generated_candidates_per_scaffold: cli
+                    .num_generated_candidates_per_scaffold
+                    .expect("Clap requires --num-generated-candidates-per-scaffold in de novo mode"),
             })
         } else {
             Self::TemplateBased(TemplateBasedConfig {
                 max_edits: cli
                     .max_edits
                     .expect("Clap requires --max-edits in template-based mode"),
-                num_variants_per_num_edits: cli
-                    .num_variants_per_num_edits
-                    .expect("Clap requires --num-variants-per-num-edits in template-based mode"),
+                num_generated_candidates_per_num_edits: cli
+                    .num_generated_candidates_per_num_edits
+                    .expect("Clap requires --num-generated-candidates-per-num-edits in template-based mode"),
             })
         }
     }

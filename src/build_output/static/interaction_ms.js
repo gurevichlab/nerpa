@@ -289,7 +289,9 @@ function drawModGraph(variantID) {
     p.innerHTML =`Modified Monomer Graph <span style="margin: 0 10px; color: #bbb;">|</span> 
                     <span>rank: ${variantIDs.rank}</span>
                     <span style="margin: 0 10px; color: #bbb;">|</span> 
-                    <span>number of modifications: ${variantIDs.numMods}</span>
+                    <span>${variantIDs.numMods !== undefined
+                        ? `number of modifications: ${variantIDs.numMods}`
+                        : `scaffold: ${variantIDs.scaffoldID}`}</span>
                 `;
     return vis_network;
 }

@@ -32,7 +32,7 @@ pub struct Cli {
 
 	/// The number of variants generated for each number of edits
 	#[arg(long, required_unless_present = "nerpa_ms_results")]
-	pub num_variants_per_num_edits: Option<usize>,
+	pub num_generated_candidates_per_num_edits: Option<usize>,
 
 	/// Path to the output tsv with the benchmarking results
 	#[arg(long)]
@@ -173,12 +173,12 @@ fn compute_nerpa_ms_results_by_bgc_nrp(
 	nerpa_matches_by_bgc_nrp: &HashMap<String, HashMap<String, InputItem>>,
 	monomers_db: &MonomersDB,
 	max_edits: usize,
-	num_variants_per_num_edits: usize,
+	num_generated_candidates_per_num_edits: usize,
 	nerpa_root: &PathBuf,
 ) -> HashMap<String, HashMap<String, OutputItemTemplateBased>> {
 	let nerpa_ms_cfg = TemplateBasedConfig {
 		max_edits,
-		num_variants_per_num_edits,
+		num_generated_candidates_per_num_edits,
 	};
 
 	let debug_cfg = DebugConfig {
@@ -235,8 +235,8 @@ fn main() -> Result<()> {
 				&monomers_db,
 				cli.max_edits
 					.expect("max_edits is required if nerpa_ms_results is not provided"),
-				cli.num_variants_per_num_edits
-					.expect("num_variants_per_num_edits is required if nerpa_ms_results is not provided"),
+				cli.num_generated_candidates_per_num_edits
+					.expect("num_generated_candidates_per_num_edits is required if nerpa_ms_results is not provided"),
 				&cli.nerpa_root,
 			)
 		}

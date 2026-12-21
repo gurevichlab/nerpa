@@ -68,7 +68,7 @@ impl HMM {
     let cfg = CandidateGenerationConfig::TemplateBased(
 	    TemplateBasedConfig {
 		max_edits: 0,
-		num_variants_per_num_edits: 1,
+		num_generated_candidates_per_num_edits: 1,
 	    }
 	);
     generate_new_variants_with_opt_paths(

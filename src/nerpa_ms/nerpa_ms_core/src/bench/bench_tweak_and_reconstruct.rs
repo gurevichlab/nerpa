@@ -154,6 +154,7 @@ pub fn tweak_and_reconstruct(
 	};
 
 	let new_input_item = InputItem {
+		nerpa_match_id: input_item.nerpa_match_id,
 		bgc_variant: input_item.bgc_variant.clone(),
 		hmm: input_item.hmm.clone(),
 		rban_record: Parsed_rBAN_Record::from(&tweaked.new_monomer_graph),

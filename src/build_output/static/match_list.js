@@ -118,7 +118,11 @@ function createMatchList({
             if ((grouped || includeJoinedRows) && !row.hidden) groupRows.push(row);
         }
         applyGroupMatchFilter();
-        onGroupChange?.({ rows: groupRows, matchIDs: groupMatchIDs, joined: !grouped });
+        // topRows holds the original row shown at the top of each group's table.
+        onGroupChange?.({
+            rows: groupRows, matchIDs: groupMatchIDs, joined: !grouped,
+            topRows: [...topRows.values()],
+        });
 
         groupBody.replaceChildren();
         if (!grouped) {

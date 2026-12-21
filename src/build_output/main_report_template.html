@@ -110,7 +110,7 @@
 
         /* Logo + button column */
         .logo-container {
-            flex: 0 0 260px;          /* fixed width; tweak as needed */
+            flex: 0 0 340px;          /* fixed width; tweak as needed */
             display: flex;
             flex-direction: column;   /* stack logo and button vertically */
             align-items: flex-end;    /* right-align both */
@@ -119,7 +119,8 @@
 
         /* Logo size stays stable */
         .nerpa-logo {
-            height: 180px;            /* adjust until visually right */
+            height: 240px;            /* adjust until visually right */
+            max-width: 100%;
             width: auto;
             display: block;
             object-fit: contain;
@@ -353,6 +354,80 @@
 
     </div>
     
+
+    <h2 class="panel-title">
+        <span>Matching against mass spectra</span>
+        <button type="button" class="panel-eye" id="candidateGenerationEye" aria-controls="candidateGenerationPanel">&#128065;</button>
+    </h2>
+    <div id="candidateGenerationPanel" deselect-trigger>
+        <div class="explanation">
+            Nerpa-MS generates structural variants of the matched NRPs and compares them with mass spectra.
+            This report cannot start a run itself, so a new run is prepared as a command to copy into a terminal.
+        </div>
+
+        <h3>Completed runs</h3>
+        <div id="cgRunsList"></div>
+
+        <h3 class="panel-title">
+            <span>New run</span>
+            <button type="button" class="panel-eye" id="cgNewRunEye" aria-controls="cgNewRunPanel">&#128065;</button>
+        </h3>
+        <div id="cgNewRunPanel">
+            <div class="filter-section">
+                <label for="cgSpectraPath">Spectra path (MGF file or folder)</label>
+                <input type="text" id="cgSpectraPath" placeholder="/path/to/spectra.mgf" spellcheck="false">
+            </div>
+            <div class="filter-section">
+                <label for="cgRunName">Run name</label>
+                <input type="text" id="cgRunName" spellcheck="false">
+                <button type="button" id="cgResetRunName">Reset to default</button>
+            </div>
+
+            <h4 class="panel-title">
+                <span>Advanced options</span>
+                <button type="button" class="panel-eye" id="cgAdvancedEye" aria-controls="cgAdvancedPanel">&#128065;</button>
+            </h4>
+            <div id="cgAdvancedPanel">
+                <div class="filter-section">
+                    <label for="cgMode">Mode</label>
+                    <select id="cgMode">
+                        <option value="auto" selected>auto (de novo for unrelated, template-based for product variants)</option>
+                        <option value="template-based">template-based</option>
+                        <option value="de-novo">de novo</option>
+                    </select>
+                </div>
+                <div class="filter-section">
+                    <label for="cgKakapoMode">Kakapo mode</label>
+                    <select id="cgKakapoMode">
+                        <option value="no-mod">no-mod</option>
+                        <option value="free-mod">free-mod</option>
+                        <option value="x-mod">x-mod</option>
+                        <option value="two-mod">two-mod</option>
+                    </select>
+                </div>
+                <div class="filter-section">
+                    <label for="cgMaxEdits">Max edits (template-based)</label>
+                    <input type="number" id="cgMaxEdits" min="0">
+                </div>
+                <div class="filter-section">
+                    <label for="cgPerNumEdits">Candidates per edit count (template-based)</label>
+                    <input type="number" id="cgPerNumEdits" min="0">
+                </div>
+                <div class="filter-section">
+                    <label for="cgPerScaffold">Candidates per scaffold (de novo)</label>
+                    <input type="number" id="cgPerScaffold" min="0">
+                </div>
+            </div>
+
+            <div id="cgSummary" style="font-weight: bold; margin: 6px 0;"></div>
+            <button type="button" id="cgBuildCommand">Build command</button>
+            <button type="button" id="cgCopyCommand">Copy command</button>
+            <small id="cgStatus" role="status"></small>
+            <textarea id="cgCommand" rows="10" spellcheck="false" readonly
+                      style="width: 100%; font-family: monospace; margin-top: 8px;"></textarea>
+        </div>
+    </div>
+
     <div class="top-row" deselect-trigger>
         <div class="filters-block" deselect-trigger>
             <h2 class="panel-title"><span>SQL filter</span> <button type="button" class="panel-eye" id="sqlFilterEye" aria-controls="sqlFilterPanel">👁</button></h2>
@@ -370,20 +445,15 @@
             <h2 class="panel-title"><span>Custom filters</span> <button type="button" class="panel-eye" id="customFiltersEye" aria-controls="customFiltersPanel">👁</button></h2>
             <div id="customFiltersPanel">
                 <div class="filter-section" deselect-trigger>
-                    <label for="globalFilterInput">Search all fields</label>
-                    <input type="text" id="globalFilterInput" placeholder="Enter text to search across all fields...">
-                </div>
-
-                <div class="filter-section" deselect-trigger>
-                    <label for="scoreFilterInput">Filter by Score</label>
-                    <input type="text" id="scoreFilterInput" placeholder="Enter minimal Score value to filter...">
-                </div>
-
-                <div class="filter-section" deselect-trigger>
                     <label for="classificationFilterInput">Match classification</label>
                     <select id="classificationFilterInput">
                         <option value="">All classifications</option>
                     </select>
+                </div>
+
+                <div class="filter-section" deselect-trigger>
+                    <label for="genomeFilterInput">Filter by Genome</label>
+                    <input type="text" id="genomeFilterInput" placeholder="Enter Genome name to filter...">
                 </div>
 
                 <div class="filter-section" deselect-trigger>
@@ -392,8 +462,9 @@
                 </div>
 
                 <div class="filter-section" deselect-trigger>
-                    <label for="genomeFilterInput">Filter by Genome</label>
-                    <input type="text" id="genomeFilterInput" placeholder="Enter Genome name to filter...">
+                    <label for="matchIdFilterInput">Filter by Match ID</label>
+                    <input type="text" id="matchIdFilterInput" placeholder="Comma-separated Match IDs, e.g. 12, 37, 58">
+                    <button type="button" id="clearMatchIdFilter">Clear Match IDs</button>
                 </div>
             </div>
         </div>
@@ -591,6 +662,8 @@
 </div>
 
 <script src="{{HTML_AUX_DIR}}/report_data.js"></script>
+<!-- Rewritten by nerpa_ms.py after each candidate generation run; absent until the first one -->
+<script src="{{CANDIDATE_GENERATION_DIR}}/runs_index.js" onerror="window.candidate_generation_runs = []"></script>
 <script src="{{HTML_AUX_DIR}}/interaction.js"></script>
 <script src="{{HTML_AUX_DIR}}/match_list.js"></script>
 <script defer src="{{HTML_AUX_DIR}}/sql-wasm-inline.js"></script>
@@ -1477,6 +1550,10 @@
             defaultSortColumn: columnIndices.score,
             resetMatchViewer,
             openMatch,
+            onGroupChange: view => {
+                window.matchListView = view;
+                window.candidateGeneration?.onMatchRowsChange();
+            },
         });
         sqlFilter = createReportSqlFilter({
             table: document.getElementById('reportTable'), rowData: sqlRowData, onChange: filterTable,
@@ -1508,22 +1585,23 @@
     });
     classificationFilterInput.addEventListener('change', filterTable);
 
-    // Apply the classification filter alongside the existing filters.
+    // Match IDs are zero-padded in the table, so compare them without the padding.
+    const unpadMatchID = id => id.replace(/^0+(?=\d)/, '');
+
+    function parseMatchIDFilter(text) {
+        return new Set(text.split(',').map(id => unpadMatchID(id.trim())).filter(Boolean));
+    }
+
     function filterTable() {
         const nrpIndex = columnIndices.nrpID;
         const genomeIndex = columnIndices.genome;
-        const scoreIndex = columnIndices.score;
 
-        const globalInput = document.getElementById('globalFilterInput');
-        const nrpInput = document.getElementById('nrpFilterInput');
-        const genomeInput = document.getElementById('genomeFilterInput');
-        const scoreInput = document.getElementById('scoreFilterInput');
-
-        const globalFilter = globalInput.value.toLowerCase();
-        const nrpFilter = nrpInput.value.toLowerCase();
-        const genomeFilter = genomeInput.value.toLowerCase();
-        const scoreFilter = parseFloat(scoreInput.value);
+        const nrpFilter = document.getElementById('nrpFilterInput').value.toLowerCase();
+        const genomeFilter = document.getElementById('genomeFilterInput').value.toLowerCase();
         const classificationFilter = classificationFilterInput.value;
+        const matchIDInput = document.getElementById('matchIdFilterInput');
+        const matchIDFilter = parseMatchIDFilter(matchIDInput.value);
+        document.getElementById('clearMatchIdFilter').disabled = !matchIDInput.value;
 
         const table = document.getElementById('reportTable');
         const tr = table.getElementsByTagName('tr');
@@ -1539,17 +1617,13 @@
 
             let showRow = !classificationFilter || tr[i].dataset.matchClassification === classificationFilter;
 
-            // --- GLOBAL filter: check full row text (includes numeric cells as strings) ---
-            if (globalFilter) {
-                const rowText = (tr[i].textContent || tr[i].innerText).toLowerCase();
-                if (!rowText.includes(globalFilter)) {
-                    showRow = false;
-                }
+            if (matchIDFilter.size) {
+                const matchID = tr[i].dataset.matchId;
+                if (matchID === undefined || !matchIDFilter.has(unpadMatchID(matchID))) showRow = false;
             }
 
             const nrpTd    = tr[i].getElementsByTagName('td')[nrpIndex];
             const genomeTd = tr[i].getElementsByTagName('td')[genomeIndex];
-            const scoreTd  = tr[i].getElementsByTagName('td')[scoreIndex];
 
             if (nrpTd) {
                 const v = nrpTd.textContent || nrpTd.innerText;
@@ -1559,23 +1633,22 @@
                 const v = genomeTd.textContent || genomeTd.innerText;
                 if (genomeFilter && v.toLowerCase().indexOf(genomeFilter) === -1) showRow = false;
             }
-            if (scoreTd) {
-                const v = parseFloat(scoreTd.textContent || scoreTd.innerText);
-                if (!isNaN(scoreFilter) && v < scoreFilter) showRow = false;
-            }
-
             if (showRow && sqlFilter.matches(tr[i])) visibleRows.push(tr[i]);
             totalRowCount++;
         }
 
+        window.filteredMatchRows = visibleRows;
         matchList.filter(visibleRows);
         document.getElementById('rowCounter').textContent = `Number of matches ( filtered / total ): ${visibleRows.length} / ${totalRowCount}`;
     }
 
-    document.getElementById('globalFilterInput').addEventListener('keyup', filterTable);
     document.getElementById('nrpFilterInput').addEventListener('keyup', filterTable);
     document.getElementById('genomeFilterInput').addEventListener('keyup', filterTable);
-    document.getElementById('scoreFilterInput').addEventListener('keyup', filterTable);
+    document.getElementById('matchIdFilterInput').addEventListener('input', filterTable);
+    document.getElementById('clearMatchIdFilter').addEventListener('click', () => {
+        document.getElementById('matchIdFilterInput').value = '';
+        filterTable();
+    });
     
     document.addEventListener('click', e => {
         if(e.target.hasAttribute("deselect-trigger") || e.target === document.body){
@@ -1583,5 +1656,6 @@
         }
     });
 </script>
+<script src="{{HTML_AUX_DIR}}/candidate_generation.js"></script>
 </body>
 </html>

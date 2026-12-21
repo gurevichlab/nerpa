@@ -16,8 +16,6 @@ use io::draw_molecules::draw_output_variants;
 use io::output::{OutputItem, write_output};
 use data_types::config::{DebugConfig};
 
-use crate::data_types::config::CandidateGenerationConfig;
-
 fn format_command_line() -> String {
     let arguments: Vec<String> = {
         std::env::args_os()
@@ -37,7 +35,6 @@ fn format_command_line() -> String {
 
 fn main() -> Result<()> {
     let cli = cli::Cli::parse();
-    let cfg = CandidateGenerationConfig::from_cli(&cli);
     let debug_config = DebugConfig::from_cli(&cli);
 
     let log_paths = logging::configure(
@@ -58,7 +55,6 @@ fn main() -> Result<()> {
 
     let run_result = run(
         &cli,
-        &cfg,
         &debug_config
     );
 
@@ -78,12 +74,11 @@ fn main() -> Result<()> {
 
 fn run(
     cli: &cli::Cli,
-    cfg: &CandidateGenerationConfig,
     debug_config: &DebugConfig,
 ) -> Result<()> {
-    let input_items = io::input::get_input(cli)
+    let tasks = io::input::get_input(cli)
 	    .context("Failed to load input")?;
-    log::info!("Loaded {} input items", input_items.len());
+    log::info!("Loaded {} input items", tasks.len());
 
     log::info!(
         "Loading monomers database from {}",
@@ -108,13 +103,13 @@ fn run(
 
     log::info!("Generating variants...");
     let output_items: Vec<OutputItem> = {
-	    input_items
+	    tasks
 	        .iter()
-	        .map(|item| {
+	        .map(|task| {
 		        process_input_item(
-		            item,
+		            &task.input_item,
 		            &monomers_db,
-		            cfg,
+		            &task.config,
 		            debug_config
 		        )
 	        })

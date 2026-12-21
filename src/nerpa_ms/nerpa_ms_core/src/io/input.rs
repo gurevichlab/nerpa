@@ -9,11 +9,14 @@ use serde::Deserialize;
 
 use crate::cli::Cli;
 use crate::data_types::bgc_variant::BGC_Variant;
+use crate::data_types::config::CandidateGenerationConfig;
+use crate::io::candidates_tsv::{get_candidate_generation_requests, CandidateGenerationRequest};
 use crate::data_types::common_types::{LogOdds, MonomerIdx};
 use crate::data_types::hmm::{BGC_Variant_ID, HMM};
 use crate::data_types::parsed_rban_record::Parsed_rBAN_Record;
 
 pub struct InputItem {
+	pub nerpa_match_id: usize, // 0-based index in the Nerpa match output
 	pub bgc_variant: BGC_Variant, // for reporting alignments
 	pub hmm: HMM,
 	pub rban_record: Parsed_rBAN_Record,
@@ -63,13 +66,41 @@ pub fn parse_nerpa_match_ids(nerpa_match_ids: &str) -> Result<Vec<usize>> {
 
 
 
-pub fn get_input(cli: &Cli) -> Result<Vec<InputItem>> {
-	let nerpa_match_ids: Vec<usize> = parse_nerpa_match_ids(&cli.nerpa_match_ids)?;
+/// A Nerpa match together with the parameters to generate its candidates with
+pub struct CandidateGenerationTask {
+	pub input_item: InputItem,
+	pub config: CandidateGenerationConfig,
+}
 
-	get_input_from_nerpa_results(
+fn pair_items_with_configs(
+	requests: Vec<CandidateGenerationRequest>,
+	input_items: Vec<InputItem>,
+) -> Result<Vec<CandidateGenerationTask>> {
+	let mut items_by_match_id: HashMap<usize, InputItem> = input_items
+		.into_iter()
+		.map(|item| (item.nerpa_match_id, item))
+		.collect();
+
+	requests
+		.into_iter()
+		.map(|request| {
+			let input_item = items_by_match_id
+				.remove(&request.nerpa_match_id)
+				.ok_or_else(|| anyhow!("Nerpa match {} not found in nerpa results", request.nerpa_match_id))?;
+			Ok(CandidateGenerationTask { input_item, config: request.config })
+		})
+		.collect()
+}
+
+pub fn get_input(cli: &Cli) -> Result<Vec<CandidateGenerationTask>> {
+	let requests = get_candidate_generation_requests(cli)?;
+	let nerpa_match_ids: Vec<usize> = requests.iter().map(|request| request.nerpa_match_id).collect();
+
+	let input_items = get_input_from_nerpa_results(
 		&cli.nerpa_results,
 		Some(&nerpa_match_ids)
-	)
+	)?;
+	pair_items_with_configs(requests, input_items)
 }
 
 
@@ -106,6 +137,7 @@ impl TryFrom<NrpLinearizationFields> for NrpLinearization {
 }
 
 fn input_item_from_nerpa_match(
+	nerpa_match_id: usize,
 	match_info: NerpaMatchInfo,
 	bgc_variants_by_id: &HashMap<BGC_Variant_ID, BGC_Variant>,
 	hmms_by_bgc_variant_id: &HashMap<BGC_Variant_ID, HMM>,
@@ -139,6 +171,7 @@ fn input_item_from_nerpa_match(
 		})?;
 
 	Ok(InputItem {
+		nerpa_match_id,
 		bgc_variant: bgc_variant.clone(),
 		hmm: hmm.clone(),
 		rban_record: rban_record.clone(),
@@ -245,13 +278,14 @@ pub fn get_input_from_nerpa_results(
 			.into_iter()
 			.enumerate()
 			.filter_map(|(match_id, match_info)| {
-				match_ids_to_select.contains(&match_id).then_some(match_info)
+				match_ids_to_select.contains(&match_id).then_some((match_id, match_info))
 			})
 	};
 
 	selected_matches
-		.map(|match_info| {
+		.map(|(match_id, match_info)| {
 			input_item_from_nerpa_match(
+				match_id,
 				match_info,
 				&bgc_variants_by_id,
 				&hmms_by_bgc_variant_id,

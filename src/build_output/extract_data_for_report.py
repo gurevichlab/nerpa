@@ -15,21 +15,11 @@ class GeneratedNRPs_DataForReport:
     generated_nrps_graph_data: dict[str, graphviz.Digraph]
     generated_nrps_molecule_data: dict[str, dict]
 
-    @classmethod
-    def identify_candidate_generation_mode(
-            cls,
-            items: dict[str, dict]
-    ) -> Literal["TemplateFree", "TemplateBased"]:
-        try:
-            some_item = next(iter(items.values()))
-        except StopIteration:
-            raise ValueError("No items found in the provided data")
-
-        nerpa_ms_mode: Literal["TemplateFree", "TemplateBased"] = next(iter(some_item))
-        if not all(item.keys() == {nerpa_ms_mode} for item in items.values()):
-            raise ValueError("Inconsistent candidate generation modes found in the provided data")
-
-        return nerpa_ms_mode
+    @staticmethod
+    def candidate_generation_mode(output_item: dict) -> Literal["TemplateFree", "TemplateBased"]:
+        """Each output item is {"TemplateFree": {...}} or {"TemplateBased": {...}}; runs can mix both."""
+        (mode,) = output_item.keys()
+        return mode
 
     def __init__(
             self,
@@ -40,13 +30,11 @@ class GeneratedNRPs_DataForReport:
         with generated_nrps_path.open(encoding="utf-8") as input_file:
             output_items = json.load(input_file)
 
-        nerpa_ms_mode: Literal["TemplateFree", "TemplateBased"] = (
-            self.identify_candidate_generation_mode(output_items)
-        )
 
         # Keep the report's flat group structure and filter out unmatched variants.
         self.raw_data_filtered = {}
         for item_id, output_item in output_items.items():
+            nerpa_ms_mode = self.candidate_generation_mode(output_item)
             item = output_item[nerpa_ms_mode]
             filtered_nrps_for_match = {
                 variant_id: variant_data

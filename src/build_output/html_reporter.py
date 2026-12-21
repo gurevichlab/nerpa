@@ -1,4 +1,6 @@
 from __future__ import annotations
+from src.nerpa_ms.cli import load_nerpa_ms_defaults
+from src.nerpa_ms.candidate_generation_runs import CANDIDATE_GENERATION_DIR_NAME
 import json
 import math
 import os
@@ -252,6 +254,7 @@ class SpectraMatchesFilteringConfig(NamedTuple):
 
 
 class HTMLReportConfig:
+    nerpa_root: Path
     match_classification_config: MatchClassificationConfig
     mode: Literal['nerpa', 'nerpa-ms']
     
@@ -298,11 +301,10 @@ class HTMLReportConfig:
                 SpecifityPredictionsViewConfig
             ] = None,
             match_classification_config: MatchClassificationConfig = MatchClassificationConfig(),
-            template_free: bool = False,
             spectra: Optional[Path] = None,
     ):
         self.mode = mode
-        self.template_free = template_free
+        self.nerpa_root = nerpa_root.resolve()
         self.match_classification_config = match_classification_config
         self.version = (nerpa_root / 'VERSION.txt').read_text().strip()
 
@@ -443,6 +445,10 @@ def create_html_report(
         json_file.write(cfg.molecule_data_path.read_text(encoding="utf-8"))
         json_file.write(';\n')
 
+        json_file.write('var candidateGenerationConfig = ')
+        json.dump(candidate_generation_config(cfg), json_file, indent=4)
+        json_file.write(';\n')
+
         json_file.write('var modules_data  = ')
         json.dump(modules, json_file, indent=4)
         json_file.write(';\n') 
@@ -455,6 +461,7 @@ def create_html_report(
 
         substitutions = {
             "{{HTML_AUX_DIR}}": str(cfg.html_aux_dir.relative_to(cfg.main_out_dir)),
+            "{{CANDIDATE_GENERATION_DIR}}": CANDIDATE_GENERATION_DIR_NAME,
             "{{ANTISMASH_OUT_DIR}}": str(cfg.antismash_results_dir.relative_to(cfg.main_out_dir)),
             "{{MATCH_CLASSIFICATION_CONFIG}}": json.dumps(asdict(cfg.match_classification_config)),
         }
@@ -471,7 +478,8 @@ def create_html_report(
     # copying interaction.js to output folder
     shutil.copyfile(cfg.interaction_js,  cfg.html_aux_dir / 'interaction.js')
     # sql-wasm-inline.js is the unmodified sql.js 1.17.0 npm build (Wasm embedded for file://).
-    for asset in ("match_list.js", "sql_filter.js", "sql-wasm-inline.js", "sql.js.LICENSE"):
+    for asset in ("match_list.js", "sql_filter.js", "sql-wasm-inline.js", "sql.js.LICENSE",
+                  "candidate_generation.js"):
         shutil.copy(cfg.interaction_js.with_name(asset), cfg.html_aux_dir)
     
 def filter_kakapo_results(
@@ -529,6 +537,15 @@ def filter_kakapo_results(
     ]
     
 
+def candidate_generation_config(cfg: HTMLReportConfig) -> dict:
+    """Prefilled values for the report's "Generate candidates" panel."""
+    return {
+        "nerpa_root": str(cfg.nerpa_root),
+        "nerpa_results_dir": str(cfg.main_out_dir),
+        "defaults": load_nerpa_ms_defaults(cfg.nerpa_root),
+    }
+
+
 def path_relative_to_report(path: Path, cfg: HTMLReportConfig) -> str:
     """Relative link from the report folder, e.g. '../../report.html' for a candidate generation run."""
     return os.path.relpath(path, cfg.report_out_dir)
@@ -582,10 +599,6 @@ def create_html_report_ms(
     with open(cfg.report_data_ms_js, 'w') as json_file:
         json_file.write('var candidate_alignments = ')
         json.dump({key: format_alignment_for_html(rows) for key, rows in candidate_alignments.items()}, json_file)
-        json_file.write(';\n')
-
-        json_file.write('var template_free_report = ')
-        json.dump(cfg.template_free, json_file)
         json_file.write(';\n')
 
         json_file.write('var candidate_NRPs = ')

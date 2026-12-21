@@ -9,31 +9,45 @@ pub struct Cli {
     #[arg(long)]
     pub nerpa_results: PathBuf,
 
-    /// Nerpa match IDs to check, using 0-based indices and inclusive ranges (for example: "1, 2-4, 6")
-    ///
-    /// When provided, this overrides --max-nerpa-matches and --min-nerpa-score.
+    /// TSV table with one row per Nerpa match and its own candidate generation parameters.
+    /// Columns: nerpa_match_id, mode (template-based / de-novo), max_edits,
+    /// num_generated_candidates_per_num_edits, num_generated_candidates_per_scaffold.
+    /// Cells that don't apply to the row's mode are left empty.
+    #[arg(
+        long,
+        required_unless_present = "nerpa_match_ids",
+        conflicts_with_all = [
+            "nerpa_match_ids", "de_novo_mode", "max_edits",
+            "num_generated_candidates_per_num_edits", "num_generated_candidates_per_scaffold",
+        ]
+    )]
+    pub candidates_tsv: Option<PathBuf>,
+
+    /// Shortcut for --candidates-tsv: Nerpa match IDs using 0-based indices and inclusive ranges
+    /// (for example: "1, 2-4, 6"), all processed with the same mode and parameters
     #[arg(long)]
-    pub nerpa_match_ids: String,
+    pub nerpa_match_ids: Option<String>,
 
     /// Generate candidates without using the matched NRP as a template
     #[arg(
         long,
-        conflicts_with_all = ["max_edits", "num_variants_per_num_edits"],
-        requires = "num_variants_per_scaffold"
+        requires = "nerpa_match_ids",
+        conflicts_with_all = ["max_edits", "num_generated_candidates_per_num_edits"],
+        requires = "num_generated_candidates_per_scaffold"
     )]
     pub de_novo_mode: bool,
 
     /// Maximum number of edits allowed in a structure
-    #[arg(long, required_unless_present = "de_novo_mode")]
+    #[arg(long, required_unless_present_any = ["de_novo_mode", "candidates_tsv"])]
     pub max_edits: Option<usize>,
 
-    /// Number of variants generated for each edit count
-    #[arg(long, required_unless_present = "de_novo_mode")]
-    pub num_variants_per_num_edits: Option<usize>,
+    /// Number of candidates generated for each edit count
+    #[arg(long, required_unless_present_any = ["de_novo_mode", "candidates_tsv"])]
+    pub num_generated_candidates_per_num_edits: Option<usize>,
 
-    /// Number of variants generated for each scaffold
+    /// Number of candidates generated for each scaffold
     #[arg(long, requires = "de_novo_mode")]
-    pub num_variants_per_scaffold: Option<usize>,
+    pub num_generated_candidates_per_scaffold: Option<usize>,
 
     /// Output JSON path
     #[arg(long)]

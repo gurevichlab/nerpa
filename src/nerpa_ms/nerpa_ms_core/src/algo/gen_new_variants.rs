@@ -214,10 +214,10 @@ pub fn generate_new_variants_with_opt_paths<'mon_db>(
 			match cfg {
 				CandidateGenerationConfig::TemplateBased(template_cfg) => {
 					if weight == 0 { 1 }
-					else { template_cfg.num_variants_per_num_edits }
+					else { template_cfg.num_generated_candidates_per_num_edits }
 				},
 				CandidateGenerationConfig::TemplateFree(template_free_cfg) => {
-					template_free_cfg.num_variants_per_scaffold
+					template_free_cfg.num_generated_candidates_per_scaffold
 				}
 			}
 		};

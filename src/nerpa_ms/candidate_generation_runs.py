@@ -18,10 +18,13 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+from src.nerpa_ms import candidates_tsv
+
 CANDIDATE_GENERATION_DIR_NAME = "candidate_generation"
 RUNS_INDEX_FILE_NAME = "runs_index.js"
 RUN_PARAMS_FILE_NAME = "run_params.json"
 RUN_REPORT_FILE_NAME = "nerpa_ms_report.html"
+CANDIDATES_TSV_FILE_NAME = "input.tsv"
 
 NAME_PARTS_SEPARATOR = "___"
 MAX_MATCH_IDS_PART_LENGTH = 40
@@ -99,6 +102,12 @@ def create_run_dir(nerpa_results: Path, run_name: str) -> Path:
     return run_dir
 
 
+def save_candidates_tsv(run_dir: Path, candidates_tsv_text: str) -> Path:
+    tsv_path = run_dir / CANDIDATES_TSV_FILE_NAME
+    tsv_path.write_text(candidates_tsv_text)
+    return tsv_path
+
+
 def write_run_params(run_dir: Path, run_params: dict) -> None:
     run_params_with_meta = {
         "run_name": run_dir.name,
@@ -108,6 +117,15 @@ def write_run_params(run_dir: Path, run_params: dict) -> None:
     (run_dir / RUN_PARAMS_FILE_NAME).write_text(json.dumps(run_params_with_meta, indent=2))
 
 
+def run_candidates_tsv_text(run_dir: Path, run_params: dict) -> str:
+    """The table the run used, rebuilt from the flags when the run didn't get one."""
+    tsv_path = run_dir / CANDIDATES_TSV_FILE_NAME
+    if tsv_path.exists():
+        return tsv_path.read_text()
+    match_ids = parse_nerpa_match_ids(run_params["nerpa_match_ids"])
+    return candidates_tsv.synthesize(match_ids, run_params)
+
+
 def read_finished_run(run_dir: Path) -> dict | None:
     """Info about a run for the runs index, or None if the run never finished."""
     if not (run_dir / RUN_REPORT_FILE_NAME).exists():
@@ -115,9 +133,14 @@ def read_finished_run(run_dir: Path) -> dict | None:
 
     params_path = run_dir / RUN_PARAMS_FILE_NAME
     run_params = json.loads(params_path.read_text()) if params_path.exists() else {}
+    tsv_text = run_candidates_tsv_text(run_dir, run_params)
     return {
-        **run_params,
         "run_name": run_dir.name,
+        "started_at": run_params.get("started_at"),
+        "spectra": run_params.get("spectra"),
+        "kakapo_mode": run_params.get("kakapo_mode"),
+        "parameters": candidates_tsv.summarize_parameters(tsv_text),
+        "candidates_tsv": tsv_text,
         "report_path": f"{CANDIDATE_GENERATION_DIR_NAME}/{run_dir.name}/{RUN_REPORT_FILE_NAME}",
     }
 

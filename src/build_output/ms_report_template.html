@@ -922,13 +922,16 @@
            title: "Variant rank at which the variant can be found", 
            hidden: false
         },
-        template_free_report ? {
-           header: "Scaffold ID",
-           title: "Scaffold used to generate the candidate",
-           hidden: false
-        } : {
+        // A run can mix template-based and de novo matches, so both columns are always
+        // there and each row fills only the one that applies to it.
+        {
            header: "Num Mods",
-           title: "Number of modifications to the original NRP",
+           title: "Number of modifications to the original NRP (template-based candidates only)",
+           hidden: false
+        },
+        {
+           header: "Scaffold ID",
+           title: "Scaffold used to generate the candidate (de novo candidates only)",
            hidden: false
         },
         {
@@ -1273,7 +1276,8 @@
         // Candidate and spectrum details
         const variantIDs = extractIDs(item.variantID);
         row.insertCell().textContent = variantIDs.rank;
-        row.insertCell().textContent = template_free_report ? variantIDs.scaffoldID : variantIDs.numMods;
+        row.insertCell().textContent = variantIDs.numMods ?? '';
+        row.insertCell().textContent = variantIDs.scaffoldID ?? '';
         row.insertAdjacentHTML('beforeend', `
             <td>${item.spectrumID}</td>
             <td>${item.scoreMS}</td>
@@ -1894,7 +1898,7 @@
                 ['row_idx', 'INTEGER'], ['nerpa_ms_score', 'REAL'], ['spectrum_id', 'TEXT'],
                 ['ms_score', 'REAL'], ['variant_rank', 'INTEGER'],
                 ['precursor_mass', 'REAL'], ['retention_time_seconds', 'REAL'],
-                template_free_report ? ['scaffold_id', 'TEXT'] : ['num_mods', 'INTEGER'],
+                ['num_mods', 'INTEGER'], ['scaffold_id', 'TEXT'],
             ]),
         });
         toggleMainColumnVisibility();
