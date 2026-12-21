@@ -255,7 +255,8 @@ class HTMLReportConfig:
     match_classification_config: MatchClassificationConfig
     mode: Literal['nerpa', 'nerpa-ms']
     
-    main_out_dir: Path
+    main_out_dir: Path  # Nerpa results; the reports read their data from here
+    report_out_dir: Path  # where this report is written; same as main_out_dir for plain Nerpa
     report_path: Path
     html_aux_dir: Path
     report_data_js: Path
@@ -289,6 +290,7 @@ class HTMLReportConfig:
             main_out_dir: Path,
             nerpa_root: Path,
             mode: Literal['nerpa', 'nerpa-ms'],
+            report_out_dir: Optional[Path] = None,
             generated_candidate_nrps_path: Optional[Path] = None,
             mass_spec_matching_results_dir: Optional[Path] = None,
             spectra_matches_filtering_config: Optional[SpectraMatchesFilteringConfig] = None,
@@ -305,10 +307,11 @@ class HTMLReportConfig:
         self.version = (nerpa_root / 'VERSION.txt').read_text().strip()
 
         self.main_out_dir = main_out_dir.resolve()
+        self.report_out_dir = (report_out_dir or main_out_dir).resolve()
         self.html_aux_dir = (
-            main_out_dir / 'html_aux'
+            self.report_out_dir / 'html_aux'
             if mode == 'nerpa'
-            else main_out_dir / 'nerpa_ms_html_aux'
+            else self.report_out_dir / 'nerpa_ms_html_aux'
         )
         self.report_data_js = self.html_aux_dir / 'report_data.js'
         self.interaction_js = (
@@ -353,7 +356,7 @@ class HTMLReportConfig:
         self.spectra = spectra
 
         self.report_ms_path = (
-            main_out_dir / 'nerpa_ms_report.html'
+            self.report_out_dir / 'nerpa_ms_report.html'
         )
         
         self.report_ms_template_path = None if mode == 'nerpa' else (
@@ -526,6 +529,11 @@ def filter_kakapo_results(
     ]
     
 
+def path_relative_to_report(path: Path, cfg: HTMLReportConfig) -> str:
+    """Relative link from the report folder, e.g. '../../report.html' for a candidate generation run."""
+    return os.path.relpath(path, cfg.report_out_dir)
+
+
 def create_html_report_ms(
         cfg: HTMLReportConfig,
         monomer_names_helper: MonomerNamesHelper,
@@ -601,8 +609,9 @@ def create_html_report_ms(
         json_file.write(';\n')
 
     path_substitutions = {
-        '{{HTML_AUX_DIR}}': str(cfg.html_aux_dir.relative_to(cfg.main_out_dir)),
-        '{{ANTISMASH_OUT_DIR}}': str(cfg.antismash_results_dir.relative_to(cfg.main_out_dir))
+        '{{HTML_AUX_DIR}}': path_relative_to_report(cfg.html_aux_dir, cfg),
+        '{{ANTISMASH_OUT_DIR}}': path_relative_to_report(cfg.antismash_results_dir, cfg),
+        '{{NERPA_REPORT_PATH}}': path_relative_to_report(cfg.report_path, cfg),
     }
     main_html_report_ms = _apply_substitutions(main_report_ms_html_template, path_substitutions)
     with open(cfg.report_ms_path, 'w') as f:

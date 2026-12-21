@@ -811,7 +811,7 @@
         </div>
         
         <div id="nerpaReport" deselect-trigger class="nerpaReport" style="margin-top: 20px;">
-            <a href="report.html"> Corresponding Nerpa report</a>
+            <a href="{{NERPA_REPORT_PATH}}"> Corresponding Nerpa report</a>
         </div>
     </div>
 
@@ -834,6 +834,8 @@
 <script type="text/javascript" src="{{HTML_AUX_DIR}}/chemdoodle/ChemDoodleWeb.js"></script>
 
 <script>
+    // Link to the parent Nerpa report, relative to this run folder
+    const nerpaReportPath = "{{NERPA_REPORT_PATH}}";
     // Helper to format numeric fields safely
     function fmtNum(val) {
         return (val !== undefined && val !== null && isFinite(parseFloat(val))) ? parseFloat(val).toFixed(2) : 'n/a';
@@ -1233,7 +1235,7 @@
 
         // Match ID cell: clickable for representative, plain text for duplicates
         const matchCell = isRepresentative
-            ? `<a href="report.html#${item.Match_ID}">${item.Match_ID}</a>`
+            ? `<a href="${nerpaReportPath}#${item.Match_ID}">${item.Match_ID}</a>`
             : `${item.Match_ID}`;
 
         const matchCellExpanded = isRepresentative
@@ -1508,7 +1510,7 @@
         matchList.selectMatch(matchIDexpand, options)?.classList.add('selected-match');
 
         document.getElementById('matchViewerLabel').style.display = 'none';
-        document.querySelector('#nerpaReport a').href = `report.html#${matchID}`;
+        document.querySelector('#nerpaReport a').href = `${nerpaReportPath}#${matchID}`;
         setMatchDetailsHidden(isPanelHidden('match', false));
         setAlignmentHidden(isPanelHidden('alignment', false));
         const showVariantGraph = initVariantSpectrumViewer(spectrumID, variantID);

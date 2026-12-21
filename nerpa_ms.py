@@ -1,11 +1,7 @@
-import shutil
 from typing import List, Literal
 import argparse
 from pathlib import Path
-from nerpa import main as nerpa_main
-from src.config import load_config as load_nerpa_config
 from src.pipeline.logging.logger import LoggingConfig, NerpaLogger
-from src.pipeline.command_line_args_helper import build_cmdline_args_parser as build_nerpa_args_parser
 from src.rban_parsing.rban_parser import Parsed_rBAN_Record
 from src.antismash_parsing.bgc_variant_types import (
     BGC_Variant,
@@ -23,6 +19,7 @@ from src.monomer_names_helper.monomer_names_helper import MonomerNamesHelper
 from src.config import load_monomer_names_helper, load_config
 import subprocess
 import yaml
+from src.nerpa_ms import candidate_generation_runs as runs
 
 def nonnegative_int(value: str) -> int:
     number = int(value)
@@ -32,32 +29,11 @@ def nonnegative_int(value: str) -> int:
 
 
 def parse_args() -> argparse.Namespace:
-    # Detect if nerpa_results are provided before constructing the complete argument parser.
-    prelim_parser = argparse.ArgumentParser(add_help=False)
-    prelim_parser.add_argument("--nerpa-results", type=Path)
-    prelim_args, _unknown_args = prelim_parser.parse_known_args()
-    use_existing_results: bool = prelim_args.nerpa_results is not None
-
-    parent_parsers: list[argparse.ArgumentParser] = []
-    if not use_existing_results:
-        nerpa_default_config = load_nerpa_config()
-        parent_parsers.append(
-            build_nerpa_args_parser(nerpa_default_config, add_help=False)
-        )
-
     nerpa_ms_parser = argparse.ArgumentParser(
         description="Run NERPA-MS pipeline",
-        parents=parent_parsers,
         add_help=True,
     )
 
-    if use_existing_results:
-        nerpa_ms_parser.add_argument(
-            "--output-dir",
-            type=Path,
-            required=True,
-            help="Directory in which to write NERPA-MS results",
-        )
     nerpa_ms_parser.add_argument(
         '--spectra',
         type=Path,
@@ -67,7 +43,12 @@ def parse_args() -> argparse.Namespace:
     nerpa_ms_parser.add_argument(
         "--nerpa-results",
         type=Path,
-        help="Path to existing Nerpa results. If omitted, run Nerpa first.",
+        required=True,
+        help="Path to existing Nerpa results. The run is written into its candidate_generation/ subfolder.",
+    )
+    nerpa_ms_parser.add_argument(
+        "--run-name",
+        help="Name of the run folder (default: built from match IDs, mode and spectra name).",
     )
     candidate_group = nerpa_ms_parser.add_argument_group("Candidate generation")
     candidate_group.add_argument(
@@ -135,9 +116,7 @@ def parse_args() -> argparse.Namespace:
         if args.max_edits is None or args.num_variants_per_num_edits is None:
             nerpa_ms_parser.error("template-based mode requires --max-edits and --num-variants-per-num-edits")
 
-    if args.output_dir is None:
-        args.output_dir = load_nerpa_config(args).output_config.main_out_dir
-    args.output_dir = args.output_dir.resolve()
+    args.nerpa_results = args.nerpa_results.resolve()
     args.spectra = args.spectra.resolve()
 
     return args
@@ -342,6 +321,7 @@ def load_matches(nerpa_results: Path) -> list[Match]:
 def build_html_report(
         nerpa_root: Path,
         nerpa_results: Path,
+        report_out_dir: Path,
         nerpa_ms_core_results: Path,
         nerpa_ms_varquest_results: Path,
         monomer_names_helper: MonomerNamesHelper,
@@ -351,6 +331,7 @@ def build_html_report(
 ) -> None:
    cfg = HTMLReportConfig(
        main_out_dir=nerpa_results,
+       report_out_dir=report_out_dir,
        nerpa_root=nerpa_root,
        mode='nerpa-ms',
        generated_candidate_nrps_path=nerpa_ms_core_results / "nerpa-ms-output.json",
@@ -380,18 +361,26 @@ def get_monomer_names_helper() -> MonomerNamesHelper:
         cfg.nerpa_dir
     )
        
-def main() -> int:
-    nerpa_root = Path(__file__).parent.resolve()
-    args = parse_args()
+def default_run_name(args: argparse.Namespace) -> str:
+    mode_name = "de-novo" if args.de_novo_mode else "template-based"
+    match_ids = runs.parse_nerpa_match_ids(args.nerpa_match_ids)
+    return runs.build_default_run_name(match_ids, mode_name, args.spectra)
 
-    if args.nerpa_results is None:
-        nerpa_main(args=args)
-    else:
-        if args.output_dir.exists():
-            shutil.rmtree(args.output_dir)
 
-        shutil.copytree(args.nerpa_results, args.output_dir)
+def run_params_for_index(args: argparse.Namespace) -> dict:
+    """The parameters worth showing in the list of runs."""
+    return {
+        "nerpa_match_ids": args.nerpa_match_ids,
+        "mode": "de-novo" if args.de_novo_mode else "template-based",
+        "max_edits": args.max_edits,
+        "num_variants_per_num_edits": args.num_variants_per_num_edits,
+        "num_variants_per_scaffold": args.num_variants_per_scaffold,
+        "spectra": str(args.spectra),
+        "kakapo_mode": args.kakapo_mode,
+    }
 
+
+def create_logger(nerpa_root: Path, run_dir: Path) -> NerpaLogger:
     logging_config = LoggingConfig(
         cfg={
             "log_file": "nerpa_ms.log",
@@ -399,59 +388,72 @@ def main() -> int:
             "stdout_log_level": "INFO",
         },
         nerpa_dir=nerpa_root,
-        main_out_dir=args.output_dir,
+        main_out_dir=run_dir,
     )
-    log = NerpaLogger(logging_config)
+    return NerpaLogger(logging_config)
+
+
+def run_nerpa_ms(nerpa_root: Path, args: argparse.Namespace, run_dir: Path, log: NerpaLogger) -> None:
+    nerpa_ms_core_out = run_dir / "nerpa_ms_results"
+    nerpa_ms_core(
+        nerpa_root=nerpa_root,
+        nerpa_results=args.nerpa_results,
+        output_dir=nerpa_ms_core_out,
+        log=log,
+        nerpa_match_ids=args.nerpa_match_ids,
+        de_novo_mode=args.de_novo_mode,
+        max_edits=args.max_edits,
+        num_variants_per_num_edits=args.num_variants_per_num_edits,
+        num_variants_per_scaffold=args.num_variants_per_scaffold,
+        debug_messages=args.debug_messages,
+        write_alignments=args.write_alignments,
+        draw_hmm_opt_paths=args.draw_hmm_opt_paths,
+        draw_hmm_dag_opt_paths=args.draw_hmm_dag_opt_paths,
+        draw_output_variants=args.draw_output_variants,
+    )
+
+    nerpa_ms_varquest_out = run_dir / "nerpa_ms_varquest_results"
+    nerpa_ms_varquest(
+        nerpa_root=nerpa_root,
+        nerpa_ms_core_results_dir=nerpa_ms_core_out,
+        spectra_path=args.spectra,
+        output_dir=nerpa_ms_varquest_out,
+        log=log,
+        mode=args.kakapo_mode,
+    )
+    log.info(f"Nerpa-MS results written to: {nerpa_ms_varquest_out}")
+
+    spectra_matches_filtering_config = SpectraMatchesFilteringConfig(
+        max_spectra_matches_per_nerpa_match=None,
+        max_spectra_matches_per_nrp_candidate=1
+    )
+    build_html_report(
+        nerpa_root=nerpa_root,
+        nerpa_results=args.nerpa_results,
+        report_out_dir=run_dir,
+        nerpa_ms_core_results=nerpa_ms_core_out,
+        nerpa_ms_varquest_results=nerpa_ms_varquest_out,
+        monomer_names_helper=get_monomer_names_helper(),
+        spectra_matches_filterin_config=spectra_matches_filtering_config,
+        template_free=args.de_novo_mode,
+        spectra_path=args.spectra,
+    )
+
+
+def main() -> int:
+    nerpa_root = Path(__file__).parent.resolve()
+    args = parse_args()
+
+    run_name = args.run_name or default_run_name(args)
+    run_dir = runs.create_run_dir(args.nerpa_results, run_name)
+    runs.write_run_params(run_dir, run_params_for_index(args))
+
+    log = create_logger(nerpa_root, run_dir)
     log.start()
-
     try:
-        if args.nerpa_results is not None:
-            log.info(f"Copied Nerpa results from: {args.nerpa_results}")
-
-        nerpa_ms_core_out = args.output_dir / "nerpa_ms_results"
-        nerpa_ms_core(
-            nerpa_root=nerpa_root,
-            nerpa_results=args.output_dir,
-            output_dir=nerpa_ms_core_out,
-            log=log,
-            nerpa_match_ids=args.nerpa_match_ids,
-            de_novo_mode=args.de_novo_mode,
-            max_edits=args.max_edits,
-            num_variants_per_num_edits=args.num_variants_per_num_edits,
-            num_variants_per_scaffold=args.num_variants_per_scaffold,
-            debug_messages=args.debug_messages,
-            write_alignments=args.write_alignments,
-            draw_hmm_opt_paths=args.draw_hmm_opt_paths,
-            draw_hmm_dag_opt_paths=args.draw_hmm_dag_opt_paths,
-            draw_output_variants=args.draw_output_variants,
-        )
-
-        nerpa_ms_varquest_out = args.output_dir / "nerpa_ms_varquest_results"
-        nerpa_ms_varquest(
-            nerpa_root=nerpa_root,
-            nerpa_ms_core_results_dir=nerpa_ms_core_out,
-            spectra_path=args.spectra,
-            output_dir=nerpa_ms_varquest_out,
-            log=log,
-            mode=args.kakapo_mode,
-        )
-        log.info(f"Nerpa-MS results written to: {nerpa_ms_varquest_out}")
-
-        monomer_names_helper = get_monomer_names_helper()
-        spectra_matches_filtering_config = SpectraMatchesFilteringConfig(
-            max_spectra_matches_per_nerpa_match=None,
-            max_spectra_matches_per_nrp_candidate=1
-        )
-        build_html_report(
-            nerpa_root=nerpa_root,
-            nerpa_results=args.output_dir,
-            nerpa_ms_core_results=nerpa_ms_core_out,
-            nerpa_ms_varquest_results=nerpa_ms_varquest_out,
-            monomer_names_helper=monomer_names_helper,
-            spectra_matches_filterin_config=spectra_matches_filtering_config,
-            template_free=args.de_novo_mode,
-            spectra_path=args.spectra,
-        )
+        log.info(f"Candidate generation run folder: {run_dir}")
+        run_nerpa_ms(nerpa_root, args, run_dir, log)
+        runs.refresh_runs_index(args.nerpa_results)
     except Exception:
         log.exception("Nerpa-MS failed")
         return 1
