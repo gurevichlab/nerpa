@@ -21,7 +21,7 @@ import os
 import sys
 from pathlib import Path
 import polars as pl
-import yaml
+import json
 from typing import Dict, List
 import argparse
 from joblib import Parallel, delayed
@@ -95,10 +95,10 @@ def get_nrp_ids(nerpa_results_single: Path) -> List[str]:
     nrp_representatives_path = (
         nerpa_results_single
         / "preprocessed_input"
-        / "NRP_representatives.yaml"
+        / "NRP_representatives.json"
     )
     with nrp_representatives_path.open() as f:
-        nrp_representatives = yaml.safe_load(f)
+        nrp_representatives = json.load(f)
     return [entry['nrp_id'][0] for entry in nrp_representatives]
 
 

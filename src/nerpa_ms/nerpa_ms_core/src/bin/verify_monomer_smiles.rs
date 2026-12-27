@@ -107,7 +107,7 @@ fn parse_smiles(
         .join("../../../scripts/for_rust_core/smiles_to_parsed_rban_records.py");
     let work_dir = tempfile::tempdir().context("Could not create rBAN working directory")?;
     let input_path = work_dir.path().join("structures.json");
-    let parsed_path = work_dir.path().join("parsed_rban_records.yaml");
+    let parsed_path = work_dir.path().join("parsed_rban_records.json");
     let structures: Vec<_> = candidates
         .iter()
         .enumerate()
@@ -135,7 +135,7 @@ fn parse_smiles(
     let file =
         File::open(&parsed_path).context("rBAN preprocessing did not write parsed records")?;
     let records: Vec<Parsed_rBAN_Record> =
-        serde_yaml::from_reader(file).context("Could not read parsed rBAN records")?;
+        serde_json::from_reader(std::io::BufReader::new(file)).context("Could not read parsed rBAN records")?;
     let mut by_id = HashMap::new();
     for record in records {
         ensure!(

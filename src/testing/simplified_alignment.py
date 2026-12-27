@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import defaultdict
 from pathlib import Path
 
-import yaml
+import json
 from itertools import zip_longest
 from typing import Optional, Tuple, List, NamedTuple, Iterable
 
@@ -30,29 +30,17 @@ class SimplifiedAlignmentStep(NamedTuple):
 SimplifiedAlignment = List[SimplifiedAlignmentStep]
 
 
-# ---- PyYAML helper to force flow style on selected sequences ----
-class FlowSeq(list):
-    """Marker for sequences that should be dumped in flow style (inline)."""
-    pass
-
-
-def _repr_flowseq(dumper, data):
-    return dumper.represent_sequence('tag:yaml.org,2002:seq', data, flow_style=True)
-
-
-yaml.add_representer(FlowSeq, _repr_flowseq)
-
-
 def _wrap_alignment(al: SimplifiedAlignment):
+    # [[gene_id, a_domain_idx] or None, monomer] per step -- the format of curated_alignments.json
     wrapped = []
     for ad_id, monomer in al:
-        first = FlowSeq(list(ad_id)) if ad_id is not None else None
-        wrapped.append(FlowSeq([first, monomer]))
+        first = list(ad_id) if ad_id is not None else None
+        wrapped.append([first, monomer])
     return wrapped
 
 
 def simplified_alignment_to_str(al: SimplifiedAlignment) -> str:
-    return yaml.dump(_wrap_alignment(al), default_flow_style=False, sort_keys=False)
+    return json.dumps(_wrap_alignment(al), indent=2)
 
 
 def simplify_alignment(al: Alignment, index_offset: int = 0) -> SimplifiedAlignment:

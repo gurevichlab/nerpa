@@ -8,7 +8,7 @@ from src.benchmarking.data_frames import (
 import polars as pl
 from pathlib import Path
 from src.testing.testing_types import CuratedAlignment
-import yaml
+import json
 import argparse
 
 def parse_arguments() -> argparse.Namespace:
@@ -32,9 +32,10 @@ def main():
     args = parse_arguments()
     
     mibig_bgcs_info = MIBiG_BGCs_Info.from_csv(args.mibig_bgcs_info)
+    curated_alignments_data = json.loads(args.curated_alignments.read_text(encoding="utf-8"))
     curated_alignments: list[CuratedAlignment] = [
-        CuratedAlignment.from_yaml_dict(test_match_dict)
-        for test_match_dict in yaml.safe_load(args.curated_alignments.open('r'))
+        CuratedAlignment.from_dict(test_match_dict)
+        for test_match_dict in curated_alignments_data["curated_alignments"]
     ]
 
     training_bgcs: list[str] = sorted(ca.mibig_id for ca in curated_alignments)

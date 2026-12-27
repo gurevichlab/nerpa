@@ -7,7 +7,7 @@ from typing import (
 )
 
 import polars as pl
-import yaml
+import json
 import networkx as nx
 
 from src.config import load_monomer_names_helper
@@ -138,7 +138,7 @@ def parse_args(nerpa_root: Path) -> argparse.Namespace:
         / 'data'
         / 'input'
         / 'preprocessed'
-        / 'pnrpdb2_expanded_parsed_rban_records.yaml'
+        / 'pnrpdb2_expanded_parsed_rban_records.json'
     )
     parser.add_argument(
         '--pnrpdb2-preprocessed',
@@ -197,7 +197,7 @@ def main():
     print(f'Loading preprocessed data from {preprocessed_dir}...')
     rban_records = [
         Parsed_rBAN_Record.from_dict(record_dict)
-        for record_dict in yaml.safe_load(args.pnrpdb2_preprocessed.read_text())
+        for record_dict in json.loads(args.pnrpdb2_preprocessed.read_text())
     ]
     print(f'Loaded {len(rban_records)} rBAN records')
     nrp_variants = rban_records_to_nrp_variants(rban_records)

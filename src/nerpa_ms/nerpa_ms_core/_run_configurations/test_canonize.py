@@ -14,7 +14,7 @@ if not (nerpa_root / "nerpa.py").exists():
 rban_records_path = (
     nerpa_root
     / "data/input/preprocessed"
-    / "pnrpdb2_mibig_norine_parsed_rban_records.yaml"
+    / "pnrpdb2_mibig_norine_parsed_rban_records.json"
 )
 
 command = ' '.join([

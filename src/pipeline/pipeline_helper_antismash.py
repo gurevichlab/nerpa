@@ -24,7 +24,7 @@ from src.pipeline.parse_antismash_parallel import extract_bgc_variants_from_anti
 from pathlib import Path
 import json
 import shutil
-import yaml
+from src.build_output.json_io import read_json
 from dataclasses import dataclass
 from itertools import chain
 from joblib import Parallel, delayed
@@ -54,14 +54,14 @@ class PipelineHelper_antiSMASH:
         self.log.info('Loading preprocessed BGC variants')
 
         if self.args.bgc_variants.is_dir():
-            files_with_bgc_variants = filter(lambda f: f.suffix in ('.yml', '.yaml'),
+            files_with_bgc_variants = filter(lambda f: f.suffix == '.json',
                                              self.args.bgc_variants.iterdir())
         else:
             files_with_bgc_variants = [self.args.bgc_variants]
 
-        return [BGC_Variant.from_dict(yaml_record)
+        return [BGC_Variant.from_dict(record)
                 for file_with_bgc_variants in files_with_bgc_variants
-                for yaml_record in yaml.safe_load(file_with_bgc_variants.read_text())]
+                for record in read_json(file_with_bgc_variants)]
 
 
     def copy_preprocessed_antismash_bgcs(self):

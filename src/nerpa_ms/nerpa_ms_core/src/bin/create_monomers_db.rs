@@ -18,7 +18,7 @@ use clap::Parser;
 #[derive(Debug, Parser)]
 #[command(name = "create_monomers_db")]
 pub struct Cli {
-    /// Base structure collection: YAML or JSON files with lists of Parsed_rBAN_Record objects
+    /// Base structure collection: JSON files with lists of Parsed_rBAN_Record objects
     #[arg(long, required = true, num_args = 1..)]
     pub base_rban_records: Vec<PathBuf>,
 
@@ -50,15 +50,8 @@ use std::collections::BTreeMap;
 fn load_records(path: &Path) -> Result<Vec<Parsed_rBAN_Record>> {
     let filename = path.display();
     let file = std::fs::File::open(path).with_context(|| format!("Failed to open {filename}"))?;
-    if path
-        .extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
-    {
-        serde_json::from_reader(std::io::BufReader::new(file))
-            .with_context(|| format!("Failed to parse JSON in {filename}"))
-    } else {
-        serde_yaml::from_reader(file).with_context(|| format!("Failed to parse YAML in {filename}"))
-    }
+    serde_json::from_reader(std::io::BufReader::new(file))
+        .with_context(|| format!("Failed to parse JSON in {filename}"))
 }
 
 fn main() -> Result<()> {

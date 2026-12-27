@@ -31,7 +31,7 @@ from src.rban_parsing.nrp_variant_types import (
 )
 
 from src.generic.graphs import DSU
-import yaml
+import json
 
 PCS = PNRPDB_Compound_Similarity
 BGC_ID = str
@@ -198,8 +198,8 @@ class PlotsDataHelper:
         self.pnrpdb_info = PNRPDB_Info.from_csv(pnrpdb_info_path)
         self.pnrpdb_compound_similarity = PNRPDB_Compound_Similarity.from_csv(pnrpdb_compound_similarity_path)
         curated_alignments = [
-            CuratedAlignment.from_yaml_dict(test_match_dict)
-            for test_match_dict in yaml.safe_load(curated_alignments_path.open('r'))
+            CuratedAlignment.from_dict(test_match_dict)
+            for test_match_dict in json.load(curated_alignments_path.open('r'))
         ]
         self.training_bgcs = set(
             test_match.mibig_id

@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
 from more_itertools import split_at
 
@@ -11,6 +12,7 @@ from src.general_type_aliases import LogProb, Prob
 from src.matching.alignment_step_type import AlignmentStep
 from src.matching.alignment_type import Alignment, alignment_from_str, show_alignment
 from src.rban_parsing.nrp_variant_types import NRP_Variant_ID
+from src.rban_parsing.rban_monomer import rBAN_idx
 
 
 @dataclass
@@ -22,6 +24,7 @@ class Match:
     score: LogProb
     p_value: Optional[Prob]
     alignment: Alignment
+    nrp_linearization: Optional[List[rBAN_idx]] = None  # the matched linearization; Nerpa-MS needs it
 
     def to_dict(self) -> dict:
         return {
@@ -32,6 +35,7 @@ class Match:
             "score": self.score,
             "p_value": self.p_value,
             "alignment": [dict(step.to_dict()) for step in self.alignment],
+            "nrp_linearization": self.nrp_linearization,
         }
 
     @classmethod
@@ -46,7 +50,8 @@ class Match:
                    nrp_variant_id=NRP_Variant_ID(**data["nrp_variant_id"]),
                    score=data["score"] if "score" in data else data["log_odds_vs_avg_bgc"],
                    p_value=data.get("p_value"),
-                   alignment=[AlignmentStep.from_dict(step) for step in alignment_data])
+                   alignment=[AlignmentStep.from_dict(step) for step in alignment_data],
+                   nrp_linearization=data.get("nrp_linearization"))
 
     def __str__(self) -> str:
         return "\n".join([
@@ -60,6 +65,7 @@ class Match:
             f"NRP_variant: {self.nrp_variant_id.variant_idx}",
             f"Score: {self.score}",
             f"P-value: {self.p_value}",
+            f"NRP_linearization: {json.dumps(self.nrp_linearization)}",
             "Alignment:",
             show_alignment(self.alignment),
             "",
@@ -101,4 +107,6 @@ class Match:
                    nrp_variant_id=NRP_Variant_ID(nrp_id=data["NRP"], variant_idx=int(nrp_variant)),
                    score=float(score),
                    p_value=optional_float(data.get("P-value")),
-                   alignment=alignment)
+                   alignment=alignment,
+                   # older text files don't have this line
+                   nrp_linearization=json.loads(data.get("NRP_linearization", "null")))

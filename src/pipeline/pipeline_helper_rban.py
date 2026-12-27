@@ -20,7 +20,7 @@ from src.pipeline.rban_helper import rBAN_Helper
 from pathlib import Path
 import csv
 import json
-import yaml
+from src.build_output.json_io import read_json
 from dataclasses import dataclass
 from itertools import chain
 
@@ -40,14 +40,14 @@ class PipelineHelper_rBAN:
         self.log.info('Loading preprocessed NRP variants')
 
         if self.args.nrp_variants.is_dir():
-            files_with_nrp_variants = filter(lambda f: f.suffix in ('.yml', '.yaml'),
+            files_with_nrp_variants = filter(lambda f: f.suffix == '.json',
                                              self.args.nrp_variants.iterdir())
         else:
             files_with_nrp_variants = [self.args.nrp_variants]
 
-        return [NRP_Variant.from_dict(yaml_record)
+        return [NRP_Variant.from_dict(record)
                 for file_path in files_with_nrp_variants
-                for yaml_record in yaml.safe_load(file_path.read_text())]
+                for record in read_json(file_path)]
 
     def set_rban_helper(self):
         custom_monomers = list(chain(*(json.load(path_to_monomers.open('r'))

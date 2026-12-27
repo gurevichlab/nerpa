@@ -178,7 +178,7 @@ def parse_args():
         "--curated-alignments",
         type=Path,
         required=True,
-        help="Path to the YAML file with the manually curated alignments"
+        help="Path to the JSON file with the manually curated alignments"
     )
 
     parser.add_argument("--output-dir", type=Path, required=True, help="Directory to save the generated plots")

@@ -12,7 +12,7 @@ use nerpa_ms_core::data_types::parsed_rban_record::Parsed_rBAN_Record;
 #[derive(Debug, Parser)]
 #[command(about = "Compare regenerated SMILES with rBAN metadata SMILES")]
 struct Cli {
-    /// YAML file containing a list of Parsed_rBAN_Record objects.
+    /// JSON file containing a list of Parsed_rBAN_Record objects.
     #[arg(long)]
     parsed_rban_records: PathBuf,
 
@@ -82,8 +82,8 @@ fn read_records(input_path: &Path) -> Result<Vec<Parsed_rBAN_Record>> {
     let input_file = File::open(input_path)
 	    .with_context(|| format!("failed to open {}", input_path.display()))?;
 
-    serde_yaml::from_reader(input_file)
-	    .with_context(|| format!("failed to parse YAML {}", input_path.display()))
+    serde_json::from_reader(std::io::BufReader::new(input_file))
+	    .with_context(|| format!("failed to parse JSON {}", input_path.display()))
 }
 
 fn test_record(

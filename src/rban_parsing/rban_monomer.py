@@ -32,7 +32,7 @@ class rBAN_Monomer(NamedTuple):
                 'rban_idx': self.rban_idx,}
 
     @classmethod
-    def from_yaml_dict(cls, data: dict | list) -> rBAN_Monomer:
+    def from_dict(cls, data: dict | list) -> rBAN_Monomer:
         if isinstance(data, list):
             return cls.from_list(data)
 

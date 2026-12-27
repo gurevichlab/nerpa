@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import networkx as nx
-import yaml
+import json
 
 def rban_record_to_graph(record: Parsed_rBAN_Record) -> nx.Graph:
     g: nx.Graph = nx.Graph()
@@ -24,10 +24,10 @@ def rban_record_to_graph(record: Parsed_rBAN_Record) -> nx.Graph:
     return g
 
 
-def load_graphs_by_id(yaml_file: Path) -> List[Tuple[str, nx.Graph]]:
-    data = yaml.safe_load(yaml_file.read_text())
+def load_graphs_by_id(json_file: Path) -> List[Tuple[str, nx.Graph]]:
+    data = json.loads(json_file.read_text())
     if not isinstance(data, list) or not all(isinstance(x, dict) for x in data):
-        raise SystemExit('YAML must be a list of dicts')
+        raise SystemExit('JSON must be a list of dicts')
 
     rban_records = [
         Parsed_rBAN_Record.from_dict(data_item)
@@ -131,7 +131,7 @@ def ged(
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description='Compute pairwise thresholded graph edit distances (GED) for Parsed_rBAN_Record objects.')
-    p.add_argument('--input', type=Path, help='YAML file containing a list of Parsed_rBAN_Record objects (as dicts)')
+    p.add_argument('--input', type=Path, help='JSON file containing a list of Parsed_rBAN_Record objects (as dicts)')
     p.add_argument('--max-allowed-distance',
                    type=int,
                    default=3,

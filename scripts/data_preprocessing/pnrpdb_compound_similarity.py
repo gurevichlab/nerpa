@@ -13,7 +13,7 @@ from typing import (
     Optional,
 )
 
-import yaml
+import json
 import copy
 
 from src.monomer_names_helper.monomer_names_helper import Chirality
@@ -279,7 +279,7 @@ def parse_args(nerpa_dir: Path) -> argparse.Namespace:
         / "data"
         / "input"
         / "preprocessed"
-        / "pnrpdb2_parsed_rban_records.yaml"
+        / "pnrpdb2_parsed_rban_records.json"
     )
     parser.add_argument(
         "--preprocessed-nrps",
@@ -335,7 +335,7 @@ def main():
     print(f'Loading rBAN records variants from {args.preprocessed_nrps}...')
     rban_records = [
          Parsed_rBAN_Record.from_dict(record)
-         for record in yaml.safe_load(args.preprocessed_nrps.open())
+         for record in json.load(args.preprocessed_nrps.open())
     ]
     nrp_variants = rban_records_to_nrp_variants(rban_records)
     nrp_variants.sort(key=lambda nrp: nrp.nrp_variant_id.nrp_id)

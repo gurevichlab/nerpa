@@ -2,7 +2,7 @@ import argparse
 from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
-import yaml
+import json
 from typing import List, Dict
 
 from src.generic.plots import my_new_figure
@@ -153,10 +153,10 @@ def load_nerpa2_matches(args: argparse.Namespace) -> List[SimplifiedMatch]:
         print(f"Loading Nerpa 2 matches from {args.nerpa2_matches}")
         matches_file = args.nerpa2_matches
     else:
-        print(f"Loading Nerpa 2 matches from {args.nerpa2_results / 'matches_details' / 'matches.yaml'}")
-        matches_file = args.nerpa2_results / 'matches_details' / 'matches.yaml'
+        print(f"Loading Nerpa 2 matches from {args.nerpa2_results / 'matches_details' / 'matches.json'}")
+        matches_file = args.nerpa2_results / 'matches_details' / 'matches.json'
 
-    match_dicts = yaml.safe_load(matches_file.read_text())
+    match_dicts = json.loads(matches_file.read_text())
     simplified_matches = [
         nerpa2_match_to_simplified_match(Match.from_dict(match_dict))
         for match_dict in match_dicts
@@ -177,8 +177,8 @@ def nerpa1_vs_nerpa2(args: argparse.Namespace) -> None:
     print(f'Loaded {len(nerpa2_matches)} Nerpa 2 matches.')
 
     print('Loading approved test matches...')
-    test_matches = [CuratedAlignment.from_yaml_dict(item)
-                    for item in yaml.safe_load(args.approved_matches_yaml.read_text())]
+    test_matches = [CuratedAlignment.from_dict(item)
+                    for item in json.loads(args.approved_matches_json.read_text())]
     print(f'Loaded {len(test_matches)} approved test matches.')
 
     # Create a dictionary of match sets
@@ -201,7 +201,7 @@ def parse_args() -> argparse.Namespace:
     - You can provide a single --nerpa-dir to derive the original defaults, or
       override any path individually with the specific flags.
     - Returns an argparse.Namespace with attributes:
-      nerpa1_results, nerpa2_results, approved_matches_yaml, plots_dir
+      nerpa1_results, nerpa2_results, approved_matches_json, plots_dir
     """
     parser = argparse.ArgumentParser(description="Override nerpa paths")
     parser.add_argument(
@@ -220,13 +220,13 @@ def parse_args() -> argparse.Namespace:
         "--nerpa2-matches",
         type=Path,
         default=None,
-        help="path to nerpa2 matches.yaml (overrides --nerpa2-results)",
+        help="path to nerpa2 matches.json (overrides --nerpa2-results)",
     )
     parser.add_argument(
-        "--approved-matches-yaml",
+        "--approved-matches-json",
         type=Path,
         default=None,
-        help="path to approved_matches.yaml",
+        help="path to approved_matches.json",
     )
     parser.add_argument(
         "--plots-dir",
@@ -239,24 +239,24 @@ def parse_args() -> argparse.Namespace:
     return ns
 
 
-def filter_matches_for_testing(matches_yaml: Path,
-                               approved_matches_yaml: Path,
-                               output_yaml: Path) -> None:
+def filter_matches_for_testing(matches_json: Path,
+                               approved_matches_json: Path,
+                               output_json: Path) -> None:
     def match_key_from_match_dict(match_dict: dict) -> tuple[str, str]:
         return (Path(match_dict['bgc_variant_id']['bgc_id']['antiSMASH_file']).stem,
                 match_dict['nrp_variant_id']['nrp_id'])
 
     approved_matches = [
-        CuratedAlignment.from_yaml_dict(match_dict)
-        for match_dict in yaml.safe_load(approved_matches_yaml.read_text())
+        CuratedAlignment.from_dict(match_dict)
+        for match_dict in json.loads(approved_matches_json.read_text())
     ]
     approved_keys = {(tm.mibig_id, tm.nrp_id) for tm in approved_matches}
 
-    matches = yaml.safe_load(matches_yaml.read_text())
+    matches = json.loads(matches_json.read_text())
     filtered_matches = [match_dict for match_dict in matches
                         if match_key_from_match_dict(match_dict) in approved_keys]
     print(f"Filtered matches: {len(filtered_matches)} out of {len(matches)}")
-    output_yaml.write_text(yaml.dump(filtered_matches, default_flow_style=False, sort_keys=False))
+    output_json.write_text(json.dumps(filtered_matches, indent=2))
 
 
 
@@ -267,5 +267,5 @@ if __name__ == '__main__':
 
     nerpa1_vs_nerpa2(args=args)
     # filter_matches_for_testing(args.nerpa2_matches,
-    #                            args.approved_matches_yaml,
+    #                            args.approved_matches_json,
     #                            nerpa_dir / 'benchmarking/alignment_reconstruction/nerpa2_matches_filtered_for_testing.yaml')

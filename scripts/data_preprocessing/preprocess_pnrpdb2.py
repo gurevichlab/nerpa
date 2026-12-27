@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Dict, List, Tuple, NamedTuple, Optional, Callable, Hashable
 import argparse
 
-import yaml
 
 from src.rban_parsing.rban_parser import Parsed_rBAN_Record
 import re
@@ -59,14 +58,13 @@ def run_nerpa_on_pnrpdb2(
 def load_nrp_to_representative(
         nerpa_results: Path,
 ) -> Dict[str, str]:
-    import yaml
     nrp_representatives_path = (
         nerpa_results
         / 'preprocessed_input'
-        / 'NRP_representatives.yaml'
+        / 'NRP_representatives.json'
     )
     with nrp_representatives_path.open() as f:
-        nrp_representatives = yaml.safe_load(f)
+        nrp_representatives = json.load(f)
     nrp_id_to_repr_id = {entry['nrp_id'][0]: entry['representative_id'][0]
                          for entry in nrp_representatives}
     return nrp_id_to_repr_id
@@ -235,15 +233,15 @@ def handle_pnrpdb_expanded(
         antismash_results=antismash_results,
     )
 
-    # copy the parsed_rban_records.yaml from the nerpa output to the preprocessed directory
+    # copy the parsed_rban_records.json from the nerpa output to the preprocessed directory
     source_path = (
         nerpa_output_dir_expanded
         / "preprocessed_input"
-        / "parsed_rban_records.yaml"
+        / "parsed_rban_records.json"
     )
     destination_path = (
         preprocessed_dir
-        / f"{table_name_prefix}_expanded_parsed_rban_records.yaml"
+        / f"{table_name_prefix}_expanded_parsed_rban_records.json"
     )
     shutil.copy2(source_path, destination_path)
 
@@ -292,8 +290,8 @@ def main() -> None:
 
     rban_records: List[Parsed_rBAN_Record] = [
         Parsed_rBAN_Record.from_dict(record)
-        for record in yaml.safe_load(
-            (nerpa_results / "preprocessed_input" / "parsed_rban_records.yaml").open()
+        for record in json.load(
+            (nerpa_results / "preprocessed_input" / "parsed_rban_records.json").open()
         )
     ]
     processed_ids: set[str] = set(nrp_id_to_repr_id)
@@ -384,7 +382,7 @@ def main() -> None:
             f.write(table.readme)
 
         # Dump the subset of rBAN records corresponding to the NRP IDs in this table
-        rban_records_out_path = args.preprocessed_dir / f'{table.name}_parsed_rban_records.yaml'
+        rban_records_out_path = args.preprocessed_dir / f'{table.name}_parsed_rban_records.json'
 
         rban_records_subset = [
             rban_record.to_dict()
@@ -393,16 +391,16 @@ def main() -> None:
         ]
 
         with open(rban_records_out_path, 'w') as f:
-            yaml.dump(rban_records_subset, f)
+            json.dump(rban_records_subset, f, indent=2)
 
     # 5. Dump the unfiltered preprocessed rBAN records
     # (including the records that Nerpa was unable to process)
     all_rban_records_out_path = (
         args.preprocessed_dir
-        / f'{args.pnrpdb2_raw.stem}_parsed_rban_records.yaml'
+        / f'{args.pnrpdb2_raw.stem}_parsed_rban_records.json'
     )
     with open(all_rban_records_out_path, 'w') as f:
-        yaml.dump([rban_record.to_dict() for rban_record in rban_records], f)
+        json.dump([rban_record.to_dict() for rban_record in rban_records], f, indent=2)
 
 
 if __name__ == '__main__':

@@ -8,10 +8,14 @@ from src.antismash_parsing.bgc_variant_types import (
     BGC_Module,
     BGC_Module_Modification,
 )
-from src.hmm.hmm_scoring_config import ChiralityMatch, MethylationMatch
+from src.hmm.hmm_scoring_config import (
+    ChiralityMatch,
+    MethylationMatch,
+    compute_insert_log_prob_components,
+)
 from src.hmm.hmm_scoring_helper import HMMScoringHelper
 from src.hmm.hmm_scoring_types import (
-    ScoreComponentProbabilities,
+    LogProbScoreComponents,
     ScoringScheme,
     ScoringSchemeName,
 )
@@ -47,12 +51,27 @@ class HMMScoringHelperTest(unittest.TestCase):
         )
 
         average_bgc_background = {
-            self.alanine: ScoreComponentProbabilities(
-                residue=0.08,
-                methylation=0.25,
-                chirality=0.30,
+            self.alanine: LogProbScoreComponents(
+                residue_score=math.log(0.08),
+                methylation_score=math.log(0.25),
+                chirality_score=math.log(0.30),
+            ),
+            self.pks_monomer: LogProbScoreComponents(
+                residue_score=math.log(0.05),
+                methylation_score=math.log(0.75),
+                chirality_score=math.log(0.70),
             ),
         }
+        insert_log_prob_components = compute_insert_log_prob_components(
+            insert_residue_probabilities={
+                NerpaResidue("Ala"): 0.7,
+                SPECIAL_RESIDUES.pks: 0.3,
+            },
+            norine_mods_freqs={
+                MODIFICATION_TYPE.METHYLATION: 0.2,
+                MODIFICATION_TYPE.EPIMERIZATION: 0.4,
+            },
+        )
         scoring_config = SimpleNamespace(
             methylation_score={
                 MethylationMatch(False, False): math.log(0.9),
@@ -68,22 +87,19 @@ class HMMScoringHelperTest(unittest.TestCase):
                 ChiralityMatch(True, Chirality.D): math.log(0.8),
                 ChiralityMatch(True, Chirality.UNKNOWN): math.log(0.5),
             },
-            insert_residue_probabilities={
-                NerpaResidue("Ala"): 0.7,
-                SPECIAL_RESIDUES.pks: 0.3,
-            },
-            norine_mods_freqs={
-                MODIFICATION_TYPE.METHYLATION: 0.2,
-                MODIFICATION_TYPE.EPIMERIZATION: 0.4,
-            },
+            insert_log_prob_components_for_monomer=(
+                insert_log_prob_components.__getitem__
+            ),
             scoring_schemes={
                 ScoringSchemeName.LOG_PROBS: ScoringScheme(
                     include_chirality=True,
-                    background_probabilities=None,
+                    allow_unknown_chirality=True,
+                    background_log_probs=None,
                 ),
                 ScoringSchemeName.NERPA: ScoringScheme(
                     include_chirality=True,
-                    background_probabilities=average_bgc_background,
+                    allow_unknown_chirality=True,
+                    background_log_probs=average_bgc_background,
                 ),
             },
         )
@@ -120,10 +136,12 @@ class HMMScoringHelperTest(unittest.TestCase):
             normalized_score: float,
             monomer: NRP_Monomer,
     ) -> None:
-        background_log_prob = self.helper.background_log_prob(
-            monomer,
-            ScoringSchemeName.NERPA,
-        )
+        nerpa_scheme = self.helper.scoring_config.scoring_schemes[
+            ScoringSchemeName.NERPA
+        ]
+        background_log_prob = nerpa_scheme.background_log_prob_compts(
+            monomer
+        ).total_score()
         self.assertAlmostEqual(
             raw_log_prob - background_log_prob,
             normalized_score,
@@ -133,11 +151,13 @@ class HMMScoringHelperTest(unittest.TestCase):
         raw_components = self.helper.match_log_prob_components(
             self.module,
             self.alanine,
+            pks_domains_in_bgc=False,
         )
-        normalized_components = self.helper.score_components(
+        normalized_components = self.helper.normalize_score_components(
             raw_components,
             self.alanine,
             ScoringSchemeName.NERPA,
+            pks_domains_in_bgc=False,
         )
 
         self.assert_inside_outside_normalization_equal(
@@ -150,17 +170,21 @@ class HMMScoringHelperTest(unittest.TestCase):
         raw_components = self.helper.match_log_prob_components(
             self.module,
             self.alanine,
+            pks_domains_in_bgc=False,
         )
-        expected_components = self.helper.score_components(
+        expected_components = self.helper.normalize_score_components(
             raw_components,
             self.alanine,
             ScoringSchemeName.NERPA,
+            pks_domains_in_bgc=False,
         )
 
         self.assertEqual(
             self.helper.match_log_odds_components(
                 self.module,
                 self.alanine,
+                ScoringSchemeName.NERPA,
+                pks_domains_in_bgc=False,
             ),
             expected_components,
         )
@@ -169,12 +193,14 @@ class HMMScoringHelperTest(unittest.TestCase):
         for monomer in (self.alanine, self.pks_monomer):
             with self.subTest(monomer=monomer):
                 raw_components = self.helper.insert_log_prob_components(
-                    monomer
+                    monomer,
+                    pks_domains_in_bgc=False,
                 )
-                normalized_components = self.helper.score_components(
+                normalized_components = self.helper.normalize_score_components(
                     raw_components,
                     monomer,
                     ScoringSchemeName.NERPA,
+                    pks_domains_in_bgc=False,
                 )
 
                 self.assert_inside_outside_normalization_equal(

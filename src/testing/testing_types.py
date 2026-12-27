@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, asdict
 
+import json
 import yaml
 from enum import Enum, StrEnum
 from pathlib import Path
@@ -94,8 +95,8 @@ class CuratedAlignment:
                    acceptable_alternative_alignments=[])
 
 
-    def to_yaml_obj(self):
-        """Return a dict representation with flow sequences, ready for YAML dump."""
+    def to_json_obj(self):
+        """Return a dict representation, ready for JSON dump."""
         data = asdict(self)
         data["true_alignment"] = _wrap_alignment(self.true_alignment)
         data["acceptable_alternative_alignments"] = [
@@ -103,22 +104,18 @@ class CuratedAlignment:
         ]
         return data
 
-    def to_yaml_str(self) -> str:
-        """Dump a single TestMatch as a YAML string."""
-        return yaml.dump(self.to_yaml_obj(), default_flow_style=False, sort_keys=False)
+    def to_json_str(self) -> str:
+        """Dump a single TestMatch as a JSON string."""
+        return json.dumps(self.to_json_obj(), indent=2)
 
     # ---- Dump a list of TestMatch instances ----
     @classmethod
     def dump_list_to_str(cls, matches: List[CuratedAlignment]) -> str:
-        return yaml.dump(
-            [m.to_yaml_obj() for m in matches],
-            default_flow_style=False,
-            sort_keys=False
-        )
+        return json.dumps([m.to_json_obj() for m in matches], indent=2)
 
     @classmethod
-    def from_yaml_dict(cls, data: dict) -> CuratedAlignment:
-        """Reconstruct a TestMatch instance from a YAML-decoded dictionary."""
+    def from_dict(cls, data: dict) -> CuratedAlignment:
+        """Reconstruct a TestMatch instance from a JSON-decoded dictionary."""
 
         def unwrap_alignment(al: List[dict]) -> SimplifiedAlignment:
             out = []
@@ -163,8 +160,8 @@ if __name__ == '__main__':
     assert len(test_ids) == len(set(test_ids)), "Duplicate test cases found!"
 
     old_tests_yaml = Path('/home/ilianolhin/git/nerpa2/data/for_training_and_testing/approved_matches_old.yaml')
-    old_tests = [CuratedAlignment.from_yaml_dict(old_test_yaml)
-                 for old_test_yaml in yaml.safe_load(old_tests_yaml.read_text())]
+    old_tests = [CuratedAlignment.from_dict(old_test_dict)
+                 for old_test_dict in yaml.safe_load(old_tests_yaml.read_text())]
     old_test_ids = [(test.mibig_id, test.nrp_id) for test in old_tests]
     # q: count num old tests with alternative alignments
     num_old_tests_with_alternatives = sum(1 for test in old_tests
@@ -177,5 +174,5 @@ if __name__ == '__main__':
             old_test = old_tests[old_test_ids.index((test.mibig_id, test.nrp_id))]
             tests[i] = old_test
 
-    approved_matches_yaml = Path('/home/ilianolhin/git/nerpa2/data/for_training_and_testing/new_approved_matches.yaml')
-    approved_matches_yaml.write_text(CuratedAlignment.dump_list_to_str(tests))
+    approved_matches_json = Path('/home/ilianolhin/git/nerpa2/data/for_training_and_testing/new_approved_matches.json')
+    approved_matches_json.write_text(CuratedAlignment.dump_list_to_str(tests))

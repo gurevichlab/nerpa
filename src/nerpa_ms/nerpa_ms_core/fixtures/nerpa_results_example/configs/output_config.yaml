@@ -1,13 +1,13 @@
 symlink_to_latest: latest
 configs_output: configs
 antismash_out_dir: antismash_output
-bgc_variants: preprocessed_input/BGC_variants.yaml
-bgc_representatives: preprocessed_input/BGC_representatives.yaml
-nrp_variants: preprocessed_input/NRP_variants.yaml
-nrp_representatives: preprocessed_input/NRP_representatives.yaml
+bgc_variants: preprocessed_input/BGC_variants.json
+bgc_representatives: preprocessed_input/BGC_representatives.json
+nrp_variants: preprocessed_input/NRP_variants.json
+nrp_representatives: preprocessed_input/NRP_representatives.json
 nrp_images_dir: NRP_images
-rban_graphs: preprocessed_input/rban_graphs.yaml
-parsed_rban_records: preprocessed_input/parsed_rban_records.yaml
+rban_graphs: preprocessed_input/rban_graphs.json
+parsed_rban_records: preprocessed_input/parsed_rban_records.json
 matches_details: matches_details
 report: report.tsv
 html_report: report.html
@@ -28,4 +28,5 @@ cpp_io_config:
     cpp_output_json: intermediate_files/cpp_matching_output.json
 
 hmms_nerpa_ms_json: preprocessed_input/hmms_nerpa_ms.json
+for_nerpa_ms_dir: for_nerpa_ms
 

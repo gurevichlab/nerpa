@@ -4,6 +4,7 @@ from typing import (
 )
 
 import yaml
+from src.build_output.json_io import read_json
 
 from src.aa_specificity_prediction_model.specificity_prediction_helper import SpecificityPredictionHelper
 from src.generic.functional import timing_decorator
@@ -51,9 +52,8 @@ from src.training.hmm_parameters.norine_monomers_info import NorineMonomersInfo
 
 
 def load_parsed_rban_records(parsed_rban_records_path: Path) -> List[Parsed_rBAN_Record]:
-    with parsed_rban_records_path.open('r') as f:
-        return [Parsed_rBAN_Record.from_dict(record)
-                for record in yaml.safe_load(f)]
+    return [Parsed_rBAN_Record.from_dict(record)
+            for record in read_json(parsed_rban_records_path)]
 
 class PipelineHelper:
     config: Config

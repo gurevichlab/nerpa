@@ -19,6 +19,7 @@ from src.matching.match_type import Match
 from src.monomer_names_helper.monomer_names_helper import MonomerNamesHelper
 from src.config import load_monomer_names_helper, load_config
 import subprocess
+import json
 import yaml
 from src.nerpa_ms import candidate_generation_runs as runs
 from src.nerpa_ms import candidates_tsv
@@ -155,18 +156,18 @@ def load_bgc_variants_info(nerpa_results: Path) -> BGC_Variants_Info:
     bgc_variants_path = (
         nerpa_results
         / "preprocessed_input"
-        / "BGC_variants.yaml"
+        / "BGC_variants.json"
     )
     with open(bgc_variants_path, 'r') as f:
-        bgc_variants = [BGC_Variant.from_dict(bgc_dict) for bgc_dict in yaml.safe_load(f)]
+        bgc_variants = [BGC_Variant.from_dict(bgc_dict) for bgc_dict in json.load(f)]
 
     bgc_representatives_path = (
         nerpa_results
         / "preprocessed_input"
-        / "BGC_representatives.yaml"
+        / "BGC_representatives.json"
     )
     with open(bgc_representatives_path, 'r') as f:
-        bgc_representatives_data = yaml.safe_load(f)
+        bgc_representatives_data = json.load(f)
     bgc_id_to_repr_id = {
         BGC_Variant_ID.from_dict(item['bgc_id']):
         BGC_Variant_ID.from_dict(item['representative_id'])
@@ -183,26 +184,26 @@ def load_nrp_variants_info(nerpa_results: Path) -> NRP_Variants_Info:
     parsed_rban_records_path = (
         nerpa_results
         / "preprocessed_input"
-        / "parsed_rban_records.yaml"
+        / "parsed_rban_records.json"
     )
     with open(parsed_rban_records_path, 'r') as f:
-        parsed_rban_records = [Parsed_rBAN_Record.from_dict(record) for record in yaml.safe_load(f)]
+        parsed_rban_records = [Parsed_rBAN_Record.from_dict(record) for record in json.load(f)]
 
     nrp_variants_path = (
         nerpa_results
         / "preprocessed_input"
-        / "NRP_variants.yaml"
+        / "NRP_variants.json"
     )
     with open(nrp_variants_path, 'r') as f:
-        nrp_variants = [NRP_Variant.from_dict(record) for record in yaml.safe_load(f)]
+        nrp_variants = [NRP_Variant.from_dict(record) for record in json.load(f)]
 
     nrp_representatives_path = (
         nerpa_results
         / "preprocessed_input"
-        / "NRP_representatives.yaml"
+        / "NRP_representatives.json"
     )
     with open(nrp_representatives_path, 'r') as f:
-        nrp_representatives_data = yaml.safe_load(f)
+        nrp_representatives_data = json.load(f)
     nrp_id_to_repr_id = {
         NRP_Variant_ID(*item['nrp_id']):
         NRP_Variant_ID(*item['representative_id'])
@@ -220,14 +221,21 @@ def load_matches(nerpa_results: Path) -> list[Match]:
     matches_path = (
         nerpa_results
         / "matches_details"
-        / "matches.yaml"
+        / "matches.json"
     )
     with open(matches_path, 'r') as f:
-        matches_data = yaml.safe_load(f)
+        matches_data = json.load(f)
     matches = [Match.from_dict(match_dict) for match_dict in matches_data]
     return matches
 
         
+def path_from_nerpa_output_config(nerpa_results: Path, key: str) -> Path:
+    """Looks up a path in the output config copy Nerpa saved in its results."""
+    output_config_path = nerpa_results / "configs" / "output_config.yaml"
+    output_config = yaml.safe_load(output_config_path.read_text())
+    return nerpa_results / output_config[key]
+
+
 def build_html_report(
         nerpa_root: Path,
         nerpa_results: Path,
@@ -243,6 +251,9 @@ def build_html_report(
        report_out_dir=report_out_dir,
        nerpa_root=nerpa_root,
        mode='nerpa-ms',
+       antismash_out_dir=path_from_nerpa_output_config(nerpa_results, "antismash_out_dir"),
+       antismash_bgcs_json=path_from_nerpa_output_config(nerpa_results, "bgcs"),
+       for_nerpa_ms_dir=path_from_nerpa_output_config(nerpa_results, "for_nerpa_ms_dir"),
        generated_candidate_nrps_path=nerpa_ms_core_results / "nerpa-ms-output.json",
        mass_spec_matching_results_dir=nerpa_ms_varquest_results,
        spectra=spectra_path,

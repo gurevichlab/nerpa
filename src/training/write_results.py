@@ -5,6 +5,7 @@ import polars as pl
 import yaml
 
 from src.build_output.write_results import write_yaml
+from src.build_output.json_io import write_json
 from src.training.hmm_parameters.emission_probabilities.hmm_infer_emission_params import EmissionParams
 from src.training.hmm_parameters.training_types import (
     HMM_Chosen_Steps_df,
@@ -46,7 +47,7 @@ def write_params(
     data_for_training.write_tsv(output_dir / 'data_for_training.tsv')
     estimated_transition_probs.write_tsv(output_dir / 'estimated_transition_probs.tsv')
 
-    write_yaml(emission_params._asdict(), output_dir / 'emission_params.yaml')
+    write_json(emission_params._asdict(), output_dir / 'emission_params.json')
 
     config_updates_dir = output_dir / 'config_updates'
     config_updates_dir.mkdir(exist_ok=True, parents=True)

@@ -7,7 +7,6 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Iterable
 
-import yaml
 
 
 NERPA_DIR = Path(__file__).resolve().parent.parent
@@ -44,7 +43,7 @@ def parse_arguments() -> argparse.Namespace:
         required=True,
         help=(
             "Nerpa result directory containing "
-            "preprocessed_input/BGC_variants.yaml."
+            "preprocessed_input/BGC_variants.json."
         ),
     )
     parser.add_argument(
@@ -65,7 +64,7 @@ def parse_arguments() -> argparse.Namespace:
             / "data"
             / "input"
             / "preprocessed"
-            / "pnrpdb2_expanded_parsed_rban_records.yaml"
+            / "pnrpdb2_expanded_parsed_rban_records.json"
         ),
     )
     return parser.parse_args()
@@ -75,7 +74,7 @@ def load_curated_alignments(path: Path) -> list[CuratedAlignment]:
     """Load true and acceptable alternative alignments from the curated set."""
     data = json.loads(path.read_text(encoding="utf-8"))
     return [
-        CuratedAlignment.from_yaml_dict(alignment)
+        CuratedAlignment.from_dict(alignment)
         for alignment in data["curated_alignments"]
     ]
 
@@ -84,7 +83,7 @@ def load_bgc_variants(path: Path) -> dict[str, list[BGC_Variant]]:
     """Load preprocessed BGC variants and group them by MIBiG ID."""
     variants_by_mibig_id: dict[str, list[BGC_Variant]] = defaultdict(list)
 
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data = json.loads(path.read_text(encoding="utf-8"))
     for variant_data in data:
         variant = BGC_Variant.from_dict(variant_data)
         mibig_id = variant.bgc_variant_id.bgc_id._genome_id()
@@ -95,7 +94,7 @@ def load_bgc_variants(path: Path) -> dict[str, list[BGC_Variant]]:
 
 def load_nrp_variants(path: Path) -> dict[str, NRP_Variant]:
     """Build the NRP variant associated with each preprocessed NRP ID."""
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data = json.loads(path.read_text(encoding="utf-8"))
     records = [
         Parsed_rBAN_Record.from_dict(record_data)
         for record_data in data
@@ -163,7 +162,7 @@ def main() -> int:
     bgc_variants_by_id = load_bgc_variants(
         arguments.nerpa_results
         / "preprocessed_input"
-        / "BGC_variants.yaml"
+        / "BGC_variants.json"
     )
     nrp_variants_by_id = load_nrp_variants(
         arguments.parsed_rban_records

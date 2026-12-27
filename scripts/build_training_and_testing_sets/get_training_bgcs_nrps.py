@@ -25,7 +25,7 @@ def main() -> None:
 
     curated_alignments_data = json.loads(args.curated_alignments.read_text(encoding="utf-8"))
     curated_alignments: list[CuratedAlignment] = [
-        CuratedAlignment.from_yaml_dict(test_match_dict)
+        CuratedAlignment.from_dict(test_match_dict)
         for test_match_dict in curated_alignments_data["curated_alignments"]
     ]
 

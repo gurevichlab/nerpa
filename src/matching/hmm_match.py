@@ -64,6 +64,7 @@ class HMM_Match:
             score=self.score,
             p_value=self.p_value,
             alignment=alignment,
+            nrp_linearization=self.nrp_linearization,
         )
 
 

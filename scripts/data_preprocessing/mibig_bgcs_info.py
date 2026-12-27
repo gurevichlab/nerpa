@@ -5,7 +5,7 @@ import argparse
 from pathlib import Path
 from typing import Iterable
 from src.antismash_parsing.bgc_variant_types import BGC_Variant
-import yaml
+import json
 
 import polars as pl
 from collections import defaultdict
@@ -29,7 +29,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument(
         '--preprocessed-bgcs',
         type=Path,
-        help='YAML with Nerpa-preprocessed MIBiG BGCs',
+        help='JSON with Nerpa-preprocessed MIBiG BGCs',
     )
 
     p.add_argument(
@@ -113,8 +113,8 @@ def main() -> None:
         cutoff=args.bigscape_cutoff,
     )
     bgc_variants = [
-        BGC_Variant.from_dict(yaml_dict)
-        for yaml_dict in yaml.safe_load(args.preprocessed_bgcs.open('r'))
+        BGC_Variant.from_dict(bgc_variant_dict)
+        for bgc_variant_dict in json.load(args.preprocessed_bgcs.open('r'))
     ]
     bgc_variant_ids = {
         bgc.bgc_variant_id._genome_id()

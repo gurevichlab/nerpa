@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-import yaml
+import json
 from pathlib import Path
 from typing import Any, List
 
@@ -25,43 +25,39 @@ def build_id_to_smiles(records_raw: List[Any]) -> dict[str, str]:
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description=(
-            'Read a YAML list of Parsed_rBAN_Record objects and output a YAML dict '
+            'Read a JSON list of Parsed_rBAN_Record objects and output a JSON dict '
             'mapping id -> canonical SMILES.'
         )
     )
     p.add_argument(
         'input',
         type=Path,
-        help='Path to input YAML file (a list of Parsed_rBAN_Record objects).',
+        help='Path to input JSON file (a list of Parsed_rBAN_Record objects).',
     )
     p.add_argument(
         '-o',
         '--output',
         type=Path,
-        help='Write output YAML here',
+        help='Write output JSON here',
     )
     p.add_argument(
         '--indent',
         type=int,
         default=2,
-        help='Pretty-print YAML with this indent level (default: 2). Use 0 for compact.',
+        help='Pretty-print JSON with this indent level (default: 2). Use 0 for compact.',
     )
     return p.parse_args()
 
 
-def read_yaml(path: Path) -> Any:
+def read_json(path: Path) -> Any:
     with path.open(encoding='utf-8') as f:
-        return yaml.safe_load(f)
+        return json.load(f)
 
 
-def write_yaml(data: Any, path: Path | None, indent: int) -> None:
+def write_json(data: Any, path: Path | None, indent: int) -> None:
     import sys
 
-    out_str: str
-    if indent <= 0:
-        out_str = yaml.dump(data, default_flow_style=False, allow_unicode=True)
-    else:
-        out_str = yaml.dump(data, default_flow_style=False, allow_unicode=True, indent=indent)
+    out_str = json.dumps(data, ensure_ascii=False, indent=indent if indent > 0 else None)
 
     if path is None:
         sys.stdout.write(out_str)
@@ -74,12 +70,12 @@ def write_yaml(data: Any, path: Path | None, indent: int) -> None:
 def main() -> None:
     args = parse_args()
 
-    raw: Any = read_yaml(args.input)
+    raw: Any = read_json(args.input)
     if not isinstance(raw, list):
-        raise SystemExit('Input YAML must be a list.')
+        raise SystemExit('Input JSON must be a list.')
 
     id_to_smiles = build_id_to_smiles(raw)
-    write_yaml(id_to_smiles, args.output, args.indent)
+    write_json(id_to_smiles, args.output, args.indent)
 
 
 if __name__ == '__main__':

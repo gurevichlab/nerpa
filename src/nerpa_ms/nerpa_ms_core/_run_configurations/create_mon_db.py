@@ -13,8 +13,8 @@ nerpa_dir = nerpa_dir.parent
 
 parser = argparse.ArgumentParser(description="Run create_monomers_db with input and output paths")
 parser.add_argument("--parsed-rban-records", "-i",
-                    default=nerpa_dir / "data/input/preprocessed/pnrpdb2_parsed_rban_records.yaml",
-                    help="Path to YAML with the parsed rBAN records")
+                    default=nerpa_dir / "data/input/preprocessed/pnrpdb2_parsed_rban_records.json",
+                    help="Path to JSON with the parsed rBAN records")
 parser.add_argument("--out", "-o",
                     default=nerpa_ms_dir / "data/monomers_db.json",
                     help="Path to write the monomers DB JSON output")

@@ -1,7 +1,7 @@
 import polars as pl
 from pathlib import Path
 import argparse
-import yaml
+import json
 
 from src.antismash_parsing.bgc_variant_types import BGC_Variant
 from src.generic.plots import my_new_figure
@@ -14,7 +14,7 @@ def parse_args() -> argparse.Namespace:
         "--nerpa-results",
         type=Path,
         required=True,
-        help="Directory with nerpa results, expected to contain preprocessed_input/BGC_variants.yaml and the original input TSV with SMILES.",
+        help="Directory with nerpa results, expected to contain preprocessed_input/BGC_variants.json and the original input TSV with SMILES.",
     )
     parser.add_argument(
         "--output",
@@ -31,11 +31,11 @@ def main():
     pnrpdb_path = nerpa_dir / "data/input/pnrpdb2.tsv"
 
     # 1. Load metadata for BGCs
-    bgc_variants_path = args.nerpa_results / 'preprocessed_input' / 'BGC_variants.yaml'
+    bgc_variants_path = args.nerpa_results / 'preprocessed_input' / 'BGC_variants.json'
     with open(bgc_variants_path, 'r') as f:
         bgc_variants = [
             BGC_Variant.from_dict(record)
-            for record in yaml.safe_load(f)
+            for record in json.load(f)
         ]
 
     genux_by_bgc_id = {

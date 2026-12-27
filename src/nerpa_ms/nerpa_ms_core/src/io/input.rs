@@ -104,37 +104,19 @@ pub fn get_input(cli: &Cli) -> Result<Vec<CandidateGenerationTask>> {
 }
 
 
+/// One record of matches_details/matches.json. Only the fields we need; the rest is ignored.
 #[derive(Debug, Deserialize)]
 struct NerpaMatchInfo {
 	match_id: usize, // assigned by the C++ matcher
 	bgc_variant_id: BGC_Variant_ID,
-	nrp_id: String,
-	#[serde(flatten)]
-	linearization: NrpLinearization,
+	nrp_variant_id: NrpVariantId,
+	nrp_linearization: Vec<MonomerIdx>,
 	score: f64,
 }
 
 #[derive(Debug, Deserialize)]
-#[serde(try_from = "NrpLinearizationFields")]
-struct NrpLinearization(Vec<MonomerIdx>);
-
-#[derive(Deserialize)]
-struct NrpLinearizationFields {
-	nrp_linearization: Option<Vec<MonomerIdx>>,
-	// Legacy output wrapped the single linearization in an outer array.
-	nrp_linearizations: Option<[Vec<MonomerIdx>; 1]>,
-}
-
-impl TryFrom<NrpLinearizationFields> for NrpLinearization {
-	type Error = &'static str;
-
-	fn try_from(fields: NrpLinearizationFields) -> std::result::Result<Self, Self::Error> {
-		match (fields.nrp_linearization, fields.nrp_linearizations) {
-			(Some(linearization), None) | (None, Some([linearization])) => Ok(Self(linearization)),
-			(None, None) => Err("expected nrp_linearization or legacy nrp_linearizations"),
-			(Some(_), Some(_)) => Err("cannot specify both nrp_linearization and nrp_linearizations"),
-		}
-	}
+struct NrpVariantId {
+	nrp_id: String,
 }
 
 fn input_item_from_nerpa_match(
@@ -162,11 +144,11 @@ fn input_item_from_nerpa_match(
 		})?;
 
 	let rban_record = rban_records_by_compound_id
-		.get(&match_info.nrp_id)
+		.get(&match_info.nrp_variant_id.nrp_id)
 		.ok_or_else(|| {
 			anyhow!(
 				"no Parsed_rBAN_Record found for nrp_id {} in nerpa results",
-				match_info.nrp_id
+				match_info.nrp_variant_id.nrp_id
 			)
 		})?;
 
@@ -175,7 +157,7 @@ fn input_item_from_nerpa_match(
 		bgc_variant: bgc_variant.clone(),
 		hmm: hmm.clone(),
 		rban_record: rban_record.clone(),
-		linearization: match_info.linearization.0,
+		linearization: match_info.nrp_linearization,
 		score: match_info.score,
 	})
 }
@@ -212,23 +194,23 @@ pub fn get_input_from_nerpa_results(
 	};
 
 	let bgc_variants: Vec<BGC_Variant> = {
-			let bgc_variants_yaml = {
+			let bgc_variants_json = {
 				nerpa_results_path
 					.join("preprocessed_input")
-					.join("BGC_variants.yaml")
+					.join("BGC_variants.json")
 			};
 			let bgc_variants_text = {
-				fs::read_to_string(&bgc_variants_yaml)
+				fs::read_to_string(&bgc_variants_json)
 					.with_context(|| { 
 							format!(
-								"failed to read BGC_Variants.yaml from nerpa_results at {}",
-								bgc_variants_yaml.display()
+								"failed to read BGC_variants.json from nerpa_results at {}",
+								bgc_variants_json.display()
 							)
 					})?
 			};
-			serde_yaml::from_str(&bgc_variants_text)
-				.with_context(|| format!("failed to parse YAML from {}",
-													 bgc_variants_yaml.display()))?
+			serde_json::from_str(&bgc_variants_text)
+				.with_context(|| format!("failed to parse JSON from {}",
+													 bgc_variants_json.display()))?
 	};
 	let bgc_variants_by_id: HashMap<BGC_Variant_ID, BGC_Variant> = {
 			bgc_variants
@@ -238,17 +220,17 @@ pub fn get_input_from_nerpa_results(
 	};
 
 	let rban_records: Vec<Parsed_rBAN_Record> = {
-		let rban_yaml = nerpa_results_path
+		let rban_json = nerpa_results_path
 			.join("preprocessed_input")
-			.join("parsed_rban_records.yaml");
-		let rban_text = fs::read_to_string(&rban_yaml).with_context(|| {
+			.join("parsed_rban_records.json");
+		let rban_text = fs::read_to_string(&rban_json).with_context(|| {
 			format!(
 				"failed to read parsed_rban_records.json from nerpa_results at {}",
-				rban_yaml.display()
+				rban_json.display()
 			)
 		})?;
-		serde_yaml::from_str(&rban_text)
-			.with_context(|| format!("failed to parse YAML from {}", rban_yaml.display()))?
+		serde_json::from_str(&rban_text)
+			.with_context(|| format!("failed to parse JSON from {}", rban_json.display()))?
 	};
 	let rban_records_by_compound_id: HashMap<String, Parsed_rBAN_Record> = rban_records
 		.into_iter()
@@ -257,11 +239,11 @@ pub fn get_input_from_nerpa_results(
 
 	let matches_info: Vec<NerpaMatchInfo> = {
 		let matches_json = nerpa_results_path
-			.join("intermediate_files")
-			.join("cpp_matching_output.json");
+			.join("matches_details")
+			.join("matches.json");
 		let matches_text = fs::read_to_string(&matches_json).with_context(|| {
 			format!(
-				"failed to read cpp_matching_output.json from nerpa_results at {}",
+				"failed to read matches.json from nerpa_results at {}",
 				matches_json.display()
 			)
 		})?;
@@ -291,65 +273,33 @@ pub fn get_input_from_nerpa_results(
 #[cfg(test)]
 mod tests {
 	use super::*;
-	use serde_json::{json, Value};
-
-	fn parse_match(linearization_fields: Value) -> serde_json::Result<NerpaMatchInfo> {
-		let mut record = json!({
-			"match_id": 0,
-			"bgc_variant_id": {
-				"bgc_id": {"antiSMASH_file": "test.json", "contig_idx": 0, "bgc_idx": 1},
-				"variant_idx": 2
-			},
-			"nrp_id": "test-nrp",
-			"score": 5.5
-		});
-		record
-			.as_object_mut()
-			.unwrap()
-			.extend(linearization_fields.as_object().unwrap().clone());
-		serde_json::from_value(record)
-	}
+	use serde_json::json;
 
 	#[test]
-	fn reads_legacy_fixture() {
+	fn reads_fixture() {
 		let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/nerpa_results_example");
 		let matches = get_input_from_nerpa_results(&fixture, Some(&[0])).unwrap();
 		assert_eq!(matches.len(), 1);
 	}
 
 	#[test]
-	fn reads_flat_and_legacy_linearizations() {
-		for fields in [
-			json!({"nrp_linearization": [3, 1], "optimal_path": [0, 2]}),
-			json!({"nrp_linearizations": [[3, 1]], "optimal_paths": [[0, 2]]}),
-		] {
-			let record = parse_match(fields).unwrap();
-			assert_eq!(record.linearization.0, vec![MonomerIdx(3), MonomerIdx(1)]);
-			assert_eq!(record.bgc_variant_id.variant_idx, 2);
-			assert_eq!(record.nrp_id, "test-nrp");
-			assert_eq!(record.score, 5.5);
-		}
-	}
-
-	#[test]
-	fn ignores_optimal_path_and_allows_an_empty_flat_linearization() {
-		for fields in [
-			json!({"nrp_linearization": []}),
-			json!({"nrp_linearization": [], "optimal_path": "ignored"}),
-		] {
-			assert!(parse_match(fields).unwrap().linearization.0.is_empty());
-		}
-	}
-
-	#[test]
-	fn rejects_missing_or_ambiguous_linearizations() {
-		for fields in [
-			json!({}),
-			json!({"nrp_linearizations": []}),
-			json!({"nrp_linearizations": [[3], [1]]}),
-			json!({"nrp_linearization": [3], "nrp_linearizations": [[1]]}),
-		] {
-			assert!(parse_match(fields.clone()).is_err(), "accepted {fields}");
-		}
+	fn parses_match_record_and_ignores_extra_fields() {
+		let record: NerpaMatchInfo = serde_json::from_value(json!({
+			"match_id": 0,
+			"genome_id": "ignored",
+			"bgc_variant_id": {
+				"bgc_id": {"antiSMASH_file": "test.json", "contig_idx": 0, "bgc_idx": 1},
+				"variant_idx": 2
+			},
+			"nrp_variant_id": {"nrp_id": "test-nrp", "variant_idx": 0},
+			"score": 5.5,
+			"p_value": null,
+			"alignment": [],
+			"nrp_linearization": [3, 1]
+		})).unwrap();
+		assert_eq!(record.nrp_linearization, vec![MonomerIdx(3), MonomerIdx(1)]);
+		assert_eq!(record.bgc_variant_id.variant_idx, 2);
+		assert_eq!(record.nrp_variant_id.nrp_id, "test-nrp");
+		assert_eq!(record.score, 5.5);
 	}
 }

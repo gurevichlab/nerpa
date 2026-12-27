@@ -94,22 +94,22 @@ impl Parsed_rBAN_Record {
 	records: &[&Parsed_rBAN_Record],
 	nerpa_root: &Path,
     ) -> anyhow::Result<HashMap<String, String>> {
-	let records_yaml: String = {
-            serde_yaml::to_string(records)
-		.context("Failed to serialize records to YAML")?
+	let records_json: String = {
+            serde_json::to_string(records)
+		.context("Failed to serialize records to JSON")?
 	};
 
-	let mut input_yaml_file = NamedTempFile::new()
-            .context("Failed to create temporary YAML file for records")?;
-	input_yaml_file
-            .write_all(records_yaml.as_bytes())
-            .context("Failed to write records YAML to temporary file")?;
-	input_yaml_file
+	let mut input_json_file = NamedTempFile::new()
+            .context("Failed to create temporary JSON file for records")?;
+	input_json_file
+            .write_all(records_json.as_bytes())
+            .context("Failed to write records JSON to temporary file")?;
+	input_json_file
             .flush()
-            .context("Failed to flush records YAML temporary file")?;
+            .context("Failed to flush records JSON temporary file")?;
 
-	let output_yaml_file = NamedTempFile::new()
-            .context("Failed to create temporary YAML file for id->smiles output")?;
+	let output_json_file = NamedTempFile::new()
+            .context("Failed to create temporary JSON file for id->smiles output")?;
 
 	let records_to_smiles_script = nerpa_root
             .join("scripts")
@@ -117,11 +117,11 @@ impl Parsed_rBAN_Record {
             .join("rban_records_to_canon_smiles.py");
 
 	// Script interface:
-	//   records_to_smiles.py INPUT.yaml [-o OUTPUT.yaml] [--indent N]
+	//   records_to_smiles.py INPUT.json [-o OUTPUT.json] [--indent N]
 	let mut cmd = std::process::Command::new("python"); // keep this first
 	cmd.arg(&records_to_smiles_script)
-            .arg(input_yaml_file.path())
-            .arg("-o").arg(output_yaml_file.path());
+            .arg(input_json_file.path())
+            .arg("-o").arg(output_json_file.path());
 
 	cmd.current_dir(nerpa_root);
 	cmd.env("PYTHONPATH", nerpa_root);
@@ -143,14 +143,14 @@ impl Parsed_rBAN_Record {
             );
 	}
 
-	let output_yaml_str = std::fs::read_to_string(output_yaml_file.path())
+	let output_json_str = std::fs::read_to_string(output_json_file.path())
             .with_context(|| format!(
-		"Failed to read records_to_smiles output YAML from {}",
-		output_yaml_file.path().display()
+		"Failed to read records_to_smiles output JSON from {}",
+		output_json_file.path().display()
             ))?;
 
-	let id_to_smiles: HashMap<String, String> = serde_yaml::from_str(&output_yaml_str)
-            .context("Failed to parse records_to_smiles output YAML as HashMap<String, String>")?;
+	let id_to_smiles: HashMap<String, String> = serde_json::from_str(&output_json_str)
+            .context("Failed to parse records_to_smiles output JSON as HashMap<String, String>")?;
 
 	Ok(id_to_smiles)
     }

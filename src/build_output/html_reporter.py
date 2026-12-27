@@ -265,6 +265,7 @@ class HTMLReportConfig:
     report_data_js: Path
     interaction_js: Path
     antismash_results_dir: Path
+    antismash_bgcs_json: Path
 
     nerpa_logo_path: Path
     report_template_path: Path
@@ -293,6 +294,9 @@ class HTMLReportConfig:
             main_out_dir: Path,
             nerpa_root: Path,
             mode: Literal['nerpa', 'nerpa-ms'],
+            antismash_out_dir: Path,
+            antismash_bgcs_json: Path,
+            for_nerpa_ms_dir: Path,
             report_out_dir: Optional[Path] = None,
             generated_candidate_nrps_path: Optional[Path] = None,
             mass_spec_matching_results_dir: Optional[Path] = None,
@@ -323,7 +327,8 @@ class HTMLReportConfig:
             / 'static'
             / 'interaction.js'
         )
-        self.antismash_results_dir = main_out_dir / 'antismash_results'
+        self.antismash_results_dir = antismash_out_dir.resolve()
+        self.antismash_bgcs_json = antismash_bgcs_json
         self.report_path = (
             main_out_dir / 'report.html'
         )
@@ -344,8 +349,8 @@ class HTMLReportConfig:
         logo_filename = 'nerpa-logo.png' if mode == 'nerpa' else 'nerpa-ms-logo.png'
         self.nerpa_logo_path = nerpa_root / 'docs' / 'img' / logo_filename
 
-        self.monomer_graph_data_path = main_out_dir / 'intermediate_files/graph.json'
-        self.molecule_data_path = main_out_dir / 'intermediate_files/molecule.json'
+        self.monomer_graph_data_path = for_nerpa_ms_dir / 'graph.json'
+        self.molecule_data_path = for_nerpa_ms_dir / 'molecule.json'
 
         self.specificity_predictions_view_config = (
             specificity_predictions_view_config
@@ -391,7 +396,7 @@ def create_html_report(
         monomer_names_helper: MonomerNamesHelper,
         debug_output: bool = False,
 ):
-    with open(cfg.main_out_dir / 'intermediate_files/antismash_bgcs.json', 'r', encoding='utf-8') as f:
+    with open(cfg.antismash_bgcs_json, 'r', encoding='utf-8') as f:
         module_data = json.load(f) 
 
     # TODO: Maybe add these paths directly to config_paths?

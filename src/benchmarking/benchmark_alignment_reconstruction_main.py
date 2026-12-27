@@ -12,7 +12,7 @@ from pathlib import Path
 import polars as pl
 from src.benchmarking.data_frames import MIBiG_BGCs_Info
 from collections import defaultdict
-import yaml
+import json
 
 
 def parse_args() -> argparse.Namespace:
@@ -35,10 +35,10 @@ def parse_args() -> argparse.Namespace:
         help="Directory with antiSMASH results used by training/nerpa.",
     )
     parser.add_argument(
-        "--approved-matches-yaml",
+        "--approved-matches-json",
         type=Path,
         required=True,
-        help="YAML file with approved matches (input set to split into train/test).",
+        help="JSON file with approved matches (input set to split into train/test).",
     )
     parser.add_argument("--num-groups",
                         type=int,
@@ -48,7 +48,7 @@ def parse_args() -> argparse.Namespace:
         "--output-dir",
         type=Path,
         required=True,
-        help="Directory where train/test YAMLs and other outputs will be written.",
+        help="Directory where train/test JSONs and other outputs will be written.",
     )
     return parser.parse_args()
 
@@ -58,7 +58,7 @@ _SPLIT_SEED: int = 1337
 
 def split_train_test(
     mibig_bgcs_tsv: Path,
-    approved_matches_yaml: Path,
+    approved_matches_json: Path,
     output_dir: Path,
     num_groups: int = 5,
 ) -> List[List[dict]]:
@@ -66,8 +66,8 @@ def split_train_test(
     
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    with approved_matches_yaml.open("r", encoding="utf-8") as f:
-        approved_matches: list[dict[str, Any]] = yaml.safe_load(f)
+    with approved_matches_json.open("r", encoding="utf-8") as f:
+        approved_matches: list[dict[str, Any]] = json.load(f)
 
     mibig: MIBiG_BGCs_Info = MIBiG_BGCs_Info.from_csv(mibig_bgcs_tsv)
     # q: construct a mapping BIGSCAPE family -> list of BGCs in that family
@@ -115,7 +115,7 @@ def split_train_test(
 
 def run_training(
     nerpa_dir: Path,
-    approved_matches_train_yaml: Path,
+    approved_matches_train_json: Path,
     output_dir: Path,
 ) -> Path:
     """
@@ -129,7 +129,7 @@ def run_training(
         sys.executable,
         str(train_script),
         '--approved-matches',
-        str(approved_matches_train_yaml),
+        str(approved_matches_train_json),
         '--output-dir',
         str(training_results_dir),
     ]
@@ -187,7 +187,7 @@ def run_nerpa(
 
 def benchmark_nerpa1_vs_2(
     nerpa_dir: Path,
-    approved_matches_yaml: Path,
+    approved_matches_json: Path,
     nerpa2_matches: Path,
     plots_dir: Path,
 ) -> Path:
@@ -206,7 +206,7 @@ def benchmark_nerpa1_vs_2(
 
     cmd: list[str] = [
         sys.executable, str(benchmark_script),
-        '--approved-matches-yaml', str(approved_matches_yaml),
+        '--approved-matches-json', str(approved_matches_json),
         '--nerpa1-results', str(nerpa1_results),
         '--nerpa2-matches', str(nerpa2_matches),
         '--plots-dir', str(plots_dir),
@@ -226,7 +226,7 @@ def main() -> None:
     # Step 1: split approved matches into training/testing subsets
     groups = split_train_test(
         mibig_bgcs_tsv=args.mibig_bgcs_tsv,
-        approved_matches_yaml=args.approved_matches_yaml,
+        approved_matches_json=args.approved_matches_json,
         output_dir=args.output_dir,
     )
 
@@ -237,24 +237,24 @@ def main() -> None:
             *[groups[j] for j in range(len(groups)) if j != i]
         ))
 
-        test_yaml = args.output_dir / f"approved_matches_test_{i+1}.yaml"
-        train_yaml = args.output_dir / f"approved_matches_train_{i+1}.yaml"
-        with test_yaml.open("w", encoding="utf-8") as f:
-            yaml.safe_dump(test_group, f, sort_keys=False)
-        with train_yaml.open("w", encoding="utf-8") as f:
-            yaml.safe_dump(list(train_group), f, sort_keys=False)
+        test_json = args.output_dir / f"approved_matches_test_{i+1}.json"
+        train_json = args.output_dir / f"approved_matches_train_{i+1}.json"
+        with test_json.open("w", encoding="utf-8") as f:
+            json.dump(test_group, f, indent=2)
+        with train_json.open("w", encoding="utf-8") as f:
+            json.dump(list(train_group), f, indent=2)
 
-        print("Train/test YAMLs written. Running training on train set...")
+        print("Train/test JSONs written. Running training on train set...")
         new_configs = run_training(
             nerpa_dir=nerpa_dir,
             output_dir=args.output_dir / f"{i+1}",
-            approved_matches_train_yaml=train_yaml,
+            approved_matches_train_json=train_json,
         )
         print(f"Training completed. New configs should be in {new_configs}. Now running nerpa.py on test set with these configs...")
 
         # Step 3: run nerpa.py on test subset using configs/artifacts from training
         bgc_ids = set(match["bgc_id"]
-                      for match in yaml.safe_load(test_yaml.read_text(encoding="utf-8")))
+                      for match in json.loads(test_json.read_text(encoding="utf-8")))
         run_nerpa(nerpa_dir=nerpa_dir,
                   configs=new_configs,
                   bgc_ids=bgc_ids,
@@ -272,23 +272,23 @@ def main() -> None:
                 / f"{i+1}"
                 / 'nerpa_results'
                 / 'matches_details'
-                / 'matches.yaml'
+                / 'matches.json'
         )
         with nerpa2_matches_file.open("r", encoding="utf-8") as f:
-            new_matches = yaml.safe_load(f)
+            new_matches = json.load(f)
             nerpa2_matches.extend(new_matches)
 
-    with (args.output_dir / 'nerpa2_joined_matches.yaml').open("w", encoding="utf-8") as f:
-        yaml.safe_dump(nerpa2_matches, f, sort_keys=False)
+    with (args.output_dir / 'nerpa2_joined_matches.json').open("w", encoding="utf-8") as f:
+        json.dump(nerpa2_matches, f, indent=2)
 
-    print('Nerpa 2 matches collected and written to:', args.output_dir / 'nerpa2_joined_matches.yaml')
+    print('Nerpa 2 matches collected and written to:', args.output_dir / 'nerpa2_joined_matches.json')
 
     print("All groups processed. Now benchmarking Nerpa 1 vs Nerpa 2 on test set...")
     # Step 4: benchmark Nerpa 1 vs Nerpa 2 performance on test set
     benchmark_nerpa1_vs_2(
         nerpa_dir=nerpa_dir,
-        approved_matches_yaml=args.approved_matches_yaml,
-        nerpa2_matches=args.output_dir / 'nerpa2_joined_matches.yaml',
+        approved_matches_json=args.approved_matches_json,
+        nerpa2_matches=args.output_dir / 'nerpa2_joined_matches.json',
         plots_dir=args.output_dir / 'plots',
     )
     print("Done.")

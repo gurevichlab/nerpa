@@ -1,4 +1,4 @@
-"""Run Nerpa's rBAN preprocessing for JSON records and write parsed YAML."""
+"""Run Nerpa's rBAN preprocessing for JSON records and write parsed records as JSON."""
 
 import argparse
 import json
@@ -56,7 +56,7 @@ def main() -> None:
     args = parser.parse_args()
     structures = json.loads(args.input.read_text(encoding="utf-8"))
     records = parse_structures(structures, args.output.resolve().parent)
-    args.output.write_text(yaml.safe_dump(records), encoding="utf-8")
+    args.output.write_text(json.dumps(records, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":

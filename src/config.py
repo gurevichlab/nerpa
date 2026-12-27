@@ -225,6 +225,7 @@ class OutputConfig:
     rban_output_config: rBAN_Output_Config
     cpp_io_config: CppIOConfig
     hmms_nerpa_ms_json: Path
+    for_nerpa_ms_dir: Path  # data only Nerpa-MS needs after the Nerpa run
 
     bgc_variants_no_calibration_dir: Path  # for debugging
 

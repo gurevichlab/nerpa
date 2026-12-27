@@ -1660,7 +1660,7 @@
         const iframe = document.getElementById('genomeViewer');
         const metadata = document.getElementById('genomeMetadata');
         if (iframe.state?.genomeFolderID !== genomeFolderID || iframe.state?.bgcID !== bgcID) {
-            iframe.src = `antismash_output/${genomeFolderID}/index.html?timestamp=${Date.now()}#${bgcID}`;
+            iframe.src = `{{ANTISMASH_OUT_DIR}}/${genomeFolderID}/index.html?timestamp=${Date.now()}#${bgcID}`;
             iframe.state = { genomeFolderID, bgcID };
         }
 

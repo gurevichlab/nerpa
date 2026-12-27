@@ -8,7 +8,6 @@ from typing import cast
 
 import matplotlib
 import polars as pl
-import yaml
 
 from src.config import load_config, load_monomer_names_helper
 from src.build_output.draw_graph import RGB, make_color_dict
@@ -28,7 +27,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--bgc-variants",
         type=Path,
-        help="BGC variants yaml file",
+        help="BGC variants JSON file",
     )
     parser.add_argument(
         "--output",
@@ -245,7 +244,7 @@ def main() -> None:
 
     bgc_variants = [
         BGC_Variant.from_dict(bgc_variant_dict)
-        for bgc_variant_dict in yaml.safe_load(
+        for bgc_variant_dict in json.loads(
                 args.bgc_variants.read_text(encoding="utf-8")
         )
     ]

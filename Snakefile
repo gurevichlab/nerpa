@@ -72,14 +72,14 @@ PNRPDB2 = NERPA_ROOT / 'data' / 'input' / 'pnrpdb2.tsv'
 PNRPDB2_EXPANDED = NERPA_ROOT / 'data' / 'input' / 'pnrpdb2_expanded.tsv'
 # Deduplicated compounds from MIBiG and Norine, aka "confirmed NRPs"
 PNRPDB2_MIBIG_NORINE = NERPA_ROOT / 'data' / 'input' / 'pnrpdb2_mibig_norine_deduplicated.tsv'
-MIBIG_NORINE_PREPROCESSED = NERPA_ROOT / 'data' / 'input' / 'preprocessed' / 'pnrpdb2_mibig_norine_deduplicated_parsed_rban_records.yaml'
-MIBIG_NORINE_PREPROCESSED_NO_DEDUP = NERPA_ROOT / 'data' / 'input' / 'preprocessed' / 'pnrpdb2_mibig_norine_parsed_rban_records.yaml'
+MIBIG_NORINE_PREPROCESSED = NERPA_ROOT / 'data' / 'input' / 'preprocessed' / 'pnrpdb2_mibig_norine_deduplicated_parsed_rban_records.json'
+MIBIG_NORINE_PREPROCESSED_NO_DEDUP = NERPA_ROOT / 'data' / 'input' / 'preprocessed' / 'pnrpdb2_mibig_norine_parsed_rban_records.json'
 
 # Inputs and output for the Nerpa-MS candidate-generation monomer database.
 NERPA_MS_CORE = NERPA_ROOT / 'src' / 'nerpa_ms' / 'nerpa_ms_core'
-PNRPDB2_PREPROCESSED = PNRPDB2.parent / 'preprocessed' / f'{PNRPDB2.stem}_parsed_rban_records.yaml'
+PNRPDB2_PREPROCESSED = PNRPDB2.parent / 'preprocessed' / f'{PNRPDB2.stem}_parsed_rban_records.json'
 MONOMERS_OVERRIDES = NERPA_MS_CORE / 'data' / 'monomers_overrides.tsv'
-MONOMERS_OVERRIDES_PREPROCESSED = PNRPDB2_PREPROCESSED.with_name('monomers_overrides_parsed_rban_records.yaml')
+MONOMERS_OVERRIDES_PREPROCESSED = PNRPDB2_PREPROCESSED.with_name('monomers_overrides_parsed_rban_records.json')
 
 # Clustering and stats on PNRPDB2 compounds
 PNRPDB2_INFO = NERPA_ROOT / 'data' / 'for_training_and_testing' / 'pnrpdb2_info.tsv'
@@ -415,11 +415,11 @@ rule preprocess_pnrpdb2:
         names_table=MONOMER_NAMES_TABLE,
     output:
         # no filtering
-        NRP_PREPROCESSED_DIR / f'{PNRPDB2_RAW.stem}_parsed_rban_records.yaml',
+        NRP_PREPROCESSED_DIR / f'{PNRPDB2_RAW.stem}_parsed_rban_records.json',
 
         # expanded alternative IDs, so that each ID has its own row, and each compound has a unique ID
         PNRPDB2_EXPANDED,
-        NRP_PREPROCESSED_DIR / f'{PNRPDB2_EXPANDED.stem}_parsed_rban_records.yaml',
+        NRP_PREPROCESSED_DIR / f'{PNRPDB2_EXPANDED.stem}_parsed_rban_records.json',
 
         # filter out compounds for which Nerpa is unable build NRP variants
         PNRPDB2,
@@ -427,7 +427,7 @@ rule preprocess_pnrpdb2:
 
         # only one compound per isomorphic NRP_Variant group (deduplicated)
         SMILES_DIR / 'pnrpdb2_deduplicated.tsv',
-        NRP_PREPROCESSED_DIR / 'pnrpdb2_deduplicated_parsed_rban_records.yaml',
+        NRP_PREPROCESSED_DIR / 'pnrpdb2_deduplicated_parsed_rban_records.json',
 
         # only compounds that are present in MIBiG and/or Norine (confirmed NRPs)
         mibig_norine=SMILES_DIR / 'pnrpdb2_mibig_norine.tsv',
@@ -464,7 +464,7 @@ rule compute_pnrpdb2_info:
         ),
     input:
         pnrpdb2_expanded=PNRPDB2_EXPANDED,
-        pnrpdb2_preprocessed=NRP_PREPROCESSED_DIR / 'pnrpdb2_expanded_parsed_rban_records.yaml',
+        pnrpdb2_preprocessed=NRP_PREPROCESSED_DIR / 'pnrpdb2_expanded_parsed_rban_records.json',
     output:
         pnrpdb2_info=PNRPDB2_INFO,
     shell:
@@ -482,7 +482,7 @@ rule preprocess_mibig_no_calibration:
     input:
         ANTISMASH_RESULTS
     output:
-        NERPA2_RESULTS_ON_MIBIG_NO_CALIBRATION / 'preprocessed_input' / 'BGC_variants.yaml',
+        NERPA2_RESULTS_ON_MIBIG_NO_CALIBRATION / 'preprocessed_input' / 'BGC_variants.json',
     shell:
         r"""
         python {params.nerpa_exec} \
@@ -508,7 +508,7 @@ rule check_simplified_alignment_conversion:
         bgc_variants=(
             NERPA2_RESULTS_ON_MIBIG_NO_CALIBRATION
             / 'preprocessed_input'
-            / 'BGC_variants.yaml'
+            / 'BGC_variants.json'
         ),
         parsed_rban_records=MIBIG_NORINE_PREPROCESSED,
     output:
@@ -535,7 +535,7 @@ rule train_nerpa:
     input:
         curated_alignments=CURATED_ALIGNMENTS,
         # ensure we have preprocessed BGC variants available for training
-        mibig_no_calib_variants=NERPA2_RESULTS_ON_MIBIG_NO_CALIBRATION / 'preprocessed_input' / 'BGC_variants.yaml',
+        mibig_no_calib_variants=NERPA2_RESULTS_ON_MIBIG_NO_CALIBRATION / 'preprocessed_input' / 'BGC_variants.json',
         pnrpdb2_info=PNRPDB2_INFO,
         mibig_norine_preprocessed=MIBIG_NORINE_PREPROCESSED,
         norine_monomers_info=NORINE_INFO,
@@ -650,7 +650,7 @@ rule compute_mibig_info:
         mibig3_jsons=MIBIG3_JSONS,
         bigscape_results_on_mibig4=BIGSCAPE_RESULTS_ON_MIBIG,
         pnrpdb2_info=PNRPDB2_EXPANDED,
-        preprocessed_bgcs=NERPA2_RESULTS_ON_MIBIG_NO_CALIBRATION / 'preprocessed_input' / 'BGC_variants.yaml',
+        preprocessed_bgcs=NERPA2_RESULTS_ON_MIBIG_NO_CALIBRATION / 'preprocessed_input' / 'BGC_variants.json',
     output:
         mibig_info=MIBIG_INFO,
     shell:

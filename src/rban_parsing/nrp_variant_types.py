@@ -72,11 +72,11 @@ class NRP_Fragment:
         }
 
     @classmethod
-    def from_yaml_dict(cls, data: dict) -> NRP_Fragment:
+    def from_dict(cls, data: dict) -> NRP_Fragment:
         return cls(
             is_cyclic=data['is_cyclic'],
             monomers=[
-                rBAN_Monomer.from_yaml_dict(mon_data)
+                rBAN_Monomer.from_dict(mon_data)
                 for mon_data in data['monomers']
             ])
 
@@ -160,9 +160,9 @@ class NRP_Variant:
 
         return cls(
             nrp_variant_id=nrp_variant_id,
-            fragments=list(map(NRP_Fragment.from_yaml_dict, data['fragments'])),
+            fragments=list(map(NRP_Fragment.from_dict, data['fragments'])),
             isolated_unknown_monomers=[
-                rBAN_Monomer.from_yaml_dict(mon_data)
+                rBAN_Monomer.from_dict(mon_data)
                 for mon_data in data.get('isolated_monomers', [])
             ],
             metadata=metadata

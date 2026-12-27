@@ -8,7 +8,6 @@ import traceback
 from typing import Dict, List, NamedTuple, Set, Optional
 
 import polars as pl
-import yaml
 import json
 
 from src.aa_specificity_prediction_model.specificity_prediction_helper import (
@@ -16,7 +15,6 @@ from src.aa_specificity_prediction_model.specificity_prediction_helper import (
 )
 from src.antismash_parsing.antismash_parser_types import BGC_ID
 from src.antismash_parsing.bgc_variant_types import BGC_Variant
-from src.build_output.write_results import write_yaml
 from src.config import Config, load_config, load_monomer_names_helper
 from src.hmm.hmm_constructor.hmm_constructor_state_edge_context_relations import (
     MATCHING_STATE_TYPES,
@@ -65,13 +63,13 @@ def load_bgc_variants_by_mibig_id(
     if mibig_ids_to_include is None:
         mibig_ids_to_include = set()
         
-    bgc_variants_yaml = nerpa_results / 'preprocessed_input' / 'BGC_variants.yaml'
+    bgc_variants_json = nerpa_results / 'preprocessed_input' / 'BGC_variants.json'
     bgc_variants = defaultdict(list)
-    yaml_variants = [
+    loaded_variants = [
         BGC_Variant.from_dict(bgc_variant_dict)
-        for bgc_variant_dict in yaml.safe_load(bgc_variants_yaml.read_text())
+        for bgc_variant_dict in json.loads(bgc_variants_json.read_text())
     ]
-    for bgc_variant in yaml_variants:
+    for bgc_variant in loaded_variants:
         genome_id = bgc_variant.bgc_variant_id.bgc_id._genome_id()
         if genome_id in mibig_ids_to_include:
             bgc_variants[genome_id].append(bgc_variant)
@@ -101,11 +99,11 @@ def get_alignment_id_to_bgc_variant(
     return alignment_id_to_bgc_variant
 
 
-def get_nrp_id_to_nrp_variant(parsed_rban_records_yaml: Path) -> Dict[NRP_ID, NRP_Variant]:
-     with open (parsed_rban_records_yaml, 'r') as f:
+def get_nrp_id_to_nrp_variant(parsed_rban_records_json: Path) -> Dict[NRP_ID, NRP_Variant]:
+     with open (parsed_rban_records_json, 'r') as f:
          parsed_rban_records = [
              Parsed_rBAN_Record.from_dict(record)
-             for record in yaml.safe_load(f)
+             for record in json.load(f)
          ]
 
      nrp_variants = rban_records_to_nrp_variants(parsed_rban_records)
@@ -127,11 +125,11 @@ def dump_emissions_training_data(data_for_training: DataForTraining, output_dir:
                 'aa34': bgc_module.aa34_code}
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    with open(output_dir / 'match_emissions.yaml', 'w') as match_emissions_file:
-        yaml.dump([emission_dict(emission_info)
+    with open(output_dir / 'match_emissions.json', 'w') as match_emissions_file:
+        json.dump([emission_dict(emission_info)
                    for emission_info in data_for_training.emissions
                    if emission_info.state_type in MATCHING_STATE_TYPES],
-                  match_emissions_file)
+                  match_emissions_file, indent=2, default=str)
 
 
 def load_hmm_helper(
@@ -202,7 +200,7 @@ def parse_cli_args(nerpa_dir: Path) -> CommandlineArgs:
         / 'data'
         / 'input'
         / 'preprocessed'
-        / 'pnrpdb2_mibig_norine_deduplicated_parsed_rban_records.yaml'
+        / 'pnrpdb2_mibig_norine_deduplicated_parsed_rban_records.json'
     )
     parser.add_argument(
         "--mibig-norine-preprocessed",
@@ -260,7 +258,7 @@ def main():
     logger.info('Loading curated alignments')
     curated_alignments_data = json.loads(args.curated_alignments.read_text(encoding="utf-8"))
     curated_alignments: List[CuratedAlignment] = [
-        CuratedAlignment.from_yaml_dict(ca)
+        CuratedAlignment.from_dict(ca)
         for ca in curated_alignments_data["curated_alignments"]
     ]
     # curated_alignments = remove_deprecated_nrps(curated_alignments, pnrpdb_info)

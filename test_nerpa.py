@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
 import polars as pl
-import yaml
+import json
 
 from src.matching.match_type import Match
 from src.pipeline.logging.logger import LoggingConfig, NerpaLogger
@@ -32,10 +32,10 @@ def load_matches(
         if not results_for_bgc.is_dir():
             continue
 
-        with open(results_for_bgc / 'matches_details/matches.yaml') as matches_file:
+        with open(results_for_bgc / 'matches_details/matches.json') as matches_file:
             loaded_matches: list[Match] = [
                 Match.from_dict(match_dict)
-                for match_dict in yaml.safe_load(matches_file)
+                for match_dict in json.load(matches_file)
             ]
 
         for m in loaded_matches:
@@ -109,7 +109,7 @@ def write_wrong_matches(
                 mismatched_step_right
             ],
         })
-    output_file.write_text(yaml.dump(data, default_flow_style=False, sort_keys=False))
+    output_file.write_text(json.dumps(data, indent=2))
 
 
 def check_nrp_bgc_variants_parsed(nerpa_results_dir: Path,
@@ -117,15 +117,15 @@ def check_nrp_bgc_variants_parsed(nerpa_results_dir: Path,
                                   nrp_ids: set[str],
                                   nrp_id_to_iso_class: dict[str, str],
                                   ):
-    parsed_bgcs_file = nerpa_results_dir / 'preprocessed_input/BGC_variants.yaml'
-    parsed_nrps_file = nerpa_results_dir / 'preprocessed_input/NRP_variants.yaml'
+    parsed_bgcs_file = nerpa_results_dir / 'preprocessed_input/BGC_variants.json'
+    parsed_nrps_file = nerpa_results_dir / 'preprocessed_input/NRP_variants.json'
     with open(parsed_bgcs_file) as f:
-        parsed_bgcs = yaml.safe_load(f)
+        parsed_bgcs = json.load(f)
     parsed_bgc_ids = {Path(bgc_variant['bgc_variant_id']['bgc_id']['antiSMASH_file']).stem
                       for bgc_variant in parsed_bgcs}
 
     with open(parsed_nrps_file) as f:
-        parsed_nrps = yaml.safe_load(f)
+        parsed_nrps = json.load(f)
 
     parsed_nrp_ids = {nrp_variant['nrp_variant_id']['nrp_id']
                         for nrp_variant in parsed_nrps}
@@ -179,9 +179,9 @@ def remove_deprecated_nrps(test_matches: List[CuratedAlignment],
 
 
 def load_nrp_id_to_iso_class(nerpa_results_dir: Path) -> Dict[NRP_ID, NRP_ISO_CLASS]:
-    yaml_file = nerpa_results_dir / 'preprocessed_input/NRP_representatives.yaml'
-    with open(yaml_file) as f:
-        d = yaml.safe_load(f)
+    json_file = nerpa_results_dir / 'preprocessed_input/NRP_representatives.json'
+    with open(json_file) as f:
+        d = json.load(f)
 
     return {
         entry['nrp_id'][0]: entry['representative_id'][0]
@@ -261,9 +261,9 @@ def main():
 
 
     print('Loading tests')
-    curated_alignments_data = yaml.safe_load(args.curated_alignments.read_text(encoding='utf-8'))
+    curated_alignments_data = json.loads(args.curated_alignments.read_text(encoding='utf-8'))
     curated_alignments: list[CuratedAlignment] = [
-        CuratedAlignment.from_yaml_dict(ca)
+        CuratedAlignment.from_dict(ca)
         for ca in curated_alignments_data["curated_alignments"]
     ]
     # curated_alignments = remove_deprecated_nrps(curated_alignments, pnrpdb_info)
@@ -344,7 +344,7 @@ def main():
 
     # print(f'Missing matches (unexpected):\n{sorted(nrp_id for bgc_id, nrp_id in missing_unexpected)}')
 
-    wrong_matches_file = args.output_dir / 'wrong_matches.yaml'
+    wrong_matches_file = args.output_dir / 'wrong_matches.json'
     write_wrong_matches(
         [
             {

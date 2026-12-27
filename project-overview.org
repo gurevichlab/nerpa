@@ -55,8 +55,8 @@ Matches to process are chosen either with =--candidates-tsv= (one row per
 match, each with its own mode and parameters) or with =--nerpa-match-ids "0, 2-4"=
 plus =--de-novo-mode=, =--max-edits=, =--num-generated-candidates-per-num-edits=,
 =--num-generated-candidates-per-scaffold=. Missing values fall back to
-=configs/nerpa_ms_config.yaml=. Match IDs are zero-based indices into
-=intermediate_files/cpp_matching_output.json=. CLI lives in =src/nerpa_ms/cli.py=.
+=configs/nerpa_ms_config.yaml=. Match IDs are the =match_id= fields in
+=matches_details/matches.json=. CLI lives in =src/nerpa_ms/cli.py=.
 
 Each invocation is a separate run, written to
 =<nerpa_results>/candidate_generation/<run_name>/= (=--run-name=; default
@@ -162,8 +162,9 @@ adenylation domains.  The integration code is under:
 
 The resulting BGC data is written under =preprocessed_input/=, primarily as:
 
-- =BGC_variants.yaml=
-- =BGC_representatives.yaml=
+- =BGC_variants.json=
+- =BGC_representatives.json=
+- =antismash_bgcs.json=
 
 ** Stage 3: BGC variants become HMMs
 
@@ -258,9 +259,9 @@ computation while a representative mapping is retained.
 
 Important persisted files include:
 
-- =preprocessed_input/parsed_rban_records.yaml=
-- =preprocessed_input/NRP_variants.yaml=
-- =preprocessed_input/NRP_representatives.yaml=
+- =preprocessed_input/parsed_rban_records.json=
+- =preprocessed_input/NRP_variants.json=
+- =preprocessed_input/NRP_representatives.json=
 
 The raw rBAN working files are normally placed under
 =intermediate_files/rBAN/=.  They may be removed at the end of a successful
@@ -351,17 +352,15 @@ The principal outputs are:
 - =report.tsv=
 - =report.html=
 - =matches_details/=
-- =matches_details/matches.yaml=
+- =matches_details/matches.json=
   
 The entry point for generating the HTML report is =src/build_output/html_reporter.py=. It uses =src/build_output/main_report_template.html= and =src/build_output/static/interaction.js= to produce an interactive report.
 
-The =preprocessed_input/= files and =matches_details/matches.yaml= form the
+The =preprocessed_input/= files, =for_nerpa_ms/= and =matches_details/matches.json= form the
 main hand-off from ordinary Nerpa to Nerpa-MS.
 
 *The original Nerpa pipeline ends here.*
 
-*** Notes
-- =Nerpa-MS=  currently collects the info about matches from =intermediate_files/cpp_matching_output.json=, not from =matches_details/matches.yaml=. This looks like some quick fix that has stuck. I need to look into that -- reading from intermediate files is hazardous.
 
 ** Stage 8: Nerpa matches become candidate NRP structures
 
@@ -1084,16 +1083,14 @@ OUTPUT/
 |-- configs/
 |-- antismash_output/
 |-- preprocessed_input/
-|   |-- BGC_variants.yaml, BGC_representatives.yaml
-|   |-- NRP_variants.yaml, NRP_representatives.yaml
-|   |-- parsed_rban_records.yaml
+|   |-- BGC_variants.json, BGC_representatives.json
+|   |-- NRP_variants.json, NRP_representatives.json
+|   |-- parsed_rban_records.json, antismash_bgcs.json
 |   `-- hmms_nerpa_ms.json
-|-- intermediate_files/        always kept (Nerpa-MS needs them)
-|   |-- antismash_bgcs.json, hmms.json, nrp_linearizations.json
-|   |-- cpp_matching_output.json, graph.json, molecule.json
-|   `-- rBAN/
+|-- for_nerpa_ms/              graph.json, molecule.json (only the Nerpa-MS report reads them later)
+|-- intermediate_files/        wiped at the end of the run; Nerpa-MS doesn't need it
 |-- matches_details/
-|   |-- matches.yaml
+|   |-- matches.json           includes nrp_linearization, read by the Rust core
 |   |-- per_BGC/
 |   `-- per_NRP/
 |-- NRP_images/
@@ -1289,7 +1286,7 @@ This step reconstructs the HMM path corresponding to the alignment. Only the mat
 ** P-values 
 The C++ matcher estimates p-values after score-based filtering, once per
 BGC variant with retained matches. The values are reported in =report.tsv=,
-=matches_details/matches.yaml= and the match detail view of =report.html=.
+=matches_details/matches.json= and the match detail view of =report.html=.
 They do not affect ranking and are not corrected for multiple testing.
 
 =P-value= of a match with a score =s= is the total probability of all HMM paths that yield score =s= or higher. Here, an HMM is viewed as a generator. Each path defines emissions alongside transitions, so each path effectively spells out some NRP linearization.

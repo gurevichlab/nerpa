@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from typing import Any
 
-import yaml
+import json
 from rdkit import Chem
 
 from scripts.for_rust_core.rban_records_to_molecule_analysis import (
@@ -246,9 +246,9 @@ class MolRecordTest(unittest.TestCase):
             / "data"
             / "input"
             / "preprocessed"
-            / "pnrpdb2_mibig_norine_parsed_rban_records.yaml"
+            / "pnrpdb2_mibig_norine_parsed_rban_records.json"
         )
-        records_raw: Any = yaml.safe_load(
+        records_raw: Any = json.loads(
             database_path.read_text(encoding="utf-8")
         )
 

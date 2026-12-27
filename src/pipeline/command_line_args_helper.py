@@ -58,13 +58,13 @@ def add_advanced_arguments(parser: argparse.ArgumentParser):
                                                      'Preprocessed data '
                                                      'in custom Nerpa-compliant formats')
     advanced_input_group.add_argument("--bgc-variants", dest="bgc_variants", metavar='FILE',
-                                      help="YAML file with predicted BGC variants", type=Path)
+                                      help="JSON file with predicted BGC variants (generated in [nerpa_output]/preprocessed_input/BGC_variants.json)", type=Path)
     advanced_input_group.add_argument("--antismash-bgcs", dest="antismash_bgcs", metavar='FILE',
                                       help="JSON file with parsed antiSMASH BGCs, needed for the HTML report "
-                                           "(generated in [nerpa_output]/intermediate_files/antismash_bgcs.json). "
+                                           "(generated in [nerpa_output]/preprocessed_input/antismash_bgcs.json). "
                                            "Required with --bgc-variants", type=Path)
     advanced_input_group.add_argument("--parsed-rban-records", dest="parsed_rban_records", metavar='FILE',
-                                      help="YAML file with parsed rBAN records (generated in [nerpa_output]/preprocessed_input/rban_records.yaml)", type=Path)
+                                      help="JSON file with parsed rBAN records (generated in [nerpa_output]/preprocessed_input/parsed_rban_records.json)", type=Path)
     advanced_input_group.add_argument("--configs-dir", help="custom directory with Nerpa configs",
                                       metavar='DIR', action="store", type=Path)
     advanced_input_group.add_argument('--rban-monomers-db', dest='rban_monomers', type=Path, default=None,
@@ -177,7 +177,7 @@ def post_parsing(args: CommandLineArgs):
         args.disable_bgc_deduplication = True
         args.disable_nrp_deduplication = True
     args.fast_matching = True  # quick fix for backward compatibility
-    args.keep_intermediate_files = True  # intermediate files are needed for Nerpa-MS
+    args.keep_intermediate_files = False  # Nerpa-MS data lives in preprocessed_input/ and for_nerpa_ms/
     # args.draw_hmms = False  # drawing is unreliable, disable it for release
     args.debug = False  # I don't remember what it does, disable for release to be safe
 

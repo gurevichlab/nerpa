@@ -30,6 +30,7 @@ import csv
 import yaml
 import json
 import graphviz
+from src.build_output.json_io import write_json
 
 
 def write_yaml(data, out_file: Path):
@@ -137,10 +138,11 @@ def create_interaction_json(monomer_graph_data, molecule_data, output_cfg):
 
     verify_interaction_data(graph_dict, mol_dict)
     
-    with open(output_cfg.main_out_dir / 'intermediate_files/graph.json', "w", encoding="utf-8") as f:
+    output_cfg.for_nerpa_ms_dir.mkdir(parents=True, exist_ok=True)
+    with open(output_cfg.for_nerpa_ms_dir / 'graph.json', "w", encoding="utf-8") as f:
             json.dump(graph_dict, f, indent=4)
 
-    with open(output_cfg.main_out_dir / 'intermediate_files/molecule.json', "w", encoding="utf-8") as f:
+    with open(output_cfg.for_nerpa_ms_dir / 'molecule.json', "w", encoding="utf-8") as f:
                 json.dump(mol_dict, f, indent=4)
 
 
@@ -211,14 +213,14 @@ def write_nrp_variants(
 
     compound_ids_to_write = {nrp_id.nrp_id for nrp_id in nrp_ids_to_write}
 
-    write_yaml([
+    write_json([
         nrp_variant.to_dict()
         for nrp_variant in nrp_variants_info.nrp_variants
         if nrp_variant.nrp_variant_id in nrp_ids_to_write
     ],
         output_cfg.nrp_variants)
 
-    write_yaml([
+    write_json([
         {
             'nrp_id': nrp_id,
             'representative_id': repr_id
@@ -231,7 +233,7 @@ def write_nrp_variants(
     monomer_graph_data: List[Tuple[str, graphviz.Digraph]] = []
     molecule_data: List[Tuple[str, dict]] = []
     if rban_records:
-        write_yaml([rban_record.to_dict(monomer_names_helper=monomer_names_helper)
+        write_json([rban_record.to_dict(monomer_names_helper=monomer_names_helper)
                     for rban_record in rban_records
                     if rban_record.compound_id in compound_ids_to_write],
                    output_cfg.parsed_rban_records)
@@ -294,7 +296,7 @@ def write_nrp_variants(
 def write_bgc_variants(bgc_variants_info: BGC_Variants_Info,
                        bgc_ids_to_write: Set[BGC_Variant_ID],
                        cfg: OutputConfig):
-    write_yaml([
+    write_json([
         bgc_variant.to_dict()
         for bgc_variant in sorted(bgc_variants_info.bgc_variants,
                                   key=lambda bgc_id_variant: bgc_id_variant.bgc_variant_id)
@@ -302,7 +304,7 @@ def write_bgc_variants(bgc_variants_info: BGC_Variants_Info,
     ],
         cfg.bgc_variants)
 
-    write_yaml([
+    write_json([
         {
             'bgc_id': bgc_id.to_dict(),
             'representative_id': repr_id.to_dict()
@@ -315,8 +317,8 @@ def write_bgc_variants(bgc_variants_info: BGC_Variants_Info,
 def write_matches_details(matches: List[Match],
                           matches_details_output_dir: Path):
     matches_details_output_dir.mkdir()
-    write_yaml([match.to_dict() for match in matches],
-               matches_details_output_dir / 'matches.yaml')
+    with open(matches_details_output_dir / 'matches.json', 'w', encoding='utf-8') as f:
+        json.dump([match.to_dict() for match in matches], f, indent=2)
 
     (matches_details_output_dir / Path('per_BGC')).mkdir()
     write_matches_per_id(matches, matches_details_output_dir / Path('per_BGC'),
@@ -374,6 +376,9 @@ def write_results(
             main_out_dir=output_cfg.main_out_dir,
             nerpa_root=nerpa_root,
             mode='nerpa',
+            antismash_out_dir=output_cfg.antismash_out_dir,
+            antismash_bgcs_json=output_cfg.bgcs,
+            for_nerpa_ms_dir=output_cfg.for_nerpa_ms_dir,
         )
         create_html_report(
             bgc_variants_info=bgc_variants_info,

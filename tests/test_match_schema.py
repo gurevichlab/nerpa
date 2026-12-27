@@ -4,8 +4,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-import yaml
-
 from src.build_output.html_reporter import _create_match_dicts
 from src.build_output.write_results import build_report
 from src.hmm.hmm_scoring_types import ScoringSchemeName
@@ -47,22 +45,32 @@ class MatchSchemaTests(unittest.TestCase):
                                                       ScoringSchemeName.NERPA_MS)
         self.assertEqual(set(match.to_dict()), {
             "match_id", "genome_id", "bgc_variant_id", "nrp_variant_id", "score", "p_value", "alignment",
+            "nrp_linearization",
         })
+        self.assertEqual(match.nrp_linearization, [13, 8])
         self.assertEqual(match.match_id, 7)
         self.assertEqual(_create_match_dicts([match], debug_output=False)[0]["Match_ID"], "007")
         self.assertEqual(_create_match_dicts([match], debug_output=False)[0]["score"], 4.25)
         self.assertTrue(build_report([match]).splitlines()[1].startswith("4.25\t"))
         self.assertEqual(Match.from_str(str(match)), match)
 
-    def test_legacy_results_load_as_flat_matches(self) -> None:
-        cpp_output = json.loads((FIXTURE / "intermediate_files/cpp_matching_output.json").read_text())
-        native_match = HMM_Match.from_json(cpp_output[0])
-        self.assertEqual(native_match.optimal_path, cpp_output[0]["optimal_paths"][0])
-        self.assertEqual(native_match.nrp_linearization, cpp_output[0]["nrp_linearizations"][0])
+    def test_legacy_cpp_output_loads_as_flat_match(self) -> None:
+        native_match = HMM_Match.from_json({
+            "match_id": 0,
+            "score": 1.0,
+            "bgc_variant_id": BGC_VARIANT,
+            "nrp_id": "nrp",
+            "nrp_linearizations": [[3, 1]],
+            "optimal_paths": [[0, 2]],
+        })
+        self.assertEqual(native_match.optimal_path, [0, 2])
+        self.assertEqual(native_match.nrp_linearization, [3, 1])
 
-        detailed_output = yaml.safe_load((FIXTURE / "matches_details/matches.yaml").read_text())
+    def test_fixture_matches_json_roundtrip(self) -> None:
+        detailed_output = json.loads((FIXTURE / "matches_details/matches.json").read_text())
         match = Match.from_dict(detailed_output[0])
-        self.assertEqual(match.score, detailed_output[0]["log_odds_vs_avg_bgc"])
+        self.assertEqual(match.score, detailed_output[0]["score"])
+        self.assertEqual(match.nrp_linearization, detailed_output[0]["nrp_linearization"])
         self.assertTrue(match.alignment)
         self.assertEqual(Match.from_dict(match.to_dict()).to_dict(), match.to_dict())
         self.assertEqual(Match.from_str(str(match)).bgc_variant_id, match.bgc_variant_id)

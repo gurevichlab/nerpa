@@ -11,7 +11,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import polars as pl
-import yaml
 
 from smiles_to_parsed_rban_records import NERPA_ROOT, parse_structures
 
@@ -43,13 +42,12 @@ def read_structures(overrides_tsv: Path, status: str | None) -> list[dict[str, s
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=DEFAULT_OVERRIDES_TSV)
-    parser.add_argument("--out", type=Path, required=True, help="Output .json, .yaml, or .yml")
+    parser.add_argument("--out", type=Path, required=True, help="Output .json")
     parser.add_argument("--status", help="Only include rows with this exact status")
     args = parser.parse_args()
 
-    suffix = args.out.suffix.lower()
-    if suffix not in {".json", ".yaml", ".yml"}:
-        parser.error("--out must end in .json, .yaml, or .yml")
+    if args.out.suffix.lower() != ".json":
+        parser.error("--out must end in .json")
 
     structures = read_structures(args.input, args.status)
     records: list[dict] = []
@@ -61,8 +59,7 @@ def main() -> None:
             raise RuntimeError(f"No rBAN record for: {', '.join(sorted(missing_ids))}")
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    output = json.dumps(records, indent=2) + "\n" if suffix == ".json" else yaml.safe_dump(records)
-    args.out.write_text(output, encoding="utf-8")
+    args.out.write_text(json.dumps(records, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -210,8 +210,8 @@ This can save much time if, for example, you want to make several Nerpa runs wit
 
 The preprocessed files are stored in the Nerpa output directory in:  
 
-- `preprocessed_input/BGC_variants.yaml` (for BGCs).  
-- `preprocessed_input/parsed_rban_records.yaml` (for NRPs).  
+- `preprocessed_input/BGC_variants.json` (for BGCs).  
+- `preprocessed_input/parsed_rban_records.json` (for NRPs).  
 
 To reuse them, provide the corresponding paths via the `--bgc-variants` and `--parsed-rban-records` options.
 
@@ -244,7 +244,7 @@ The key files and directories inside the Nerpa output directory (`--output-dir`)
   A tab-separated file containing matched NRP-BGC pairs with their corresponding scores.
 
 - `preprocessed_input/`  
-  Directory containing preprocessed data. `BGC_variants.yaml` and `parsed_rban_records.yaml` 
+  Directory containing preprocessed data. `BGC_variants.json` and `parsed_rban_records.json` 
   can be reused for another run via the `--bgc-variants` and `--parsed-rban-records` options.
 
 <a name="sec_cite"></a>
