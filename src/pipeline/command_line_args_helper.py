@@ -58,7 +58,11 @@ def add_advanced_arguments(parser: argparse.ArgumentParser):
                                                      'Preprocessed data '
                                                      'in custom Nerpa-compliant formats')
     advanced_input_group.add_argument("--bgc-variants", dest="bgc_variants", metavar='FILE',
-                                      help="YAML file with predicted BGC variants)", type=Path)
+                                      help="YAML file with predicted BGC variants", type=Path)
+    advanced_input_group.add_argument("--antismash-bgcs", dest="antismash_bgcs", metavar='FILE',
+                                      help="JSON file with parsed antiSMASH BGCs, needed for the HTML report "
+                                           "(generated in [nerpa_output]/intermediate_files/antismash_bgcs.json). "
+                                           "Required with --bgc-variants", type=Path)
     advanced_input_group.add_argument("--parsed-rban-records", dest="parsed_rban_records", metavar='FILE',
                                       help="YAML file with parsed rBAN records (generated in [nerpa_output]/preprocessed_input/rban_records.yaml)", type=Path)
     advanced_input_group.add_argument("--configs-dir", help="custom directory with Nerpa configs",
@@ -224,6 +228,8 @@ def validate_arguments(args: CommandLineArgs, default_cfg: Config):  # TODO: I t
     if args.bgc_variants and (args.antismash or args.antismash_outpaths_file or args.antismash_job_ids or args.seqs):
         # TODO: what's wrong with having both?
         raise ValidationError(f'argument --bgc-variants is not compatible with other genome/BGC input options')
+    if bool(args.bgc_variants) != bool(args.antismash_bgcs):
+        raise ValidationError(f'arguments --bgc-variants and --antismash-bgcs must be used together')
     if (s := sum(map(bool, [args.parsed_rban_records,
                             args.smiles,
                             args.smiles_tsv]))) != 1:

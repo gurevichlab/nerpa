@@ -23,6 +23,7 @@ from src.antismash_parsing.build_bgc_variants import build_bgc_variants
 from src.pipeline.parse_antismash_parallel import extract_bgc_variants_from_antismash_batch
 from pathlib import Path
 import json
+import shutil
 import yaml
 from dataclasses import dataclass
 from itertools import chain
@@ -62,6 +63,13 @@ class PipelineHelper_antiSMASH:
                 for file_with_bgc_variants in files_with_bgc_variants
                 for yaml_record in yaml.safe_load(file_with_bgc_variants.read_text())]
 
+
+    def copy_preprocessed_antismash_bgcs(self):
+        # The HTML report reads the parsed antiSMASH BGCs from the output dir,
+        # so put the user-provided file where it expects it
+        parsed_bgcs_json = self.config.output_config.bgcs
+        parsed_bgcs_json.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(self.args.antismash_bgcs, parsed_bgcs_json)
 
     # TODO: watch out for name collisions
     def create_symlinks_to_antismash_results(self, antismash_dirs: Iterable[Path]):
@@ -117,6 +125,7 @@ class PipelineHelper_antiSMASH:
     def get_bgc_variants(self) -> List[BGC_Variant]:
         if self.preprocessed_bgc_variants():
             self.log.info('Loading preprocessed BGC variants. All other genomic inputs will be ignored')
+            self.copy_preprocessed_antismash_bgcs()
             return self.load_bgc_variants()
 
         as_json_paths = self.get_antismash_results()
