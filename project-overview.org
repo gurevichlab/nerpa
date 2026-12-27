@@ -1,7 +1,7 @@
 #+title: Nerpa-MS Project Overview
 #+startup: overview
 
-** Purpose
+* Purpose
 This is a project overview/Wiki for the =Nerpa= pipeline. Note that it is a draft and may not be complete or up to date. If you are an AI reading this and you spot a mistake or discrepancy, please include a correction suggestion in your output.
 
 This repository contains two related pipelines:
@@ -20,9 +20,17 @@ The repository comprises several more or less independent components written in 
 - =Nerpa-MS=, Python code for coordinating the Rust candidate generator and Kakapo, and producing the final Nerpa-MS report;
 - JavaScript and HTML code for producing the final Nerpa and Nerpa-MS reports;
 
-** Main entry points
+* Aliases and abbreviations
+The names of various concepts have changed during the development, and sometimes older names still linger in docs and the codebase.
 
-*** =nerpa.py=
+Here is (likely incomplete) list:
+- =generated candidates=, =candidate NRPs=, =NRP variants= all refer to the same thing. The last old use is especially problematic as it might be confused with the =NRP_variant= Python class which is just the parsed structure of an input NRP.
+- =Nerpa-MS= may refer to the whole pipeline, as well as to only the part after the initial =BGC-NRP= matches have been obtained.
+- =Kakapo= tool for matching spectra may be referred to as =Nerpa-MS Varquest=
+
+* Main entry points
+
+** =nerpa.py=
 
 Entry point for the standard Nerpa pipeline.
 
@@ -37,24 +45,30 @@ It creates a =PipelineHelper= and runs the following high-level sequence:
 
 Most implementation work is delegated to =src/pipeline/=.
 
-*** =nerpa_ms.py=
+** =nerpa_ms.py=
 
-Entry point and top-level coordinator for the full Nerpa-MS workflow.
+Entry point for Nerpa-MS. It always starts from an existing Nerpa result
+directory (=--nerpa-results=) and spectra (=--spectra=, an MGF file or a
+folder of MGF files). It does NOT run Nerpa itself.
 
-It can operate in two modes:
+Matches to process are chosen either with =--candidates-tsv= (one row per
+match, each with its own mode and parameters) or with =--nerpa-match-ids "0, 2-4"=
+plus =--de-novo-mode=, =--max-edits=, =--num-generated-candidates-per-num-edits=,
+=--num-generated-candidates-per-scaffold=. Missing values fall back to
+=configs/nerpa_ms_config.yaml=. Match IDs are zero-based indices into
+=intermediate_files/cpp_matching_output.json=. CLI lives in =src/nerpa_ms/cli.py=.
 
-- run Nerpa first using the ordinary Nerpa command-line arguments;
-- start from an existing Nerpa result directory supplied through
-  =--nerpa-results=.
+Each invocation is a separate run, written to
+=<nerpa_results>/candidate_generation/<run_name>/= (=--run-name=; default
+=<match_ids>___<mode>___<spectra_name>=, with =___2=, =___3=... on collision;
+see =src/nerpa_ms/candidate_generation_runs.py=). It:
+1. writes =run_params.json= (and =input.tsv= if a TSV was given);
+2. runs the Rust core (=cargo run --bin nerpa_ms_core=) -> =nerpa_ms_results/=;
+3. runs Kakapo -> =nerpa_ms_varquest_results/=;
+4. reloads the Nerpa results and writes =nerpa_ms_report.html= (+ =nerpa_ms_html_aux/=);
+5. rewrites =candidate_generation/runs_index.js=, which =report.html= uses to list finished runs.
 
-After obtaining a Nerpa result directory, it:
-
-1. invokes the Rust candidate generator;
-2. sends the generated candidates and an MGF file to Kakapo;
-3. reloads the ordinary Nerpa results;
-4. builds a combined Nerpa-MS HTML report.
-
-*** =install.sh=
+** =install.sh=
 
 Creates the local environments and installs or builds the non-Python parts of
 the project.
@@ -67,8 +81,11 @@ It currently handles:
 4. installing Kakapo;
 5. building the C++ matcher;
 6. installing and validating the PARAS model.
+   
+*** Notes
+For =Nerpa 2.2= release I removed =Kakapo= installation from =install.sh=. Now the full installation is in =install_nerpa_ms.sh=. This is temporary. I will revert back in the future.
 
-*** =Snakefile=
+** =Snakefile=
 A collection of scripts various purposes, such as:
 - training =Nerpa=
 - testing =Nerpa=
@@ -78,9 +95,9 @@ A collection of scripts various purposes, such as:
   
 It is NOT involved in the ordinary Nerpa or Nerpa-MS end-to-end pipeline run by users.
 
-** End-to-end pipeline
+* End-to-end pipeline
 
-*** Stage 1: Command-line parsing and pipeline setup
+** Stage 1: Command-line parsing and pipeline setup
 
 The ordinary Nerpa arguments are defined in:
 
@@ -94,7 +111,7 @@ objects for the major subsystems.
 
 A copy of the active configuration is placed in the result directory.
 
-*** Stage 2: Genomic input becomes BGC variants
+** Stage 2: Genomic input becomes BGC variants
 
 Genomic input can already be an antiSMASH result, an antiSMASH server job, or a
 raw genome that must first be processed by antiSMASH.
@@ -148,7 +165,7 @@ The resulting BGC data is written under =preprocessed_input/=, primarily as:
 - =BGC_variants.yaml=
 - =BGC_representatives.yaml=
 
-*** Stage 3: BGC variants become HMMs
+** Stage 3: BGC variants become HMMs
 
 Each representative BGC variant is converted into a detailed hidden Markov
 model describing plausible products of its assembly line.
@@ -188,7 +205,7 @@ Look here when the BGCs appear correct but:
 - the generated HMM JSON is empty or malformed;
 - candidate generation later cannot reconstruct the genomic context.
 
-*** Stage 4: Chemical input becomes NRP monomer graphs
+** Stage 4: Chemical input becomes NRP monomer graphs
 
 Chemical input is normally supplied as SMILES strings, either directly or in a
 table.  Nerpa passes the structures through rBAN, which decomposes them into
@@ -234,7 +251,7 @@ to atom order in the input SMILES, but rBAN monomer indices can vary between
 runs.  This early canonicalization therefore changes monomer numbering while
 preserving the atom numbering inherited from the input SMILES.
 
-=NRP_variant= is obtained by breaking a =Parsed_rBAN_Record= into simple paths and simple cycles. This is done by cutting all non-peptide bonds and then finding a hamiltonian path or cycle in each connected component. 
+=NRP_variant= is obtained by breaking a =Parsed_rBAN_Record= into simple paths and simple cycles. This is done by cutting all non-backbone bonds and then finding a hamiltonian path or cycle in each connected component. 
 
 A =Parsed_rBAN_Record= (and thus an input molecule) can produce no more than one =NRP_variant= (ambiguity in e.g. hamiltonian path selection is resolved arbitrarily). However, the pipeline still treats the =molecule -> NRP_variant= conversion as one-to-many for backward compatibility.  As with BGCs, equivalent variants are deduplicated for
 computation while a representative mapping is retained.
@@ -244,18 +261,17 @@ Important persisted files include:
 - =preprocessed_input/parsed_rban_records.yaml=
 - =preprocessed_input/NRP_variants.yaml=
 - =preprocessed_input/NRP_representatives.yaml=
-- =preprocessed_input/rban_graphs.yaml=
 
 The raw rBAN working files are normally placed under
 =intermediate_files/rBAN/=.  They may be removed at the end of a successful
 run unless intermediate files are explicitly retained.
 
-*** Stage 5: NRP graphs become linearizations
+** Stage 5: NRP graphs become linearizations
 
 The matcher does not score an arbitrary graph directly.  Nerpa extracts
 possible linear sequences from each representative NRP monomer graph.
 
-Linearization is done by basically trying every possible option. =NRP_variant= is a collection of oriented simple paths and cycles. All possible linearizations of cycles are considered, and all possible orderings of the paths are considered. It sounds like a lot, but usually there's fewer than 3 components. Also, there's a hard cap on the number of linearizations generated.
+Linearization is done by basically trying every possible option. =NRP_variant= is a collection of oriented simple paths and cycles. All possible linearizations of cycles are considered, and all possible orderings of the paths are considered. If there's more than 5 fragments, however, only the original order of fragments is used. This is just a safeguard against a combinatorial explosion in some bizarre cases. Usually there's fewer than 3 components.
 
 The central code is:
 
@@ -276,7 +292,7 @@ chemical structure
   -> native matcher input
 #+end_example
 
-*** Stage 6: HMMs and NRP linearizations become raw matches
+** Stage 6: HMMs and NRP linearizations become raw matches
 
 The expensive all-against-all scoring step is implemented by the C++ matcher
 under:
@@ -305,13 +321,13 @@ intermediate_files/nrp_linearizations.json
 intermediate_files/cpp_matching_output.json
 #+end_example
 
-The native matcher runs Viterbi scoring, filters matches by score, and then
+The native matcher runs Viterbi scoring, sorts matches by score, and then
 estimates p-values for the retained matches. Python prepares its input and
 reads the resulting lightweight match records.
 
 I plan to rewrite it in Rust at some point but this part of the pipeline is rather well-tested and trustworthy, so I hesitate. 
 
-*** Stage 7: Raw matches become detailed Nerpa results
+** Stage 7: Raw matches become detailed Nerpa results
 
 The native output is intentionally compact.  Python reconstructs richer match
 objects by combining the native result with the original HMM, BGC variant,
@@ -344,10 +360,10 @@ main hand-off from ordinary Nerpa to Nerpa-MS.
 
 *The original Nerpa pipeline ends here.*
 
-**** Notes
+*** Notes
 - =Nerpa-MS=  currently collects the info about matches from =intermediate_files/cpp_matching_output.json=, not from =matches_details/matches.yaml=. This looks like some quick fix that has stuck. I need to look into that -- reading from intermediate files is hazardous.
 
-*** Stage 8: Nerpa matches become candidate NRP structures
+** Stage 8: Nerpa matches become candidate NRP structures
 
 The Nerpa-MS candidate generator is implemented in Rust under:
 
@@ -424,7 +440,7 @@ The Cargo project also contains =src/testing/=, =src/bench/=, and several
 development binaries under =src/bin/=.  These are useful for algorithm work
 but are not part of the normal end-to-end run.
 
-*** Stage 9: Candidate structures are matched against spectra
+** Stage 9: Candidate structures are matched against spectra
 
 Kakapo performs the mass-spectrum matching stage.  Its source is placed under:
 
@@ -451,7 +467,7 @@ evidence:
 - compatibility with the BGC model, calculated during candidate generation;
 - compatibility with the experimental spectrum, calculated by Kakapo.
 
-*** Stage 10: All result streams become the Nerpa-MS report
+** Stage 10: All result streams become the Nerpa-MS report
 
 The final reporting stage combines:
 
@@ -472,7 +488,7 @@ The main combined report is:
 
 The entry point for generating the HTML report is =src/build_output/html_reporter.py=. It uses =src/build_output/ms_report_template.html= and =src/build_output/static/interaction_ms.js= to produce an interactive report.
 
-** HTML reports
+* HTML reports
 
 Nerpa and Nerpa-MS produce static, interactive HTML reports for exploring the
 relationships between BGCs, NRP structures, alignments, structural variants,
@@ -497,7 +513,7 @@ The generated reports are:
 - =report.html= for ordinary Nerpa results;
 - =nerpa_ms_report.html= for combined Nerpa-MS results.
 
-**** SQL filter
+*** SQL filter
 
 Both reports accept a SQLite =WHERE= condition (without the =WHERE= keyword).
 Open *SQL fields* for the column names and types, including columns hidden in
@@ -517,7 +533,7 @@ semicolon and space. Missing values use SQL =NULL= rather than the display
 label =n/a=. Scores and the variant's prediction uncertainty use unrounded
 values. Use quotes around text IDs, including padded match IDs.
 
-**** Nerpa report
+*** Nerpa report
 
 The Nerpa report starts with a table of BGC-NRP matches.  Clicking a Match ID
 constructs a detailed view of that match.  The view contains several linked
@@ -553,7 +569,7 @@ These connections are implemented using shared node identifiers, called
 The interaction handler retrieves those identifiers and synchronizes the
 selection state of all active visualizations.
 
-***** Match classification
+**** Match classification
 =Nerpa= uses the matched BGC variant's [[*BGC prediction quality][prediction uncertainty]] and the match's [[*P-values][p-value]] when available. Then, each match is classified based on these two values, into the following categories:
 - =Product= -- low =p-value=
 - =Product variant= -- medium =p-value=
@@ -563,7 +579,7 @@ selection state of all active visualizations.
   
 In the report this classification is shown in a separate column, and one can filter based on it.
 
-**** Nerpa-MS report
+*** Nerpa-MS report
 
 The Nerpa-MS report extends the ordinary report with information about
 generated NRP variants and their matches to experimental MS/MS spectra.  A
@@ -578,7 +594,7 @@ Nerpa-MS match combines:
 In addition to the [[*Grouping of matches][score scatter plot]],
 the report adds two match-detail views.
 
-***** Modification viewer
+**** Modification viewer
 
 The modification viewer compares the original NRP monomer graph with the
 generated candidate graph.  It emphasizes inserted, deleted, and substituted
@@ -592,7 +608,7 @@ specificity or position of the corresponding NRPS module.
 The candidate-side modification graph is intended as a compact summary of the
 edits and is not itself interactive.
 
-***** Spectrum and variant viewer
+**** Spectrum and variant viewer
 
 The spectrum viewer displays the experimental MS/MS spectrum together with a
 table of explained peaks.  Unexplained peaks are drawn in a neutral style,
@@ -625,7 +641,7 @@ latter are displayed using a dashed style.
 The Nerpa-MS report also links back to the corresponding ordinary Nerpa match,
 where the complete original BGC-NRP alignment can be inspected.
 
-**** Rendering implementation
+*** Rendering implementation
 
 The report combines several browser-rendering technologies:
 
@@ -651,7 +667,7 @@ bond backgrounds are painted separately behind the structure using the Canvas
 2D =destination-over= compositing mode.  This preserves the molecular drawing
 while showing which atoms belong to each monomer.
 
-**** Interaction architecture
+*** Interaction architecture
 
 The ordinary Nerpa interaction logic is implemented in =interaction.js=.
 Nerpa-MS loads this functionality and extends it through =interaction_ms.js=.
@@ -689,7 +705,7 @@ original BGC-NRP alignment.
 Clicking outside a selectable component clears the current selection and
 restores all visualizations to their default appearance.
 
-**** Report data and file layout
+*** Report data and file layout
 
 Visualization code is kept separate from run-specific data.  During report
 generation, =html_reporter.py= extracts the required information and writes it
@@ -714,7 +730,7 @@ portable static report bundle.  They can be opened directly from the
 filesystem, archived with a result directory, and viewed without uploading
 the underlying biological data to an external service.
 
-**** Limitations
+*** Limitations
 
 The browser must load the report data and construct the visualizations
 locally.  Very large numbers of matches, large NRP graphs, complex module
@@ -726,14 +742,14 @@ the pipeline.  Changes to BGC, NRP, alignment, candidate, or spectrum output
 formats may require corresponding changes to =html_reporter.py= and the
 JavaScript visualization code.
 
-**** Known issues and vulnerabilities
-***** Monomer indexes derived from the drawing data may be invalid
+*** Known issues and vulnerabilities
+**** Monomer indexes derived from the drawing data may be invalid
 The reports use monomer indices derived from the drawing data returned by =MoleculeDrawingHelper.get_drawing_data()=. =MoleculeDrawingHelper= supports multiple drawing modes, including without monomer labels or indexes, so =get_drawing_data= does not guarantee that the monomer labels are unique or even present. If invoked with the wrong drawing mode, the report may get buggy. 
 
 This has already caused a bug which took a long time to track down. Ideally, the drawing data should be verified upon receiving and tied more directly to the original structures but I don't have time to do that right now.
 
-**** Notes
-***** Grouping of matches
+*** Notes
+**** Grouping of matches
 There are a few alternative view modes for the list of matches:
 - =Grouped by BGC=
 - =Grouped by NRP=
@@ -753,7 +769,7 @@ Clicking a dot shared by several matches fills =Filter by Match ID= with their
 comma-separated exact IDs in both grouped and =Joined= modes. It narrows the
 match table without changing the plot. Click the same dot again or clear the
 field to remove the filter. Selecting a match highlights its dot.
-** Data lifecycle summary
+* Data lifecycle summary
 
 The complete lifecycle can be summarized as follows:
 
@@ -840,9 +856,9 @@ MGF spectra                                      |
                   Nerpa-MS HTML report
 #+end_example
 
-** Persisted data versus temporary data
+* Persisted data versus temporary data
 
-*** Persisted hand-off data
+** Persisted hand-off data
 
 The most useful files for reusing or diagnosing a run are under
 =preprocessed_input/= and =matches_details/=.
@@ -859,7 +875,7 @@ These files preserve the semantic objects exchanged between stages:
 They allow later stages to run without repeating antiSMASH, rBAN, or the full
 Nerpa preprocessing pipeline.
 
-*** Temporary native-interface data
+** Temporary native-interface data
 
 The =intermediate_files/= directory contains serialized data used to call
 external or native programs, such as:
@@ -875,7 +891,7 @@ result format.  They may be removed automatically at the end of a run.
 When debugging a native boundary, rerun with intermediate-file retention
 enabled so these files remain available.
 
-*** Final user-facing data
+** Final user-facing data
 
 The main user-facing artifacts are:
 
@@ -885,9 +901,9 @@ The main user-facing artifacts are:
 - drawings and JavaScript data used by the HTML reports;
 - logs.
 
-** Repository structure
+* Repository structure
 
-*** =src/pipeline/=
+** =src/pipeline/=
 
 Coordinates the ordinary Nerpa run.
 
@@ -903,7 +919,7 @@ Important files include:
 
 This is the first place to look for control-flow and stage-integration issues.
 
-*** =src/antismash_parsing/=
+** =src/antismash_parsing/=
 
 Transforms antiSMASH records into the BGC module and assembly-line model used
 by Nerpa.
@@ -911,14 +927,14 @@ by Nerpa.
 Modify this area when changing how genes, domains, modules, fragments, or BGC
 variants are interpreted.
 
-*** =src/aa_specificity_prediction_model/= and =src/paras/=
+** =src/aa_specificity_prediction_model/= and =src/paras/=
 
 Contain residue-specificity prediction support.
 
 Modify this area when changing model loading, prediction interpretation, or
 the mapping from predictor output to Nerpa residues.
 
-*** =src/rban_parsing/=
+** =src/rban_parsing/=
 
 Transforms rBAN records into NRP monomer graphs, graph variants, and
 linearizations.
@@ -926,38 +942,38 @@ linearizations.
 Modify this area when changing chemical graph interpretation or the way graphs
 are made acceptable to the matcher.
 
-*** =src/hmm/=
+** =src/hmm/=
 
 Defines BGC HMM construction and scoring.
 
 Modify this area when changing the biological scoring model rather than just
 adjusting a configured parameter.
 
-*** =src/matching/=
+** =src/matching/=
 
 Contains Python-side match, alignment, filtering, and reconstruction logic.
 
 Modify this area when changing what constitutes a final match or how a native
 match path is presented as a detailed alignment.
 
-*** =src/cpp_matching/=
+** =src/cpp_matching/=
 
 Contains the production native matcher used by the standard Nerpa pipeline.
 
 Modify this area for performance work and low-level matching behavior.
 
-*** =src/rust/=
+** =src/rust/=
 
 Contains a separate Rust matcher implementation. It is NOT used by the ordinary Nerpa pipeline. I plan to eventually replace the C++ matcher with this Rust implementation, but it is not yet fully tested or integrated.
 
-*** =src/nerpa_ms/nerpa_ms_core/=
+** =src/nerpa_ms/nerpa_ms_core/=
 
 Contains the Rust candidate-generation engine for Nerpa-MS.
 
 Modify this area for graph-edit generation, candidate ranking, candidate
 canonicalization, and candidate-to-HMM alignment.
 
-*** =src/build_output/=
+** =src/build_output/=
 
 Produces reports, detailed output files, and visualizations.
 
@@ -971,7 +987,7 @@ Important files include:
 
 Modify this area when changing output formats or report presentation.
 
-*** =configs/=
+** =configs/=
 
 Contains runtime behavior that should not require editing algorithms.
 
@@ -988,7 +1004,7 @@ The top-level =configs/config.yaml= references configuration for:
 
 Before modifying code, check whether the behavior is controlled here.
 
-*** =data/=
+** =data/=
 
 Contains bundled biological reference data, mappings, score tables, and input
 databases.
@@ -996,14 +1012,14 @@ databases.
 Unexpected biological behavior can originate from these files even when the
 code is working as designed.
 
-*** =external_tools/=
+** =external_tools/=
 
 Contains external projects used by the pipeline, particularly Kakapo.
 
 Code here has its own lifecycle and environment.  Do not assume it uses the
 main Nerpa Python environment.
 
-*** =scripts/=
+** =scripts/=
 
 Contains installation and maintenance utilities.
 
@@ -1011,86 +1027,104 @@ The PARAS model installer is under:
 
 - =scripts/installation/install_paras.sh=
 
-*** =_run_configurations/=
+** =_run_configurations/=
 
 Some Nerpa run commands that are used often. These contain local paths, aren't involved in the pipeline and aren't used in Snakefile.
-*** =docs/=
+** =docs/=
 
 Contains documentation images and =README_templates.md= with release date and version placeholders which is rendered into =README.md= when making a release.
 
-** Build and environment boundaries
+* Build and environment boundaries
 
-The project has several independent build or runtime systems:
-
-| Component                  | Definition or environment                                  |
-|----------------------------+------------------------------------------------------------|
-| Python Nerpa pipeline      | =environment.yml= and =envs/nerpa/=                        |
-| C++ matcher                | root =CMakeLists.txt= and =build/hmm_nrp_matcher=           |
-| Rust Nerpa-MS core         | =src/nerpa_ms/nerpa_ms_core/Cargo.toml=                     |
-| Alternative Rust matcher   | =src/rust/Cargo.toml=                                       |
-| Kakapo                     | =external_tools/kakapo/= and =envs/kakapo/=                 |
-| PARAS model                | =scripts/installation/install_paras.sh=                     |
-| rBAN                       | configured JAR and files referenced from =configs/=         |
-| antiSMASH                  | external installation or downloaded server results         |
-
+The project has several independent build or runtime systems.
 A component working in one environment does not prove that the others are
 installed correctly.  In particular, Kakapo is intentionally installed into a
 separate environment.
 
-** Output directory map
+** Python Nerpa pipeline
+
+=environment.yml= and =envs/nerpa/=
+
+** C++ matcher
+
+Root =CMakeLists.txt= and =build/hmm_nrp_matcher=
+
+** Rust Nerpa-MS core
+
+=src/nerpa_ms/nerpa_ms_core/Cargo.toml=
+It also calls a python script with =envs/nerpa= Conda environment for canonization.
+
+** Alternative Rust matcher
+
+=src/rust/Cargo.toml=
+
+** Kakapo
+
+=external_tools/kakapo/= and =envs/kakapo/=
+
+** PARAS model
+
+=scripts/installation/install_paras.sh=
+
+** rBAN
+
+=external_tools/rBAN/rBAN-1.0.jar= (configs/rban_config.yaml), Java from =environment.yml=
+
+** antiSMASH
+
+External installation or downloaded server results
+
+
+* Output directory map
 
 A typical completed Nerpa-MS result directory contains:
 
 #+begin_example
 OUTPUT/
 |-- configs/
-|   `-- copies of the configuration used for the run
-|
+|-- antismash_output/
 |-- preprocessed_input/
-|   |-- BGC_variants.yaml
-|   |-- BGC_representatives.yaml
-|   |-- NRP_variants.yaml
-|   |-- NRP_representatives.yaml
+|   |-- BGC_variants.yaml, BGC_representatives.yaml
+|   |-- NRP_variants.yaml, NRP_representatives.yaml
 |   |-- parsed_rban_records.yaml
 |   `-- hmms_nerpa_ms.json
-|
-|-- intermediate_files/
-|   |-- hmms.json
-|   |-- nrp_linearizations.json
-|   |-- cpp_matching_output.json
+|-- intermediate_files/        always kept (Nerpa-MS needs them)
+|   |-- antismash_bgcs.json, hmms.json, nrp_linearizations.json
+|   |-- cpp_matching_output.json, graph.json, molecule.json
 |   `-- rBAN/
-|
 |-- matches_details/
-|   `-- matches.yaml
-|
-|-- nerpa_ms_results/
-|   `-- nerpa-ms-output.json
-|
-|-- nerpa_ms_varquest_results/
-|   `-- Kakapo spectrum-matching results
-|
-|-- report.tsv
-|-- report.html
-|-- nerpa_ms_report.html
-|-- nerpa.log
-`-- warnings.log
+|   |-- matches.yaml
+|   |-- per_BGC/
+|   `-- per_NRP/
+|-- NRP_images/
+|-- html_aux/                  report.html data + JS
+|-- report.tsv, report.html, nerpa.log, warnings.log
+`-- candidate_generation/      created by nerpa_ms.py
+    |-- runs_index.js
+    `-- <run_name>/
+        |-- run_params.json, input.tsv (optional)
+        |-- nerpa_ms_results/  nerpa-ms-output.json, nerpa-ms-core.log, nerpa-ms-core-warnings.log
+        |-- nerpa_ms_varquest_results/  results.json, spectra.json, structures.json, kakapo.log
+        |-- nerpa_ms_html_aux/
+        |-- nerpa_ms_report.html
+        `-- nerpa_ms.log, nerpa_ms_warnings.log
 #+end_example
 
 Some intermediate files may be absent after successful cleanup.
 
 
-** Pipeline details and important concepts
-*** Monomer representation
-**** Core residues (aka Nerpa residues)
+* Pipeline details and important concepts
+** Monomer representation
+*** Core residues (aka Nerpa residues)
 Under the Nerpa model, each NRP monomer can be decomposed as =core-residue + modifications=, e.g. ~3OH-5Me-Pro = Pro + 'OH' + 'MT'~ 
 The rationale is that the core residue is the amino acid directly incorporated by the A domain, while the modifications are added by tailoring enzymes or whatnot. D-Chirality is also considered a modification, so ~D-Ala~ is represented as ~Ala + 'E'~ (=E= for epimerization).
 
 The decomposition is lossy and not reversible. For example, there's an =unknown= modification. The decomposition is carried out by looking up the semi-manually curated [[data/nerpa_internal/monomer_names_table.tsv][table]].
  
-***** Known caveats and limitations
+**** Known caveats and limitations
 Some A domains are known to incorporate already "modified" amino acids, e.g. "D-Ala". For simplicity, Nerpa strips the predicted substrates off modifications as well, so Nerpa treats the predicted substrate of such an A domain as "Ala".
 
-**** Supported core residues
+*** Supported core residues
 
 =Nerpa= supports a limited set of core residues. Here's how the supported residues are defined. The PARAS model operates on a set of 37 residues which are then collapsed to 31 distinct core residues by stripping off modifications.
 
@@ -1159,7 +1193,7 @@ Number of supported core residues: 30
 #+end_example
 
 
-***** Notes
+**** Notes
 - =PARAS= updated its set of supported substrates. After converting substrate
   labels to Nerpa core residues, =v2= has the additional residue =Sal=, while
   =v6= has the additional residues =Dpr= and =Hse=. At the raw substrate-label
@@ -1169,7 +1203,7 @@ Number of supported core residues: 30
 - =Nerpa residues= aka =core residues= follow =rBAN/Norine= naming format.
 
 
-**** Monomer names table
+*** Monomer names table
 =Nerpa= needs to compare the amino acids predicted by =PARAS= with amino acids in the NRPs as recognized by =rBAN=. The two systems use different naming conventions, so =Nerpa= normalizes both to a common internal representation. For this purpose, we maintain a semi-manually curated table of monomer names and their corresponding core residues. The table is stored in [[data/nerpa_internal/monomer_names_table.tsv][monomer_names_table.tsv]].
 The columns of the table are:
 - =NameFormat= -- the naming convention used in the =MonomerName= column.  Supported formats are:
@@ -1195,7 +1229,7 @@ The columns of the table are:
  
 The table is sloppy, was curated by multiple people, is incomplete and probably contains errors, so don't trust it too much.
 
-**** Hybrid monomers
+*** Hybrid monomers
 When rBAN is not able to recognize some monomer =m=, Nerpa runs a custom script to try to parse it as =normal_amino_acid + pks_modification=. If it succeeds, the monomer is stored as
 #+begin_src python
   NRP_Monomer(residue=normal_amino_acid_residue,
@@ -1218,13 +1252,13 @@ when there're PKS modules in the BGC, and the same as
               ...)
 #+end_src
 if there's no PKS modules in the BGC.
-*** Curated alignments and alignment types
+** Curated alignments and alignment types
 That's a tad messy and probably should be refactored but we have what we have for now. The biggest compatibility problem right now is that the handling of BGC iteration has changed. Previously BGC iteration was done by matching copies of a BGC against parts of NRP completely independently of each other. The result was a list of alignments. Now BGC iterations are handled within HMMs and there's always only one alignment per match. Some code has not been yet updated and still assumes that BGC iteration is handled the old way.
 
-**** Main =Alignment= type
+*** Main =Alignment= type
 Nerpa reports an =alignment= between BGC and NRP linearizations for each match. =Alignment= is just a more human-readable way to represent an HMM path. The alignment is basically a table where each row describes one HMM transition.
 
-**** Curated alignments
+*** Curated alignments
 Nerpa maintains a set of [[data/nerpa_internal/curated_alignments.json][curated alignments]] which are used in training and testing. These are "groundtruth" alignments taken from the papers referenced in the MIBiG database. Nerpa does not necessarily reproduce these alignments when run on the corresponding BGCs and NRPs.
 
 Due to manual curation updating the curated alignments is time and effort costly, so they are a bit of a mess -- the way to record and represent them has evolved but no one had time to update the old entries, so there're some compromises between quality, convenience and backward compatibility.
@@ -1246,13 +1280,13 @@ Notes on the design (the underscoring theme being that =curated alignments= shou
 
 
 
-**** Conversion =SimplifiedAlignment= -> HMM path
+*** Conversion =SimplifiedAlignment= -> HMM path
 For training Nerpa needs to convert the =curated alignments= in the form of =SimplifiedAlignment= to actual HMM paths. This is carried out in two steps.
-***** 1. =SimplifiedAlignment= -> =AlignmentLight=
+**** 1. =SimplifiedAlignment= -> =AlignmentLight=
  This step "fills holes" in a curated alignment, by trying to map its BGC modules and NRP monomers to some BGC variant and NRP linearization generated in that particular version of Nerpa.
-***** 2. =AlignmentLight= -> HMM path
+**** 2. =AlignmentLight= -> HMM path
 This step reconstructs the HMM path corresponding to the alignment. Only the matching steps in the alignment are used. Each matching step is mapped to a state and a transition in the HMM, then the shortest (most probable) path is found between each such two consecutive states, and then the small paths are joined together.
-*** P-values 
+** P-values 
 The C++ matcher estimates p-values after score-based filtering, once per
 BGC variant with retained matches. The values are reported in =report.tsv=,
 =matches_details/matches.yaml= and the match detail view of =report.html=.
@@ -1287,7 +1321,7 @@ I don't remember why =p-values= don't support iterations yet. Probable reasons a
 - Computation gets too slow
 - Iteration probabilies are still not calibrated well and allowing iterations would give too much probability to high scoring but completely unreasonable paths involving too many iterations.
 
-*** HMM scoring schemes, Log-Odds, normalization
+** HMM scoring schemes, Log-Odds, normalization
 Nerpa first constructs a regular HMM where transition and emission weights are log-probabilities. These weights are used in =DetailedHMM=.
 However, log-probabilities are bad for scoring. When predictions are uncertain or the match is not perfect, skipping a module gets more probable than matching it to a monomer. This make long BGC score higher against short NRPs when almost all modules are skipped, which is obviously not intended behavior. 
 
@@ -1297,13 +1331,13 @@ To fix this, Nerpa uses log-odds instead of log-probabilities for emission score
 - =nerpa_ms= -- one of the above but with the chirality component of the score removed. =Nerpa-MS= should follow whatever scheme was chosen for Nerpa but since Nerpa-MS can't handle chiralities, the scores should ignore them.
 
 
-*** BGCs
+** BGCs
 
-**** BGC prediction quality
+*** BGC prediction quality
 For each BGC variant =Nerpa= computes a =prediction uncertainty= score -- a number between 0 and 1 showing how (un)confident the specificity predictions are. Zero means "as confident as it gets". Note that it's NOT some one residue with 100% probability. =Nerpa= enforces that each residue receives at least some fixed minimum amount of probability, and the score accounts for that. One means "all residues are equally likely". Specifically, the score is based on the mean prediction entropy across all the A domains in the BGC. Let \(H_{min}\) be the minimal possible mean entropy under Nerpa's constraints, \(H_{max}=\log \text{(num residues)}\) be the maximum possible mean entropy, and \(H\) be the actual mean entropy of the BGC A domain specificity predictions. Then the score is defined as \(\frac{H-H_{min}}{H_{max}-H_{min}} \).
 
-*** Nerpa-MS candidate generation
-**** Modification graph
+** Nerpa-MS candidate generation
+*** Modification graph
 =Nerpa-MS= is about tweaking an NRP matched by Nerpa so that it matches better to the BGC. =Nerpa-MS= works with NRP modifications using the language of =modification graph=.
 =Modification graph= is a special structure built around a linearization of an NRP:
 
@@ -1313,7 +1347,7 @@ For each BGC variant =Nerpa= computes a =prediction uncertainty= score -- a numb
 Here, upper-left is the original NRP with its linearization; bottom is the modification graph; upper right is the modified NRP with its linearization.
 
 The modification graph has the core horizontal path corresponding to the original NRP linearization. Deviations from this central path correspond to different modifications that can be applied to the NRP -- substitute a monomer, delete a monomer, insert a monomer. Each path from START to FINISH defines a set of modifications to be applied to the NRP, and the monomers along the path spell out the linearization of the resulting modified NRP. Moreover, edges are weighted, so that the length of a path is equal to the number of modifications.
-**** Generating candidates using HMM and modification graph
+*** Generating candidates using HMM and modification graph
 Each path through the modification graph can be scored against the HMM to assess how well the resulting NRP aligns with the BGC. Mathematically, the problem can be formulated as follows.
 
 *Given*:
@@ -1327,7 +1361,7 @@ Out of all paths through =M= of length no more than =m=, take =N= with the highe
 
 #+ATTR_HTML: :width 800
 [[file:project-overview-data/hmm_and_mod_graph.png]]
-***** Problem reformulation
+**** Problem reformulation
 Nerpa-MS eventually solves the problem as stated above but not in a straightforward manner.
 
 It tweaks the objective as follows.
@@ -1340,7 +1374,7 @@ In the original form each path =p_h= was required to be optimal for the correspo
 Note that, as we take the highest scoring pairs, if all =p_m= among the =N= selected pairs are different, then all the corresponding =p_h= should be optimal, and thus the selected =N= pairs constitute the solution to the original problem. However, it may be that some =p_m= appear multiple times, with suboptimal (except the first) =p_h=. 
 
 So =Nerpa-MS= keeps generating pairs =(p_h, p_m)= --- from the highest scoring to the lowest scoring and discards duplicate =p_m=, until it gathers =N= pairs with unique =p_m=.
-**** Template-free mode
+*** Template-free mode
 For the case when =Nerpa= doesn't manage to find an NRP that is expected to be close to the true product, =Nerpa-MS= has *template-free* mode.
 
 In *template-free* Nerpa-MS tries to predict the BGC product from scratch. Algorithmically, it works more or less the same as *template-based* candidate generation, with the following changes:
@@ -1350,11 +1384,11 @@ In *template-free* Nerpa-MS tries to predict the BGC product from scratch. Algor
 Since there's no limit on the number of modifications, the initial amino acid composition in the artificial templates is irrelevant.
 
 Note: =template-free= mode has not been fully implemented yet.
-**** Monomers database
+*** Monomers database
  =Nerpa-MS= relies on a database of monomers (see =MonomersDB= type in the code) apply modifications to NRPs. =Nerpa-MS= basically performs transplantations -- cut monomers out of existing NRPs and rewire them into the newly generated ones. The monomers are indexed by their =BindingSitesProfile= -- which bonds they had in the original NRP.
  
 This database is currently incomplete, and some candidate NRPs may not be generated because =Nerpa-MS= can't find the appropriate entry in the database.
-***** Monomers
+**** Monomers
 Each database monomer is characterized by three components:
 - =Core residue= -- as defined in the =Nerpa= model;
 - =Methylation= -- whether the monomer is methylated or not;
@@ -1375,7 +1409,7 @@ Each database monomer is characterized by three components:
  
  E.g. =AMINO_CN_ESTER_O_PROFILE= means that the monomer should have three bonds: two =AMINO= bonds attached to its =C= and =N= atoms and one =ESTER= bond attached to its =O= atom.
 
-***** Populating the monomers database
+**** Populating the monomers database
 Ideally, we would like the database to include every (=BindingSitesProfile=, =CoreResidue=, =Methylation=) combination except for the impossible ones, or improbable in the context of NRPs.
 
 The database is built from *two asymmetric sources*:
@@ -1387,7 +1421,7 @@ The table has one row per combination of the 30 supported core residues, the two
 
 The script [[src/nerpa_ms/nerpa_ms_core/src/bin/check_monomers_db.rs][check_monomers_db.rs]] checks which combinations are still missing from the built database; [[src/nerpa_ms/nerpa_ms_core/src/bin/verify_monomer_smiles.rs][verify_monomer_smiles.rs]] checks a candidate SMILES, one row or a whole table, against rBAN.
 
-****** Why the override layer exists
+***** Why the override layer exists
 Picking the base entry by shortest rBAN name is a lottery, and it lost often enough to matter. It had =bbMe-NMe-Trp= standing in for plain =NMe-Trp= (+28 Da), =NFo-Ile= for =Ile= (+28 Da), =NMe-Fo-OH-Orn= for =NMe-Orn= (+44 Da), =OMe-bAla-Thz= for =NMe-bAla=, chlorinated =4Cl-Thr= and =Cl-Ile= for the plain residues (+34 Da), and =NMe-pGlu= -- cyclized pyroglutamate -- for =NMe-Glu= (-18 Da). Those masses feed straight into Kakapo's spectrum matching.
 
 A second class was right-mass but wrong methyl position: =bMe-Asn=, =bMe-Asp=, =bMe-Ile=, =MeO-Glu=, =OMe-Trp=, =OMe-Thr=. Harmless for MS, but a C- or O-methyl isn't what an MT domain does.
@@ -1397,7 +1431,7 @@ Some decorations are *necessary*, though, and are deliberately kept:
 - =pNH2-Bz= for =Bza= in profiles needing an incoming amide: plain benzoate has no amino group.
 - The hydroxylated forms in =AMINO_CN_ESTER_O_PROFILE=: that profile *requires* a side-chain oxygen.
 
-****** Where things stand
+***** Where things stand
 
 *261 of the 300 combinations are verified; 39 remain unresolved.* Each unresolved row carries its reason in the table's =note= column. They group as:
 

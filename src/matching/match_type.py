@@ -15,6 +15,7 @@ from src.rban_parsing.nrp_variant_types import NRP_Variant_ID
 
 @dataclass
 class Match:
+    match_id: int  # ID assigned by the C++ matcher; -1 when unknown
     genome_id: str
     bgc_variant_id: BGC_Variant_ID
     nrp_variant_id: NRP_Variant_ID
@@ -24,6 +25,7 @@ class Match:
 
     def to_dict(self) -> dict:
         return {
+            "match_id": self.match_id,
             "genome_id": self.genome_id,
             "bgc_variant_id": self.bgc_variant_id.to_dict(),
             "nrp_variant_id": self.nrp_variant_id._asdict(),
@@ -38,7 +40,8 @@ class Match:
         alignment_data = data["alignment"] if "alignment" in data else [
             step for fragment in data["alignments"] for step in fragment
         ]
-        return cls(genome_id=data["genome_id"],
+        return cls(match_id=data["match_id"],
+                   genome_id=data["genome_id"],
                    bgc_variant_id=BGC_Variant_ID.from_dict(data["bgc_variant_id"]),
                    nrp_variant_id=NRP_Variant_ID(**data["nrp_variant_id"]),
                    score=data["score"] if "score" in data else data["log_odds_vs_avg_bgc"],
@@ -47,6 +50,7 @@ class Match:
 
     def __str__(self) -> str:
         return "\n".join([
+            f"Match_ID: {self.match_id}",
             f"Genome: {self.genome_id}",
             f"antiSMASH_file: {self.bgc_variant_id.bgc_id.antiSMASH_file}",
             f"Contig_idx: {self.bgc_variant_id.bgc_id.contig_idx}",
@@ -87,7 +91,8 @@ class Match:
             if block
             for step in alignment_from_str("\n".join(block))
         ]
-        return cls(genome_id=data["Genome"],
+        return cls(match_id=int(data["Match_ID"]),
+                   genome_id=data["Genome"],
                    bgc_variant_id=BGC_Variant_ID(
                        bgc_id=BGC_ID(antiSMASH_file=Path(data["antiSMASH_file"]),
                                      contig_idx=int(data["Contig_idx"]),

@@ -153,7 +153,8 @@ vector<MatchInfoLight> filter_and_sort_matches(const vector<MatchInfoLight>& mat
     }
 }
 
-MatchInfo get_full_match_info(const MatchInfoLight& match_light,
+MatchInfo get_full_match_info(int match_id,
+                              const MatchInfoLight& match_light,
                               const HMM& hmm)
 {
     const auto& linearization = *match_light.linearization;
@@ -161,7 +162,7 @@ MatchInfo get_full_match_info(const MatchInfoLight& match_light,
         hmm, 0, static_cast<StateIdx>(hmm.transitions.size() - 1), linearization.first);
     assert(floats_are_close(match_light.score, path_score));
 
-    return {match_light.score, match_light.scoring_scheme, match_light.bgc_variant_id,
+    return {match_id, match_light.score, match_light.scoring_scheme, match_light.bgc_variant_id,
             match_light.nrp_id, linearization, std::move(optimal_path)};
 }
 
@@ -217,9 +218,11 @@ vector<MatchInfo> get_matches(const unordered_map<BGC_Variant_ID , HMM>& hmms,
     vector<MatchInfoLight> matches_light_filtered = filter_and_sort_matches(matches_light, config);
 
     // Reconstruct the full match info for each filtered match.
+    // Match IDs are assigned here, in the final (score-sorted) order.
     vector<MatchInfo> matches;
-    for (const auto& match_light : matches_light_filtered) {
-        matches.push_back(get_full_match_info(match_light, hmms.at(match_light.bgc_variant_id)));
+    for (int match_id = 0; match_id < static_cast<int>(matches_light_filtered.size()); match_id++) {
+        const auto& match_light = matches_light_filtered[match_id];
+        matches.push_back(get_full_match_info(match_id, match_light, hmms.at(match_light.bgc_variant_id)));
     }
     return matches;
 }

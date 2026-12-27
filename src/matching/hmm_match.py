@@ -22,6 +22,7 @@ class HMM_Match:
     nrp_linearization: List[rBAN_idx]
     optimal_path: List[StateIdx]
     p_value: Optional[Prob] = None
+    match_id: int = -1  # assigned by the C++ matcher; -1 when unknown (e.g. the Python matcher)
 
     @classmethod
     def from_json(cls, json_data: dict) -> HMM_Match:
@@ -34,7 +35,8 @@ class HMM_Match:
             (optimal_path,) = json_data["optimal_paths"]
 
         p_value = json_data.get("p_value")
-        return cls(score=float(json_data["score"]),
+        return cls(match_id=int(json_data["match_id"]),
+                   score=float(json_data["score"]),
                    scoring_scheme=ScoringSchemeName(json_data.get("scoring_scheme", ScoringSchemeName.NERPA.value)),
                    bgc_variant_id=BGC_Variant_ID.from_dict(json_data["bgc_variant_id"]),
                    nrp_id=json_data["nrp_id"],
@@ -55,6 +57,7 @@ class HMM_Match:
         rban_monomers = [monomers_by_idx[idx] for idx in self.nrp_linearization]
         alignment = hmm.path_to_alignment(self.optimal_path, rban_monomers, self.scoring_scheme)
         return Match(
+            match_id=self.match_id,
             genome_id=hmm.bgc_variant.get_genome_id(),
             bgc_variant_id=self.bgc_variant_id,
             nrp_variant_id=NRP_Variant_ID(nrp_id=self.nrp_id, variant_idx=0),

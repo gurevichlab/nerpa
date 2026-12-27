@@ -8,6 +8,7 @@
       },
       "variant_idx": 0
     },
+    "match_id": 0,
     "nrp_id": "BGC0000985.4",
     "nrp_linearizations": [
       [
@@ -95,6 +96,7 @@
       },
       "variant_idx": 1
     },
+    "match_id": 1,
     "nrp_id": "BGC0000359.1",
     "nrp_linearizations": [
       [
@@ -179,6 +181,7 @@
       },
       "variant_idx": 1
     },
+    "match_id": 2,
     "nrp_id": "BGC0002107.0",
     "nrp_linearizations": [
       [
@@ -254,6 +257,7 @@
       },
       "variant_idx": 1
     },
+    "match_id": 3,
     "nrp_id": "BGC0000359.1",
     "nrp_linearizations": [
       [
@@ -338,6 +342,7 @@
       },
       "variant_idx": 1
     },
+    "match_id": 4,
     "nrp_id": "BGC0002107.0",
     "nrp_linearizations": [
       [
@@ -399,6 +404,7 @@
       },
       "variant_idx": 2
     },
+    "match_id": 5,
     "nrp_id": "BGC0000985.4",
     "nrp_linearizations": [
       [
@@ -488,6 +494,7 @@
       },
       "variant_idx": 0
     },
+    "match_id": 6,
     "nrp_id": "BGC0002107.0",
     "nrp_linearizations": [
       [
@@ -557,6 +564,7 @@
       },
       "variant_idx": 0
     },
+    "match_id": 7,
     "nrp_id": "BGC0000985.4",
     "nrp_linearizations": [
       [
@@ -647,6 +655,7 @@
       },
       "variant_idx": 0
     },
+    "match_id": 8,
     "nrp_id": "BGC0000359.1",
     "nrp_linearizations": [
       [

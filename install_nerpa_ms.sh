@@ -67,6 +67,13 @@ cmake --build "$build_dir"
 echo "Build completed successfully!"
 
 
+# ===== 3.1 Build the Rust Nerpa-MS core (candidate generator)
+echo "Building Nerpa-MS core (Rust)..."
+cargo build --release --bin nerpa_ms_core \
+    --manifest-path "$repo_root/src/nerpa_ms/nerpa_ms_core/Cargo.toml"
+echo "Nerpa-MS core built successfully!"
+
+
 # ===== 4. Install and validate the PARAS model paired with this runtime.
 bash "$repo_root/scripts/installation/install_paras.sh"
 PYTHONPATH="$repo_root${PYTHONPATH:+:$PYTHONPATH}" "$nerpa_env_prefix/bin/python" - <<'PY'

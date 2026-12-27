@@ -73,9 +73,16 @@ def nerpa_ms_core(
         / 'nerpa_ms_core'
     )
 
+    # Built once by install_nerpa_ms.sh, not on every run
+    nerpa_ms_core_binary = nerpa_ms_root / 'target' / 'release' / 'nerpa_ms_core'
+    if not nerpa_ms_core_binary.is_file():
+        raise FileNotFoundError(
+            f'Nerpa-MS core binary not found at {nerpa_ms_core_binary}. '
+            'Run install_nerpa_ms.sh first.'
+        )
+
     command = [
-        'cargo',  'run',
-        '--bin', 'nerpa_ms_core', '--',
+        str(nerpa_ms_core_binary),
         '--nerpa-results', str(nerpa_results),
         '--out', str(output_dir),
         '--monomers-db-json', str(nerpa_ms_root / 'data/monomers_db.json'),

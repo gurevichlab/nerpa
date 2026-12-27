@@ -53,10 +53,10 @@ def _create_match_dicts(matches: List[Match], debug_output: bool) -> List[Dict]:
                         math.ceil(math.log10(len(matches))) if matches else 1)
 
     match_dicts = []
-    for i, match in enumerate(matches):
+    for match in matches:
         match_dict = match.to_dict()
         match_dict["alignment"] = format_alignment_for_html(match_dict["alignment"], debug_output)
-        match_dict["Match_ID"] = f"{i:0{leading_zeros}d}"
+        match_dict["Match_ID"] = f"{match.match_id:0{leading_zeros}d}"
         match_dicts.append(match_dict)
     return match_dicts
 

@@ -106,6 +106,7 @@ pub fn get_input(cli: &Cli) -> Result<Vec<CandidateGenerationTask>> {
 
 #[derive(Debug, Deserialize)]
 struct NerpaMatchInfo {
+	match_id: usize, // assigned by the C++ matcher
 	bgc_variant_id: BGC_Variant_ID,
 	nrp_id: String,
 	#[serde(flatten)]
@@ -137,7 +138,6 @@ impl TryFrom<NrpLinearizationFields> for NrpLinearization {
 }
 
 fn input_item_from_nerpa_match(
-	nerpa_match_id: usize,
 	match_info: NerpaMatchInfo,
 	bgc_variants_by_id: &HashMap<BGC_Variant_ID, BGC_Variant>,
 	hmms_by_bgc_variant_id: &HashMap<BGC_Variant_ID, HMM>,
@@ -171,7 +171,7 @@ fn input_item_from_nerpa_match(
 		})?;
 
 	Ok(InputItem {
-		nerpa_match_id,
+		nerpa_match_id: match_info.match_id,
 		bgc_variant: bgc_variant.clone(),
 		hmm: hmm.clone(),
 		rban_record: rban_record.clone(),
@@ -269,23 +269,16 @@ pub fn get_input_from_nerpa_results(
 			.with_context(|| format!("failed to parse JSON from {}", matches_json.display()))?
 	};
 
-	let match_ids_to_select: Vec<usize> = {
-		if let Some(ids) = nerpa_match_ids { ids.to_vec() }
-		else { (0..matches_info.len()).collect() }
-	};
-	let selected_matches = {
-		matches_info
-			.into_iter()
-			.enumerate()
-			.filter_map(|(match_id, match_info)| {
-				match_ids_to_select.contains(&match_id).then_some((match_id, match_info))
-			})
+	let is_selected = |match_info: &NerpaMatchInfo| match nerpa_match_ids {
+		Some(ids) => ids.contains(&match_info.match_id),
+		None => true,
 	};
 
-	selected_matches
-		.map(|(match_id, match_info)| {
+	matches_info
+		.into_iter()
+		.filter(is_selected)
+		.map(|match_info| {
 			input_item_from_nerpa_match(
-				match_id,
 				match_info,
 				&bgc_variants_by_id,
 				&hmms_by_bgc_variant_id,
@@ -302,6 +295,7 @@ mod tests {
 
 	fn parse_match(linearization_fields: Value) -> serde_json::Result<NerpaMatchInfo> {
 		let mut record = json!({
+			"match_id": 0,
 			"bgc_variant_id": {
 				"bgc_id": {"antiSMASH_file": "test.json", "contig_idx": 0, "bgc_idx": 1},
 				"variant_idx": 2

@@ -67,6 +67,7 @@ struct MatchingConfig {
 // ========== MatchInfo Structures ==========
 
 struct MatchInfo {
+    int match_id;  // position in the score-sorted output; Nerpa and Nerpa-MS refer to matches by it
     LogProb score;
     std::string scoring_scheme;
     BGC_Variant_ID bgc_variant_id;

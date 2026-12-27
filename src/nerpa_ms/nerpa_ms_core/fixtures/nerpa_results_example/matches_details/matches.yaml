@@ -1,4 +1,5 @@
-- genome_id: BGC0000985
+- match_id: 0
+  genome_id: BGC0000985
   bgc_variant_id:
     bgc_id: {antiSMASH_file: test_data/antismash/BGC0000985/BGC0000985.json, contig_idx: 1,
       bgc_idx: 1}
@@ -217,7 +218,8 @@
       NRP_residue: '---', NRP_chirality: '---', NRP_methylated: '---', rBAN_name: '---',
       rBAN_idx: '---', Alignment_step: NO_ITERATION, Score: -0.693, ResidueScore: '---',
       MethylationScore: '---', ChiralityScore: '---', aa10_code: '---', aa34_code: '---'}
-- genome_id: BGC0000359
+- match_id: 1
+  genome_id: BGC0000359
   bgc_variant_id:
     bgc_id: {antiSMASH_file: test_data/antismash/BGC0000359/BGC0000359.json, contig_idx: 1,
       bgc_idx: 1}
@@ -436,7 +438,8 @@
       NRP_residue: '---', NRP_chirality: '---', NRP_methylated: '---', rBAN_name: '---',
       rBAN_idx: '---', Alignment_step: NO_ITERATION, Score: -0.693, ResidueScore: '---',
       MethylationScore: '---', ChiralityScore: '---', aa10_code: '---', aa34_code: '---'}
-- genome_id: BGC0002107
+- match_id: 2
+  genome_id: BGC0002107
   bgc_variant_id:
     bgc_id: {antiSMASH_file: test_data/antismash/BGC0002107/BGC0002107.json, contig_idx: 1,
       bgc_idx: 1}
@@ -623,7 +626,8 @@
       NRP_residue: '---', NRP_chirality: '---', NRP_methylated: '---', rBAN_name: '---',
       rBAN_idx: '---', Alignment_step: NO_ITERATION, Score: -0.693, ResidueScore: '---',
       MethylationScore: '---', ChiralityScore: '---', aa10_code: '---', aa34_code: '---'}
-- genome_id: BGC0002107
+- match_id: 3
+  genome_id: BGC0002107
   bgc_variant_id:
     bgc_id: {antiSMASH_file: test_data/antismash/BGC0002107/BGC0002107.json, contig_idx: 1,
       bgc_idx: 1}
@@ -842,7 +846,8 @@
       NRP_residue: '---', NRP_chirality: '---', NRP_methylated: '---', rBAN_name: '---',
       rBAN_idx: '---', Alignment_step: NO_ITERATION, Score: -0.693, ResidueScore: '---',
       MethylationScore: '---', ChiralityScore: '---', aa10_code: '---', aa34_code: '---'}
-- genome_id: BGC0000359
+- match_id: 4
+  genome_id: BGC0000359
   bgc_variant_id:
     bgc_id: {antiSMASH_file: test_data/antismash/BGC0000359/BGC0000359.json, contig_idx: 1,
       bgc_idx: 1}
@@ -973,7 +978,8 @@
       NRP_residue: '---', NRP_chirality: '---', NRP_methylated: '---', rBAN_name: '---',
       rBAN_idx: '---', Alignment_step: NO_ITERATION, Score: -0.693, ResidueScore: '---',
       MethylationScore: '---', ChiralityScore: '---', aa10_code: '---', aa34_code: '---'}
-- genome_id: BGC0002107
+- match_id: 5
+  genome_id: BGC0002107
   bgc_variant_id:
     bgc_id: {antiSMASH_file: test_data/antismash/BGC0002107/BGC0002107.json, contig_idx: 1,
       bgc_idx: 1}
@@ -1200,7 +1206,8 @@
       NRP_residue: '---', NRP_chirality: '---', NRP_methylated: '---', rBAN_name: '---',
       rBAN_idx: '---', Alignment_step: NO_ITERATION, Score: -0.693, ResidueScore: '---',
       MethylationScore: '---', ChiralityScore: '---', aa10_code: '---', aa34_code: '---'}
-- genome_id: BGC0000985
+- match_id: 6
+  genome_id: BGC0000985
   bgc_variant_id:
     bgc_id: {antiSMASH_file: test_data/antismash/BGC0000985/BGC0000985.json, contig_idx: 1,
       bgc_idx: 1}
@@ -1363,7 +1370,8 @@
       NRP_residue: '---', NRP_chirality: '---', NRP_methylated: '---', rBAN_name: '---',
       rBAN_idx: '---', Alignment_step: NO_ITERATION, Score: -0.693, ResidueScore: '---',
       MethylationScore: '---', ChiralityScore: '---', aa10_code: '---', aa34_code: '---'}
-- genome_id: BGC0000359
+- match_id: 7
+  genome_id: BGC0000359
   bgc_variant_id:
     bgc_id: {antiSMASH_file: test_data/antismash/BGC0000359/BGC0000359.json, contig_idx: 1,
       bgc_idx: 1}
@@ -1594,7 +1602,8 @@
       NRP_residue: '---', NRP_chirality: '---', NRP_methylated: '---', rBAN_name: '---',
       rBAN_idx: '---', Alignment_step: NO_ITERATION, Score: -0.693, ResidueScore: '---',
       MethylationScore: '---', ChiralityScore: '---', aa10_code: '---', aa34_code: '---'}
-- genome_id: BGC0000985
+- match_id: 8
+  genome_id: BGC0000985
   bgc_variant_id:
     bgc_id: {antiSMASH_file: test_data/antismash/BGC0000985/BGC0000985.json, contig_idx: 1,
       bgc_idx: 1}

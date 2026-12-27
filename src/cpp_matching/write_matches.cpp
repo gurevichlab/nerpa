@@ -14,6 +14,7 @@ void write_output_to_json(const std::vector<MatchInfo>& matches,
 
     std::transform(matches.begin(), matches.end(), std::back_inserter(matches_json), [](const auto& match) {
         return json{
+                {"match_id", match.match_id},
                 {"score", match.score},
                 {"p_value", match.p_value ? json(*match.p_value) : json(nullptr)},
                 {"scoring_scheme", match.scoring_scheme},

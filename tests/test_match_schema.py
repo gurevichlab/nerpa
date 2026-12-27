@@ -24,6 +24,7 @@ BGC_VARIANT = {
 class MatchSchemaTests(unittest.TestCase):
     def test_native_match_reconstructs_one_alignment_and_keeps_score(self) -> None:
         hmm_match = HMM_Match.from_json({
+            "match_id": 7,
             "score": 4.25,
             "scoring_scheme": "NERPA_MS",
             "bgc_variant_id": BGC_VARIANT,
@@ -45,8 +46,10 @@ class MatchSchemaTests(unittest.TestCase):
         hmm.path_to_alignment.assert_called_once_with([0, 1, 2, 3], [monomer_b, monomer_a],
                                                       ScoringSchemeName.NERPA_MS)
         self.assertEqual(set(match.to_dict()), {
-            "genome_id", "bgc_variant_id", "nrp_variant_id", "score", "p_value", "alignment",
+            "match_id", "genome_id", "bgc_variant_id", "nrp_variant_id", "score", "p_value", "alignment",
         })
+        self.assertEqual(match.match_id, 7)
+        self.assertEqual(_create_match_dicts([match], debug_output=False)[0]["Match_ID"], "007")
         self.assertEqual(_create_match_dicts([match], debug_output=False)[0]["score"], 4.25)
         self.assertTrue(build_report([match]).splitlines()[1].startswith("4.25\t"))
         self.assertEqual(Match.from_str(str(match)), match)
