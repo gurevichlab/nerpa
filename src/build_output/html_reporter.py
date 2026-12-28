@@ -483,8 +483,9 @@ def create_html_report(
     # copying interaction.js to output folder
     shutil.copyfile(cfg.interaction_js,  cfg.html_aux_dir / 'interaction.js')
     # sql-wasm-inline.js is the unmodified sql.js 1.17.0 npm build (Wasm embedded for file://).
+    # vis-network.min.js is the unmodified vis-network 9.1.9 standalone UMD build (bundled so reports work offline).
     for asset in ("match_list.js", "sql_filter.js", "sql-wasm-inline.js", "sql.js.LICENSE",
-                  "candidate_generation.js"):
+                  "candidate_generation.js", "vis-network.min.js", "vis-network.LICENSE"):
         shutil.copy(cfg.interaction_js.with_name(asset), cfg.html_aux_dir)
     
 def filter_kakapo_results(

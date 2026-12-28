@@ -63,12 +63,12 @@ Each invocation is a separate run, written to
 =<match_ids>___<mode>___<spectra_name>=, with =___2=, =___3=... on collision;
 see =src/nerpa_ms/candidate_generation_runs.py=). It:
 1. writes =run_params.json= (and =input.tsv= if a TSV was given);
-2. runs the Rust core (=cargo run --bin nerpa_ms_core=) -> =nerpa_ms_results/=;
+2. runs the prebuilt Rust core (=src/nerpa_ms/nerpa_ms_core/target/release/nerpa_ms_core=, built by =install_nerpa_ms.sh=) -> =nerpa_ms_results/=;
 3. runs Kakapo -> =nerpa_ms_varquest_results/=;
 4. reloads the Nerpa results and writes =nerpa_ms_report.html= (+ =nerpa_ms_html_aux/=);
 5. rewrites =candidate_generation/runs_index.js=, which =report.html= uses to list finished runs.
 
-** =install.sh=
+** =install.sh= (Nerpa only)
 
 Creates the local environments and installs or builds the non-Python parts of
 the project.
@@ -82,6 +82,11 @@ It currently handles:
 5. building the C++ matcher;
 6. installing and validating the PARAS model.
    
+** =install_nerpa_ms.sh= (full)
+Same as =install.sh=, plus clones Kakapo (tag =v0.1.0b1=),
+creates =envs/kakapo/= and installs Kakapo there, and builds the Rust core
+(=cargo build --release=, so a Rust toolchain is required). 
+
 *** Notes
 For =Nerpa 2.2= release I removed =Kakapo= installation from =install.sh=. Now the full installation is in =install_nerpa_ms.sh=. This is temporary. I will revert back in the future.
 
@@ -165,6 +170,8 @@ The resulting BGC data is written under =preprocessed_input/=, primarily as:
 - =BGC_variants.json=
 - =BGC_representatives.json=
 - =antismash_bgcs.json=
+
+Preprocessed BGCs can be passed as input directly with =--bgc-variants= together with =--antismash-bgcs= (both are required together).
 
 ** Stage 3: BGC variants become HMMs
 
@@ -322,8 +329,7 @@ intermediate_files/nrp_linearizations.json
 intermediate_files/cpp_matching_output.json
 #+end_example
 
-The native matcher runs Viterbi scoring, sorts matches by score, and then
-estimates p-values for the retained matches. Python prepares its input and
+The native matcher runs Viterbi scoring, keeps the top-scoring matches under the per-BGC / per-NRP / total limits (as set in  =configs/matching_config.yaml= by default or via CLI arguments), assigns each a =match_id=, and then estimates p-values for them. Python prepares its input and
 reads the resulting lightweight match records.
 
 I plan to rewrite it in Rust at some point but this part of the pipeline is rather well-tested and trustworthy, so I hesitate. 
@@ -356,6 +362,8 @@ The principal outputs are:
   
 The entry point for generating the HTML report is =src/build_output/html_reporter.py=. It uses =src/build_output/main_report_template.html= and =src/build_output/static/interaction.js= to produce an interactive report.
 
+The folder =for_nerpa_ms= contains =graph.json= and =molecule.json= which hold monomer-graph and molecule drawing data. The Nerpa report uses them during the run; Nerpa-MS reads them later for its report.
+
 The =preprocessed_input/= files, =for_nerpa_ms/= and =matches_details/matches.json= form the
 main hand-off from ordinary Nerpa to Nerpa-MS.
 
@@ -368,15 +376,15 @@ The Nerpa-MS candidate generator is implemented in Rust under:
 
 - =src/nerpa_ms/nerpa_ms_core/=
 
-The Python coordinator invokes it from =nerpa_ms.py=.  The Rust executable
-loads selected matches from the Nerpa result directory, including the HMM,
-parsed rBAN record, and existing linearization information.
+The Python coordinator invokes it from =nerpa_ms.py=. The Rust executable receives a table with selected match IDs, each with its parameters for candidate generation, and
+loads the selected matches from the Nerpa result directory, including the HMM,
+parsed rBAN record, and existing linearization information. It reads =preprocessed_input/hmms_nerpa_ms.json=, =BGC_variants.json=, =parsed_rban_records.json= and =matches_details/matches.json= (selected by =match_id=; the linearization comes from the match's =nrp_linearization= field).
 
-For each selected Nerpa match, it explores nearby structures up to the
-configured number of edits.  The edits operate on the monomer graph, and the
-candidate structures are evaluated against the corresponding BGC HMM.
+Each selected Nerpa match is processed in either =template-based=, or =template-free= (aka =de=novo=) mode, as set in the input table. In =template-based= mode it explores the neighborhood of the matched NRP up to the
+configured number of edits. The edits operate on the monomer graph, and the
+candidate structures are evaluated against the corresponding BGC HMM. In =template-free= mode the matched NRP is ignored, and the candidate structures are generated based on the BGC alone -- from the best aligned to the BGC to worse.
 
-After editing a candidate, the Rust code performs a second, atom-level
+After creating a candidate, the Rust code an atom-level
 canonicalization and regenerates its SMILES.  This is different from the
 earlier monomer-index canonicalization performed while loading rBAN results.
 Graph edits can disrupt the correspondence between atom indices in the
@@ -387,11 +395,12 @@ renumbers the candidate atoms in canonical-SMILES order and writes the
 matching regenerated SMILES, restoring that correspondence before the
 candidate is serialized.
 
-Failure of this step can therefore cause either incorrect molecule drawings
-or, if canonicalization errors are treated as rejected candidates, an empty
-=new_variants= collection.  The relevant implementations are
-=src/algo/monomer_graph_canonize.rs= and
-=src/algo/monomer_graph_smiles.rs=.
+Canonicalization is done by RDKit through a Python bridge (=src/algo/rdkit_bridge.rs=
+-> =scripts/for_rust_core/rban_records_to_molecule_analysis.py=), in one batch per
+input item (=MonomerGraph::batch_canonize= in =src/algo/monomer_graph_canonize.rs=).
+Stereochemistry is ignored. A candidate that fails canonization is dropped with a
+warning. If the bridge itself fails, the whole core run aborts.
+=src/algo/monomer_graph_smiles.rs= is the old Open Babel path, used only by dev binaries.
 
 The approximate flow is:
 
@@ -422,18 +431,20 @@ Important Rust areas are:
 - =src/algo/algo_main.rs= -- top-level processing of one input item;
 - =src/algo/gen_new_variants.rs= -- candidate generation;
 - =src/algo/dp.rs= and related modules -- dynamic programming;
-- =src/algo/viterbi.rs= -- HMM scoring;
 - =src/algo/monomer_graph_operations.rs= -- graph edits;
 - =src/data_types/= -- shared graph, HMM, alignment, and configuration types;
 - =src/io/= -- loading input, writing output, and debug drawings.
 
-The monomer reference data used by this stage is:
+The main flow is graph_to_dag.rs → dp.rs → dp_backtrack.rs → apply_modifications.rs → batch canonization, driven by gen_new_variants.rs.
+
+The monomer reference data used is:
 
 - =src/nerpa_ms/nerpa_ms_core/data/monomers_db.json=
 
-The principal output is:
+There can be multiple Nerpa-MS runs (stages 8-10) associated with the same Nerpa output. The results of each run are stored in =<nerpa_results>/candidate_generation/<run_name>=.
+The principal output of stage 8 is:
 
-- =nerpa_ms_results/nerpa-ms-output.json=
+- =candidate_generation/<run_name>/nerpa_ms_results/nerpa-ms-output.json=
 
 The Cargo project also contains =src/testing/=, =src/bench/=, and several
 development binaries under =src/bin/=.  These are useful for algorithm work
@@ -451,14 +462,18 @@ Its executable is installed into:
 
 =nerpa_ms.py= passes Kakapo:
 
-- the input MGF spectrum;
-- =nerpa_ms_results/nerpa-ms-output.json=;
+- the input MGF spectrum or a folder with MFG files;
+- =<run_name>/nerpa_ms_results/nerpa-ms-output.json=;
 - the requested modification mode;
 - the output directory.
+  
+The command format is
+#+begin_src bash
+envs/kakapo/bin/kakapo -s SPECTRA -str <run_name>/nerpa_ms_results/nerpa-ms-output.json -o nerpa_ms_varquest_results -f json -m MODE
+#+end_src
+where MODE is --kakapo-mode: no-mod, free-mod (default) or two-mod. It writes =results.json=, =spectra.json=, =structures.json= and =kakapo.log= to 
 
-The resulting files are placed under:
-
-- =nerpa_ms_varquest_results/=
+- =candidate_generation/<run_name>/nerpa_ms_varquest_results/=
 
 At this point, candidate structures have two complementary sources of
 evidence:
@@ -483,7 +498,7 @@ The relevant code is:
 
 The main combined report is:
 
-- =nerpa_ms_report.html=
+- =candidate_generation/<run_name>/nerpa_ms_report.html=
 
 The entry point for generating the HTML report is =src/build_output/html_reporter.py=. It uses =src/build_output/ms_report_template.html= and =src/build_output/static/interaction_ms.js= to produce an interactive report.
 
@@ -510,9 +525,21 @@ The main templates and interaction code are:
 The generated reports are:
 
 - =report.html= for ordinary Nerpa results;
-- =nerpa_ms_report.html= for combined Nerpa-MS results.
+- =candidate_generation/<run_name>/nerpa_ms_report.html (+ nerpa_ms_html_aux/)= for combined Nerpa-MS results.
 
-*** SQL filter
+*** Overall structure
+Both reports comrise a number panels stacked on top of one another. Each panel's titleline has the format =<panel_title> 👁 <alternative views>=, where the 👁 button toggles the panel's visibility, and the optional =alternative views= dropmenu allows to choose between the panel's variants.
+
+Some panels have subpanels. There titles follow the same =<panel_title> 👁 <alternative views>= logic.
+*** Nerpa report panels
+**** Matching against mass spectra (Nerpa-MS launcher)
+Lists finished Nerpa-MS runs (from =candidate_generation/runs_index.js=) and
+builds a ready-to-paste =nerpa_ms.py --candidates-tsv <(cat <<'EOF' ...)= command
+(bash/zsh only) for the currently displayed matches (for groupped
+views -- the upper table). Mode =auto= sends =Product variant= to
+template-based and =Unrelated= to de-novo, and skips the rest. Defaults come
+from =configs/nerpa_ms_config.yaml=. Code: =static/candidate_generation.js=.
+**** SQL filter panel
 
 Both reports accept a SQLite =WHERE= condition (without the =WHERE= keyword).
 Open *SQL fields* for the column names and types, including columns hidden in
