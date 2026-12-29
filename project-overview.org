@@ -532,6 +532,41 @@ Both reports comrise a number panels stacked on top of one another. Each panel's
 
 Some panels have subpanels. Their titles follow the same =<panel_title> 👁 <alternative views>= logic.
 
+Most of the panels are linked to a particular match and are absent until a match is selected.
+
+*** Linked panels
+Some panels of an opened match are *linked*: selecting a monomer, gene, module, peak, etc. in one of them highlights the corresponding elements in all the others in the same group. The links go through shared node IDs (=NIDs=, normally rBAN monomer indices). Every selectable element carries one or more NIDs, and the group's selection handler highlights everything carrying any of the selected NIDs and dims the rest.
+
+Clicking empty space (any element marked =deselect-trigger=, or the page background) clears the selection in all groups.
+
+**** Nerpa report
+One group, handled by =select()= / =deselect()= in =interaction.js=:
+- [[*NRP annotation panel][NRP annotation]] -- the monomer graph and the molecule (clicking works on the graph only; the molecule just gets highlighted);
+- [[*BGC modules panel][BGC modules]] -- both subpanels (genes and modules);
+- [[*Alignment table panel][Alignment table]] -- rows.
+
+For example, clicking a monomer highlights its atoms in the molecule, its module in both module views and its alignment row. Clicking a gene selects all monomers of all its modules. Clicking a skipped module (no monomer) highlights only that gene/module and its alignment row.
+
+**** Nerpa-MS report
+Three independent groups:
+1. *Candidate vs BGC* (=select()= in =interaction.js=, MS branch, + =selectCandidateMonomers()= in =interaction_ms.js=):
+   - [[*Generated candidate NRP panel][Generated candidate NRP]] -- the candidate graph and molecule;
+   - [[*BGC modules panel (Nerpa-MS)][BGC modules]];
+   - [[*Alignment table panel (Nerpa-MS)][Alignment table]] (the candidate's alignment).
+2. *Spectrum vs candidate* (=selectMS()= / =deselectMS()= in =interaction_ms.js=), all inside the [[*Matched spectrum panel][Matched spectrum panel]]:
+   - the spectrum peaks and the explained-peaks table;
+   - the variant graph and the variant molecule.
+
+   Clicking a peak highlights the monomers of its fragment. Selecting monomers highlights the peak with exactly that fragment (green) and peaks that only partly contain them (dashed).
+3. *Diff* -- the two graphs in the [[*Diff of generated candidate vs original NRP panel][Diff panel]]. Clicking a monomer in one graph highlights its counterpart in the other (via =old_to_new_mon_map=).
+4. *Scatter plot vs match table* (=score_scatter.js=):
+   - [[*Score scatter plot panel][Score scatter plot]] -- the dots;
+   - [[*Matches panel (Nerpa-MS)][Matches]] / [[*Group matches panel (Nerpa-MS)][Group matches]] -- the rows.
+
+   This group works at the level of whole Nerpa-MS matches rather than monomers, so it doesn't use NIDs. Opening a match highlights its dot. Clicking a dot for one match opens that match. Clicking a dot shared by several matches fills =Filter by Match ID= with their =Row Idx= values (see [[*Score scatter plot panel][Score scatter plot panel]]).
+
+Selecting something in one group doesn't change the others. For example, the candidate graph in the Generated candidate NRP panel and the variant graph in the Matched spectrum panel show the same structure but aren't linked to each other. Clicking empty space clears groups 1-3. Group 4 isn't affected, because its "selection" is the opened match and the Match ID filter.
+
 *** Nerpa report panels
 **** Matching against mass spectra (Nerpa-MS launcher)
 There's a subpanel for each Nerpa-MS run and a subpanel for launching a new run at the bottom.
@@ -570,8 +605,149 @@ semicolon and space. Missing values use SQL =NULL= rather than the display
 label =n/a=. Scores and the variant's prediction uncertainty use unrounded
 values. Use quotes around text IDs, including padded match IDs.
 
+**** Custom filters panel
+Ready-made filters that work together with the SQL filter:
+- =Match classification= -- dropdown with the [[*Match classification][match classification]] categories;
+- =Filter by Genome=;
+- =Filter by NRP=;
+- =Filter by Match ID= -- comma-separated exact match IDs; =Clear Match IDs= empties it.
+
+Next to the filters (below the logo) sits the =Show all BGCs/NRPs (incl. duplicates)= button. By default only representative BGC and NRP variants are listed. The button also adds the rows for all their duplicates (duplicate rows are greyed out and their Match IDs aren't clickable). Clicking it again switches back.
+
 **** Matches panel
-*** Nerpa-MS panels
+The main table of BGC-NRP matches. The =alternative views= dropdown switches between the view modes:
+- =Grouped by BGC= (default);
+- =Grouped by NRP=;
+- =Joined=.
+
+In grouped modes this panel shows the top row of each group according to the current sort, and clicking a row selects the group and opens its top match. The group's full list of matches then appears in a second table, the [[*Group matches panel][Group matches panel]], which can be collapsed. In =Joined= mode there's just one match table.
+
+Columns:
+- =Match ID=, =Score=, =P-value=, =Match classification=;
+- =NRP ID= and NRP metadata (=NRP name= shown; =NRP producer=, =NRP source=, =SMILES=, =InChIKey= hidden by default);
+- =Genome=, =BGC ID= (shown as =Region <contig>.<region>=) and BGC metadata (=Prediction uncertainty=, =Organism=, =Sequence file=, =Accessions=, =Taxonomy=, all hidden by default).
+
+=Select columns to display= toggles columns. Clicking a column header sorts by it, and clicking again flips the direction. The row counter below the tables shows how many rows pass the filters.
+
+Clickable cells:
+- =Match ID= opens the match in the panels below and sets the URL to =report.html#<Match_ID>=. That URL is how the Nerpa-MS report links back here.
+- =NRP ID= opens only the [[*NRP annotation panel][NRP annotation panel]], with the NRP metadata, and closes the current match.
+- =Genome= / =BGC ID= opens only the [[*antiSMASH BGC annotation panel][antiSMASH BGC annotation panel]], with the BGC metadata, and closes the current match.
+
+**** Group matches panel
+Shown only in grouped views after a group is selected in the [[*Matches panel][Matches panel]]. It lists all matches of the selected group with the same columns and click behaviour as the main table. The 👁 button collapses it.
+
+**** Match metadata panel
+Appears after a match is opened. Three small stacked tables:
+- =Match ID=, =Score=, =P-value=;
+- =NRP ID= + NRP metadata;
+- =Genome=, =Region= + BGC metadata (including the prediction uncertainty of the matched BGC variant).
+
+The =NRP ID= link re-opens the [[*NRP annotation panel][NRP annotation panel]] and the =Genome= / =Region= links re-open the [[*antiSMASH BGC annotation panel][antiSMASH BGC annotation panel]], without closing the match.
+
+**** Alignment table panel
+Hidden by default. It's the BGC-NRP [[*Main =Alignment= type][alignment]], one row per HMM step. Columns: =Gene=, =A index=, =A residue= (top predicted residue), =A mods=, =NRP residue=, =rBAN name=, =Index= (rBAN monomer index), =Chirality=, =Mods=, =Step=, =Score=, =Residue score=, =Methylation score=, =Chirality score=, =aa10 code=, =aa34 code=. =rBAN name=, the three partial scores and the two codes are hidden by default (=Select columns to display=). Hover over a header to see its description.
+
+Clicking a row selects the corresponding monomer (by =Index=) in all linked views.
+
+**** antiSMASH BGC annotation panel
+Hidden by default when a match is opened. Shows the BGC metadata table and the antiSMASH HTML output for the BGC's region, embedded as an =iframe= from =antismash_output/<genome>/index.html#<region>=.
+
+**** BGC modules panel
+NRPS modules of the matched BGC drawn as SVG. Each gene is an arrow and each module is a block. Modules not used in the alignment are de-emphasized, and skipped modules are additionally bracketed and labelled =skipped=.
+
+Two subpanels, each with the =alternative views= =With specificity table= / =Without specificity table=:
+- =Modules in inferred activation order= -- the modules in the order the alignment uses them (genes may repeat, modules may be iterated). Shown with the specificity table by default.
+- =Modules in the order of appearance in the genome= -- the physical order. Hidden by default.
+
+The specificity table under a module lists the top PARAS predictions for its A domain: at most =max_events= (4) residues with probability \(\ge\) =min_probability= (0.05), set in =SpecifityPredictionsViewConfig= in =html_reporter.py=. In the activation-order view, the residue the module was matched to is highlighted.
+
+Clicking a gene or module selects the corresponding monomers in all linked views (see [[*Interaction architecture][Interaction architecture]]).
+
+**** NRP annotation panel
+The monomer graph of the NRP (vis-network) next to its molecule (ChemDoodle, with monomer-coloured atom backgrounds). =alternative views=: =With residue labels= (default) / =Without residue labels=, which toggles the residue labels on the molecule.
+
+Clicking a monomer in the graph selects it, which highlights it in the graph and the molecule, in the [[*BGC modules panel][BGC modules panel]] and in the [[*Alignment table panel][Alignment table panel]]. When opened from an =NRP ID= link in the main table, the panel also shows the NRP metadata table.
+
+*** Nerpa-MS report panels
+Panels are listed in the order they appear in the report. In the Nerpa-MS report one table row is a /Nerpa-MS match/: one generated candidate matched to one spectrum. The Nerpa-MS report has no [[*Matching against mass spectra (Nerpa-MS launcher)][Nerpa-MS launcher]].
+
+**** SQL filter panel (Nerpa-MS)
+Same as the [[*SQL filter panel][SQL filter panel]] of the Nerpa report, but with the Nerpa-MS columns (see *SQL fields*). There's no =p_value= or =match_classification=. Instead there are =row_idx=, =nerpa_ms_score=, =ms_score=, =spectrum_id=, =variant_rank=, =num_mods=, =scaffold_id=, =precursor_mass=, =retention_time_seconds= etc. Example: =nerpa_ms_score >= 20 AND ms_score >= 10=.
+
+**** Custom filters panel (Nerpa-MS)
+A different set of filters than in the Nerpa report:
+- =Search all fields= -- free-text search across all columns;
+- =Filter by Nerpa Score= -- minimum Nerpa score of the original match;
+- =Filter by NRP=;
+- =Filter by Genome=;
+- =Filter by Match ID= -- comma-separated =Row Idx= values. It's also filled by clicking a shared dot in the [[*Score scatter plot panel][Score scatter plot panel]].
+
+The =Show all BGCs/NRPs (incl. duplicates)= button works as in the [[*Custom filters panel][Nerpa report]].
+
+**** Matches panel (Nerpa-MS)
+Works like the [[*Matches panel][Matches panel]] of the Nerpa report, with one extra view, =Grouped by Nerpa match= (all Nerpa-MS matches coming from the same BGC-NRP match).
+
+Columns: =Row Idx= (ID of the Nerpa-MS match), =Nerpa Match ID=, =Nerpa Score=, =Nerpa-MS Score= (BGC score of the candidate), =NRP ID=, =Genome=, =BGC ID=, =Variant Rank=, =Num Mods= (template-based candidates) or =Scaffold ID= (de novo candidates), =Spectrum ID=, =MS Score= (Kakapo), =Precursor Mass (m/z)= and =Retention Time (s)= (from the MGF headers, hidden by default), plus the same NRP and BGC metadata columns as in the Nerpa report.
+
+Clicking =Row Idx= opens the Nerpa-MS match. =NRP ID= and =Genome= / =BGC ID= links close the current match and open the NRP metadata ([[*NRP annotation panel (Nerpa-MS)][NRP annotation panel]]) or the [[*antiSMASH BGC annotation panel][antiSMASH BGC annotation panel]].
+
+**** Group matches panel (Nerpa-MS)
+Same as the [[*Group matches panel][Group matches panel]] of the Nerpa report.
+
+**** Score scatter plot panel
+Shown below the match table. Plots BGC score (=Nerpa-MS Score=) vs. MS score for the selected group, or for all matches in =Joined= mode. The plot respects the other filters and the representative-only setting.
+
+- Clicking a dot for one match opens it without narrowing the table.
+- Clicking a dot shared by several matches fills =Filter by Match ID= (in the [[*Custom filters panel (Nerpa-MS)][Custom filters panel]]) with their =Row Idx= values. The field accepts comma-separated exact IDs in both grouped and =Joined= modes. It narrows the match table without changing the plot. Click the same dot again or clear the field to remove the filter.
+- Selecting a match highlights its dot.
+
+**** Match metadata panel (Nerpa-MS)
+Like the [[*Match metadata panel][Match metadata panel]] of the Nerpa report, but the first table only has =Nerpa Match ID= and =Nerpa Score= (no p-value). The panel also controls the =Corresponding Nerpa report= link at the bottom of the page, which opens the original BGC-NRP match in =report.html= (=../../report.html#<Nerpa Match ID>=).
+
+Here the =NRP ID= link switches the [[*Matched spectrum panel][Matched spectrum panel]] to its =Graph= view.
+
+**** Alignment table panel (Nerpa-MS)
+Same layout as the [[*Alignment table panel][Alignment table panel]] of the Nerpa report, but shown by default, and it shows the alignment of the *generated candidate* against the BGC, not the original Nerpa alignment. The alignment is recomputed by =src/build_output/candidate_alignments.py= from the HMM path produced by the Rust core, using the =NERPA_MS= scoring scheme (chirality is ignored). Clicking a row selects the candidate monomer in the [[*Generated candidate NRP panel][Generated candidate NRP panel]].
+
+**** antiSMASH BGC annotation panel (Nerpa-MS)
+Same as the [[*antiSMASH BGC annotation panel][antiSMASH BGC annotation panel]] of the Nerpa report.
+
+**** BGC modules panel (Nerpa-MS)
+Same as the [[*BGC modules panel][BGC modules panel]] of the Nerpa report, except that the activation order and the module-monomer links come from the candidate's alignment. Selecting a gene or module highlights the corresponding monomers in the [[*Generated candidate NRP panel][Generated candidate NRP panel]].
+
+**** Generated candidate NRP panel
+The candidate's monomer graph (left) and molecule (right). This is the counterpart of the Nerpa [[*NRP annotation panel][NRP annotation panel]] and is linked to the [[*Alignment table panel (Nerpa-MS)][alignment table]] and the [[*BGC modules panel (Nerpa-MS)][module viewer]]: selecting a monomer here highlights its module and alignment row, and vice versa.
+
+**** Diff of generated candidate vs original NRP panel
+Hidden by default, and not available at all for de novo (template-free) candidates. Shows the modified (candidate) monomer graph next to the original NRP's monomer graph. Monomers are coloured by what happened to them:
+- grey -- unchanged;
+- red -- deleted;
+- yellow -- substituted;
+- green -- inserted.
+
+Clicking a monomer in either graph highlights its counterpart in the other one (via the candidate's =old_to_new_mon_map=). This panel isn't linked to the module viewer or the alignment table.
+
+**** Matched spectrum panel
+The spectrum match produced by Kakapo.
+
+Left side:
+- a header with =Spectrum ID=, precursor m/z, retention time, =MS Score= and charge;
+- the MS/MS spectrum drawn by ChemDoodle (unexplained peaks grey), with the explained peaks drawn again as SVG on top (blue) so they can be clicked;
+- the explained-peaks table: =m/z=, =Intensity=, =Charge=, \(\Delta_{abs}\) (Da), \(\Delta_{rel}\) (ppm).
+
+Right side, chosen with the =alternative views= dropdown:
+- =Graph= (default) -- the candidate monomer graph. Above it, the =MS-based modification= line lists the Kakapo mass shifts per monomer (=monomer ± Δ Da=) and their total;
+- =Molecule with labels= / =Molecule without labels= -- the candidate molecule.
+
+Selection works both ways:
+- clicking a peak (or its table row) highlights the monomers of that fragment;
+- selecting monomers highlights the peaks whose fragments contain them.
+
+The selected peak or exact fragment is green. Peaks that only partly contain the selected monomers are drawn as dashed lime-green. Kakapo monomer indices and fragment masks are mapped to the graph through the sorted list of candidate monomer IDs (see [[*Spectrum and variant viewer][Spectrum and variant viewer]]).
+
+**** NRP annotation panel (Nerpa-MS)
+Unlike the Nerpa report, this panel shows only the NRP metadata table, without graph or molecule. It appears only when an =NRP ID= in the main table is clicked (which closes the current match).
 
 *** Nerpa report
 
@@ -631,7 +807,7 @@ Nerpa-MS match combines:
 - a mass spectrum;
 - the spectrum explanation produced by Kakapo.
 
-In addition to the [[*Grouping of matches][score scatter plot]],
+In addition to the [[*Score scatter plot panel][score scatter plot]],
 the report adds two match-detail views.
 
 **** Modification viewer
@@ -788,27 +964,6 @@ The reports use monomer indices derived from the drawing data returned by =Molec
 
 This has already caused a bug which took a long time to track down. Ideally, the drawing data should be verified upon receiving and tied more directly to the original structures but I don't have time to do that right now.
 
-*** Notes
-**** Grouping of matches
-There are a few alternative view modes for the list of matches:
-- =Grouped by BGC=
-- =Grouped by NRP=
-- =Grouped by Nerpa match= (applicable for Nerpa-MS report only)
-- =Joined=
-
-In grouped modes, the first table shows the top row per group according to the
-current sort. The second table appears after a group is selected and can be
-collapsed. In =Joined= mode, there is just one match table.
-
-In Nerpa-MS, the scatter plot below the match table shows BGC score
-(=Nerpa-MS Score=) vs. MS score for the selected group, or for all matches in
-=Joined= mode. The plot respects the other filters and the representative-only
-setting. Clicking a dot for one match opens it without narrowing the table.
-Clicking a dot shared by several matches fills =Filter by Match ID= with their
-=Row Idx= values. The field sits alongside the other filters and accepts
-comma-separated exact IDs in both grouped and =Joined= modes. It narrows the
-match table without changing the plot. Click the same dot again or clear the
-field to remove the filter. Selecting a match highlights its dot.
 * Data lifecycle summary
 
 The complete lifecycle can be summarized as follows:
