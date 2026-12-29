@@ -530,15 +530,26 @@ The generated reports are:
 *** Overall structure
 Both reports comrise a number panels stacked on top of one another. Each panel's titleline has the format =<panel_title> 👁 <alternative views>=, where the 👁 button toggles the panel's visibility, and the optional =alternative views= dropmenu allows to choose between the panel's variants.
 
-Some panels have subpanels. There titles follow the same =<panel_title> 👁 <alternative views>= logic.
+Some panels have subpanels. Their titles follow the same =<panel_title> 👁 <alternative views>= logic.
+
 *** Nerpa report panels
 **** Matching against mass spectra (Nerpa-MS launcher)
-Lists finished Nerpa-MS runs (from =candidate_generation/runs_index.js=) and
-builds a ready-to-paste =nerpa_ms.py --candidates-tsv <(cat <<'EOF' ...)= command
-(bash/zsh only) for the currently displayed matches (for groupped
-views -- the upper table). Mode =auto= sends =Product variant= to
-template-based and =Unrelated= to de-novo, and skips the rest. Defaults come
-from =configs/nerpa_ms_config.yaml=. Code: =static/candidate_generation.js=.
+There's a subpanel for each Nerpa-MS run and a subpanel for launching a new run at the bottom.
+
+Unfolding a run's panel shows the run parameters and the table of matches selected for candidate generation.
+
+The new run panel lets the user enter the run parameters and builds a ready-to-paste command for running Nerpa-MS with the provided configuration on the currently displayed matches in the [[*Matches panel][Matches panel]] (for groupped views the top table is used). 
+
+At minimum, the user needs to enter the path to spectra (single MGF or a folder). The user can also change the default run name and set additional parameters in the =Advanced options= subpanel:
+- Running mode -- =template-based/de-novo/auto=. The =auto= mode resolves the mode based on the [[*Match classification][match classification]]:
+  * =Product variant= -> =template-based=
+  * =Unrelated= -> =de-novo=
+  * =Product= and =Low confidence BGC prediction= -> omitted in the run
+- Kakapo mode -- =no-mode/free-mode/x-mod/two-mod=
+- Max edits (template-based mode only)
+- Candidates per edit count (template-based mode only)
+- Candidates per scaffold (de-novo mode only)
+
 **** SQL filter panel
 
 Both reports accept a SQLite =WHERE= condition (without the =WHERE= keyword).
@@ -558,6 +569,9 @@ Text metadata is searchable as shown in the table, with lists joined by
 semicolon and space. Missing values use SQL =NULL= rather than the display
 label =n/a=. Scores and the variant's prediction uncertainty use unrounded
 values. Use quotes around text IDs, including padded match IDs.
+
+**** Matches panel
+*** Nerpa-MS panels
 
 *** Nerpa report
 
